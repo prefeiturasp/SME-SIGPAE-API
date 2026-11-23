@@ -330,8 +330,6 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         ano = validated_data.pop("ano")
         recreio = validated_data.pop("recreio_nas_ferias", None)
 
-        # Um mês dividido por transferência de lote já tem duas solicitações
-        # (uma por empresa); a UE não pode criar uma terceira.
         ja_existe = SolicitacaoMedicaoInicial.objects.filter(
             escola=escola, mes=mes, ano=ano, recreio_nas_ferias=recreio
         ).exists()

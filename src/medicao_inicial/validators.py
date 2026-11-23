@@ -54,6 +54,7 @@ from .models import (
     ValorMedicao,
 )
 from .recreio_nas_ferias.models import RecreioNasFeriasUnidadeParticipante
+from .services.periodo_medicao import filtrar_dias_no_periodo, filtro_data_no_periodo
 from .utils import (
     agrupa_permissoes_especiais_por_dia,
     get_linhas_da_tabela,
@@ -96,6 +97,7 @@ def get_lista_dias_letivos(solicitacao, escola, periodo_escolar=None):
     dias_letivos_uteis = [
         dia for dia in dias_letivos_uteis if f"{dia:02d}" not in dias_suspensos
     ]
+    dias_letivos_uteis = filtrar_dias_no_periodo(solicitacao, dias_letivos_uteis)
     return [
         str(dia) if not len(str(dia)) == 1 else ("0" + str(dia))
         for dia in dias_letivos_uteis
@@ -146,7 +148,8 @@ def validate_ultimo_dia_mes_letivo(
 
     mes = int(instance.mes)
     ano = int(instance.ano)
-    ultimo_dia = calendar.monthrange(ano, mes)[1]
+    # último dia do período de apontamento (mês inteiro quando não dividida)
+    ultimo_dia = instance.data_fim_apontamento.day
 
     dias_letivos_calendario = DiaCalendario.objects.filter(
         data__month=mes, data__year=ano, escola=instance.escola, dia_letivo=True
@@ -1771,6 +1774,7 @@ def validate_lancamento_inclusoes(solicitacao, lista_erros, eh_emebs=False):
         data__month=int(solicitacao.mes),
         data__year=int(solicitacao.ano),
         cancelado=False,
+        **filtro_data_no_periodo(solicitacao),
     ).order_by("data")
     for inclusao in inclusoes:
         grupo = inclusao.grupo_inclusao
@@ -2419,6 +2423,7 @@ def validate_lancamento_inclusoes_dietas_emef_emebs(
             escola=escola, data__month=mes, data__year=ano, dia_letivo=False
         ).values_list("data__day", flat=True)
     )
+    dias_nao_letivos = filtrar_dias_no_periodo(solicitacao, dias_nao_letivos)
     categorias = CategoriaMedicao.objects.exclude(
         nome__icontains=CategoriaMedicao.ALIMENTACAO
     )
@@ -3090,6 +3095,7 @@ def validate_lancamento_kit_lanche(solicitacao, lista_erros):
     )
     dias_kit_lanche = list(set(dias_kit_lanche))
     dias_kit_lanche = _filtra_dias_kit_lanche_por_recreio(solicitacao, dias_kit_lanche)
+    dias_kit_lanche = filtrar_dias_no_periodo(solicitacao, dias_kit_lanche)
 
     valores_da_medicao = (
         ValorMedicao.objects.filter(
@@ -3156,6 +3162,9 @@ def validate_lanche_emergencial(solicitacao, lista_erros):
     dias_lanche_emergencial = get_lista_dias_solicitacoes(params, escola)
     dias_lanche_emergencial = list(set(dias_lanche_emergencial))
     dias_lanche_emergencial = _filtra_dias_lanche_emergencial_por_recreio(
+        solicitacao, dias_lanche_emergencial
+    )
+    dias_lanche_emergencial = filtrar_dias_no_periodo(
         solicitacao, dias_lanche_emergencial
     )
 
@@ -3295,6 +3304,15 @@ def valida_campo_a_campo_alimentacao_continua(
     return periodo_com_erro
 
 
+def _dias_no_periodo_da_medicao(medicao, quantidade_dias_mes) -> list[int]:
+    """Dias do mês (int) dentro do período de apontamento da solicitação da
+    medição; todos os dias quando não há medição."""
+    dias = list(range(1, quantidade_dias_mes + 1))
+    if not medicao:
+        return dias
+    return filtrar_dias_no_periodo(medicao.solicitacao_medicao_inicial, dias)
+
+
 def valida_alimentacoes_solicitacoes_continuas(
     ano,
     mes,
@@ -3312,7 +3330,10 @@ def valida_alimentacoes_solicitacoes_continuas(
         if medicao_programas_projetos
         else []
     )
-    for dia in range(1, quantidade_dias_mes + 1):
+    dias_no_periodo = _dias_no_periodo_da_medicao(
+        medicao_programas_projetos, quantidade_dias_mes
+    )
+    for dia in dias_no_periodo:
         feriados = calendario.holidays(int(ano))
         if dia in [
             feriado[0].day for feriado in feriados if feriado[0].month == int(mes)
@@ -3576,7 +3597,9 @@ def valida_dietas_solicitacoes_continuas(
         nomes_campos = incluir_lanche_e_ou_lanche_4h_sol_continuas(
             nomes_campos, escola, medicao_programas_projetos
         )
-        for dia in range(1, quantidade_dias_mes + 1):
+        for dia in _dias_no_periodo_da_medicao(
+            medicao_programas_projetos, quantidade_dias_mes
+        ):
             feriados = calendario.holidays(int(ano))
             numero_alunos_log_dieta_do_dia = _get_numero_alunos(
                 logs_dietas_autorizadas_no_mes, dia, classificacao
@@ -4059,6 +4082,7 @@ def validate_lancamento_alimentacoes_escola_aberta(solicitacao, lista_erros):
         return lista_erros
 
     dias_liberados = _obter_dias_liberados_escola_aberta(unidade, mes, ano)
+    dias_liberados = filtrar_dias_no_periodo(solicitacao, dias_liberados)
     linhas = _obter_linhas_escola_aberta(unidade)
     if not dias_liberados or not linhas:
         return lista_erros
@@ -4963,7 +4987,9 @@ def validate_lanches_emergenciais_diarios(
         ).values_list("dia", flat=True)
     )
     todos_lanches_emergencias_lancados = set(
-        solicitacao.dias_lanche_emergencial_diario
+        filtrar_dias_no_periodo(
+            solicitacao, solicitacao.dias_lanche_emergencial_diario
+        )
     ).issubset(dias_lanche_emergencial_lancados)
     if not todos_lanches_emergencias_lancados:
         lista_erros.append(

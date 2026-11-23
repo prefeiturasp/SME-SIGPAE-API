@@ -581,6 +581,18 @@ class Lote(TemChaveExterna, Nomeavel, Iniciais):
             terceirizada_nova, data_da_virada
         )
         self._transferir_dietas_especiais(terceirizada_nova)
+        self._dividir_medicoes_iniciais(terceirizada_nova, data_da_virada)
+
+    def _dividir_medicoes_iniciais(
+        self, terceirizada_nova, data_da_virada: datetime.date
+    ) -> None:
+        from src.medicao_inicial.services.divisao_medicao_transferencia import (
+            dividir_medicoes_por_transferencia_de_lote,
+        )
+
+        dividir_medicoes_por_transferencia_de_lote(
+            self, self.terceirizada, terceirizada_nova, data_da_virada
+        )
 
     def __str__(self):
         nome_dre = (
