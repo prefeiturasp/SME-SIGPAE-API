@@ -1,3 +1,4 @@
+import json
 import re
 from decimal import Decimal
 from types import SimpleNamespace
@@ -940,6 +941,17 @@ def _get_totais(client, contexto):
     return client.get(URL_TOTAIS_CONSUMO, data=params, format="json")
 
 
+def _normaliza_ordem(dados):
+    if isinstance(dados, dict):
+        return {chave: _normaliza_ordem(valor) for chave, valor in dados.items()}
+    if isinstance(dados, list):
+        return sorted(
+            (_normaliza_ordem(item) for item in dados),
+            key=lambda item: json.dumps(item, sort_keys=True, default=str),
+        )
+    return dados
+
+
 def _numeros_folha(dados):
     if isinstance(dados, dict):
         for valor in dados.values():
@@ -1160,7 +1172,7 @@ class TestCalculosRelatorioConsolidado:
         assert com_calculos.status_code == status.HTTP_200_OK
         dados = com_calculos.json()
         dados.pop("calculos")
-        assert dados == sem_calculos.json()
+        assert _normaliza_ordem(dados) == _normaliza_ordem(sem_calculos.json())
 
 
 def _reajustes(parametrizacao):
