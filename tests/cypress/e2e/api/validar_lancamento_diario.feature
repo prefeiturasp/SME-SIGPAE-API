@@ -16,7 +16,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_coordenador_codae_dilog_logistica
   Esquema do Cenario: Validar acesso de lancamento diario com perfil COORDENADOR_CODAE_DILOG_LOGISTICA
@@ -32,7 +31,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_coordenador_supervisao_nutricao
   Esquema do Cenario: Validar acesso de lancamento diario com perfil COORDENADOR_SUPERVISAO_NUTRICAO
@@ -48,7 +46,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_dilog_cronograma
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DILOG_CRONOGRAMA
@@ -64,7 +61,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_dilog_qualidade
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DILOG_QUALIDADE
@@ -80,7 +76,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_abastecimento
   Esquema do Cenario: Validar acesso de lancamento diario com perfil ABASTECIMENTO
@@ -96,7 +91,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_diretor_ue
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DIRETOR_UE
@@ -112,7 +106,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_codae
   Esquema do Cenario: Validar acesso de lancamento diario com perfil CODAE
@@ -128,7 +121,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_gpcodae
   Esquema do Cenario: Validar acesso de lancamento diario com perfil GPCODAE
@@ -144,7 +136,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_dre
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DRE
@@ -160,7 +151,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_classificacoes_dieta
   Esquema do Cenario: Validar acesso de lancamento diario com perfil CLASSIFICACOES_DIETA
@@ -176,7 +166,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_usuario_escola_cei_admin
   Esquema do Cenario: Validar acesso de lancamento diario com perfil USUARIO_ESCOLA_CEI_ADMIN
@@ -192,7 +181,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_medicao
   Esquema do Cenario: Validar acesso de lancamento diario com perfil MEDICAO
@@ -208,7 +196,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_distribuidor
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DISTRIBUIDOR
@@ -224,7 +211,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_emef
   Esquema do Cenario: Validar acesso de lancamento diario com perfil EMEF
@@ -240,7 +226,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_cemei
   Esquema do Cenario: Validar acesso de lancamento diario com perfil CEMEI
@@ -256,7 +241,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_cei
   Esquema do Cenario: Validar acesso de lancamento diario com perfil CEI
@@ -272,7 +256,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_cci
   Esquema do Cenario: Validar acesso de lancamento diario com perfil CCI
@@ -288,7 +271,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_dilog_diretoria
   Esquema do Cenario: Validar acesso de lancamento diario com perfil DILOG_DIRETORIA
@@ -304,7 +286,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @perfis_lancamento_diario @perfil_administrador_empresa
   Esquema do Cenario: Validar acesso de lancamento diario com perfil ADMINISTRADOR_EMPRESA
@@ -320,7 +301,6 @@ Funcionalidade: Validar lancamento diario por perfil
       | PATCH | 00000000-0000-0000-0000-000000000000/ | 404 |
       | DELETE | 00000000-0000-0000-0000-000000000000/ | 404 |
       | GET | por-mes/ | 200 |
-      | GET | dados-dia-periodo/ | 200 |
 
   @autenticacao_lancamento_diario
   Esquema do Cenario: Exigir autenticacao nas rotas de lancamento diario
