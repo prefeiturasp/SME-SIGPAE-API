@@ -87,7 +87,7 @@ class DiaSobremesaDoce(TemData, TemChaveExterna, CriadoEm, CriadoPor):
 
 
 class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
-    def da_terceirizada(self, terceirizada):
+    def filtrar_por_terceirizada_responsavel(self, terceirizada):
         """
         Medições divididas por transferência de lote guardam a empresa em
         ``rastro_terceirizada``; as demais usam a empresa atual do lote.
