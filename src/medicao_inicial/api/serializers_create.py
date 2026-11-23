@@ -101,6 +101,12 @@ from ..utils import (
     log_alteracoes_escola_corrige_periodo,
     substitui_criador_system_por_usuario_real,
 )
+from ..services.periodo_medicao import (
+    data_no_periodo,
+    filtrar_dias_no_periodo,
+    filtrar_valores_medicao_no_periodo,
+    valida_envio_medicao_dividida,
+)
 from ..validators import (
     get_filtro_inclusao_continua_ativa,
     get_filtro_quantidade_periodo_ativa,
@@ -324,13 +330,20 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         ano = validated_data.pop("ano")
         recreio = validated_data.pop("recreio_nas_ferias", None)
 
-        solicitacao, criado = SolicitacaoMedicaoInicial.objects.get_or_create(
-            escola=escola,
-            mes=mes,
-            ano=ano,
-            recreio_nas_ferias=recreio,
-            defaults=validated_data,
-        )
+        # Um mês dividido por transferência de lote já tem duas solicitações
+        # (uma por empresa); a UE não pode criar uma terceira.
+        ja_existe = SolicitacaoMedicaoInicial.objects.filter(
+            escola=escola, mes=mes, ano=ano, recreio_nas_ferias=recreio
+        ).exists()
+        criado = False
+        if not ja_existe:
+            solicitacao, criado = SolicitacaoMedicaoInicial.objects.get_or_create(
+                escola=escola,
+                mes=mes,
+                ano=ano,
+                recreio_nas_ferias=recreio,
+                defaults=validated_data,
+            )
 
         if not criado:
             raise serializers.ValidationError(
@@ -554,11 +567,16 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def _dias_do_mes(instance: SolicitacaoMedicaoInicial) -> list[str]:
-        """Retorna os dias do mês da solicitação no formato ``DD``."""
+        """Retorna os dias do período de apontamento da solicitação (``DD``).
+
+        Sem divisão por transferência de lote, é o mês inteiro.
+        """
         quantidade_dias_mes = calendar.monthrange(int(instance.ano), int(instance.mes))[
             1
         ]
-        return [f"{dia:02d}" for dia in range(1, quantidade_dias_mes + 1)]
+        return filtrar_dias_no_periodo(
+            instance, [f"{dia:02d}" for dia in range(1, quantidade_dias_mes + 1)]
+        )
 
     def _medicoes_por_periodo(
         self, instance: SolicitacaoMedicaoInicial, periodos_escolares: list[str]
@@ -1160,6 +1178,8 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         valores_por_dia = {}
         for dia in range(1, quantidade_dias_mes + 1):
             data = date(year=int(instance.ano), month=int(instance.mes), day=dia)
+            if not data_no_periodo(instance, data):
+                continue
             numero_alunos = self._numero_alunos_do_dia(inclusoes, data)
             if numero_alunos > 0:
                 valores_por_dia[dia] = numero_alunos
@@ -1554,6 +1574,7 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         if key_com_ocorrencias is not None and self.context["request"].data.get(
             "finaliza_medicao"
         ):
+            valida_envio_medicao_dividida(instance, date.today())
             self.cria_valores_medicao_logs_emef_emei(instance)
             self.cria_valores_medicao_logs_cei(instance)
             self.valida_finalizar_medicao_ultimo_dia_mes(instance)
@@ -1900,8 +1921,11 @@ class MedicaoCreateUpdateSerializer(serializers.ModelSerializer):
         )
 
         infantil_ou_fundamental = validated_data.pop("infantil_ou_fundamental", "N/A")
+        valores_medicao_dict = filtrar_valores_medicao_no_periodo(
+            medicao.solicitacao_medicao_inicial, valores_medicao_dict
+        )
 
-        for valor_medicao in valores_medicao_dict:
+        for valor_medicao in valores_medicao_dict or []:
             dia = int(valor_medicao.get("dia", ""))
             mes = int(medicao.solicitacao_medicao_inicial.mes)
             ano = int(medicao.solicitacao_medicao_inicial.ano)
@@ -1925,8 +1949,11 @@ class MedicaoCreateUpdateSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):  # noqa C901
         user = self.context["request"].user
         acao = instance.workflow_class.MEDICAO_CORRIGIDA_PELA_UE
-        validated_data["valores_medicao"] = self._apenas_observacoes_em_correcao(
-            instance, validated_data.get("valores_medicao", None)
+        validated_data["valores_medicao"] = filtrar_valores_medicao_no_periodo(
+            instance.solicitacao_medicao_inicial,
+            self._apenas_observacoes_em_correcao(
+                instance, validated_data.get("valores_medicao", None)
+            ),
         )
         valores = validated_data.get("valores_medicao", None)
         if instance.status in [
