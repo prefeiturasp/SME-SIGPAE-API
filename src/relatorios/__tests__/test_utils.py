@@ -99,8 +99,8 @@ def test_config_cabecario_obter_cabecario_por_data():
         "data_analise_inicial": date.today().strftime(FORMATO_DATA_BRASILEIRO),
         "data_analise_final": date.today().strftime(FORMATO_DATA_BRASILEIRO),
     }
-    assert config["cabecario_tipo"] == "CABECARIO_POR_DATA"
     config = get_config_cabecario_relatorio_analise(filtros, None, None)
+    assert config["cabecario_tipo"] == "CABECARIO_POR_DATA"
 
 
 def test_config_cabecario_obter_cabecario_por_nome_produto():

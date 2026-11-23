@@ -2362,14 +2362,8 @@ def get_valor_total_emei_cemei(
         solicitacao.escola.eh_emei_data(solicitacao.data_referencia)
         or solicitacao.escola.eh_cemei_data(solicitacao.data_referencia)
     ):
-        valor_comparativo = (
-            valor_matriculados
-            if int(valor_matriculados) > 0
-            else (
-                valor_numero_de_alunos
-                if int(valor_numero_de_alunos) > 0
-                else valor_participantes
-            )
+        valor_comparativo = _get_valor_comparativo(
+            valor_matriculados, valor_numero_de_alunos, valor_participantes
         )
 
         total_refeicao = int(valor_refeicao) + int(valor_repeticao_refeicao)

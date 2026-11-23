@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from src.cardapio.suspensao_alimentacao.api.serializers import (
@@ -6,6 +8,7 @@ from src.cardapio.suspensao_alimentacao.api.serializers import (
 from src.dados_comuns import constants
 from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.relatorios.templatetags.index import (
+    embalagens_filter,
     existe_suspensoes_cancelada,
     multiply,
     remove_style,
@@ -249,3 +252,12 @@ def test_nao_remove_atributo_style():
     html = '<div><p style="color:red">texto</p></div>'
     result = remove_style(html)
     assert '<p style="color:red">texto</p>' in result
+
+
+def test_embalagens_filter_retorna_embalagem_ou_false():
+    emb_fracionada = SimpleNamespace(tipo_embalagem="FRACIONADA")
+    emb_fechada = SimpleNamespace(tipo_embalagem="FECHADA")
+    embalagens = [emb_fracionada, emb_fechada]
+
+    assert embalagens_filter(embalagens, "FECHADA") is emb_fechada
+    assert embalagens_filter(embalagens, "INEXISTENTE") is False

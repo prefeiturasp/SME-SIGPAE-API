@@ -312,6 +312,9 @@ def test_cronograma_ficha_recebimento_serializer_embalagens():
 
     assert serializer.data["embalagem_primaria"] == "Vidro temperado"
     assert serializer.data["embalagem_secundaria"] == "Lacre termossoldado"
+    assert (
+        serializer.data["sistema_vedacao_embalagem_secundaria"] == "Lacre termossoldado"
+    )
 
 
 def test_cronograma_ficha_recebimento_serializer_embalagens_sem_ficha_tecnica():
@@ -321,6 +324,7 @@ def test_cronograma_ficha_recebimento_serializer_embalagens_sem_ficha_tecnica():
 
     assert serializer.data["embalagem_primaria"] is None
     assert serializer.data["embalagem_secundaria"] is None
+    assert serializer.data["sistema_vedacao_embalagem_secundaria"] is None
 
 
 def test_etapas_cronograma_ficha_recebimento_serializer(etapa_com_fichas_recebimento):
