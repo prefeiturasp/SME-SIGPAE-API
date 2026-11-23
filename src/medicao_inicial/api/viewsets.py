@@ -27,6 +27,9 @@ from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
 )
+from src.medicao_inicial.services.periodo_medicao import (
+    filtrar_valores_medicao_no_periodo,
+)
 from src.medicao_inicial.services.relatorio_adesao import (
     existe_resultado_disponivel,
     obtem_dias_com_dados,
@@ -1506,8 +1509,12 @@ class SolicitacaoMedicaoInicialViewSet(
                     ano_int=data_ano_anterior.year, mes_int__gte=data_ano_anterior.month
                 )
             )
-            .exclude(status=medicao_em_preenchimento)
         )
+
+        em_preenchimento = Q(status=medicao_em_preenchimento)
+        if request.query_params.get("incluir_divididas") == "true":
+            em_preenchimento &= Q(data_inicial__isnull=True, data_final__isnull=True)
+        queryset = queryset.exclude(em_preenchimento)
 
         serializer = SolicitacaoMedicaoInicialLancadaSerializer(queryset, many=True)
         return Response(serializer.data)
@@ -1945,6 +1952,9 @@ class MedicaoViewSet(
         try:
             acao = self.get_nome_acao(medicao, status_codae)
             data = self.filtra_campos_correcao_por_grupo(medicao, request.data)
+            data = filtrar_valores_medicao_no_periodo(
+                medicao.solicitacao_medicao_inicial, data
+            )
             self.prepara_valores_medicao_para_log(medicao, data)
             log_alteracoes_escola_corrige_periodo(request.user, medicao, acao, data)
             for valor_medicao in data:
