@@ -214,3 +214,6 @@ import './step_definitions/kit_lanches'
 
 import './commands_api/commands_lancamento_diario'
 import './step_definitions/lancamento_diario'
+
+import './commands_api/commands_layouts_de_embalagem'
+import './step_definitions/layouts_de_embalagem'
