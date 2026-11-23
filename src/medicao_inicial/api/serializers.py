@@ -403,7 +403,7 @@ class ParametrizacaoFinanceiraTabelaValorSerializer(serializers.ModelSerializer)
 
 
 class ParametrizacaoFinanceiraTabelaSerializer(serializers.ModelSerializer):
-    valores = ParametrizacaoFinanceiraTabelaValorSerializer(many=True, read_only=True)
+    valores = serializers.SerializerMethodField()
     periodo_escolar = serializers.SerializerMethodField()
 
     class Meta:
@@ -413,12 +413,16 @@ class ParametrizacaoFinanceiraTabelaSerializer(serializers.ModelSerializer):
     def get_periodo_escolar(self, obj):
         return obj.periodo_escolar.nome if obj.periodo_escolar else None
 
+    def get_valores(self, obj):
+        valores = obj.valores.order_by("nome_campo", "tipo_valor__nome", "pk")
+        return ParametrizacaoFinanceiraTabelaValorSerializer(valores, many=True).data
+
 
 class DadosParametrizacaoFinanceiraSerializer(serializers.ModelSerializer):
     edital = EditalSimplesSerializer()
     lote = LoteSimplesSerializer()
     grupo_unidade_escolar = GrupoUnidadeEscolarSerializer()
-    tabelas = ParametrizacaoFinanceiraTabelaSerializer(many=True, read_only=True)
+    tabelas = serializers.SerializerMethodField()
     data_inicial = serializers.SerializerMethodField()
     data_final = serializers.SerializerMethodField()
 
@@ -440,6 +444,12 @@ class DadosParametrizacaoFinanceiraSerializer(serializers.ModelSerializer):
 
     def get_data_final(self, obj):
         return obj.data_final.strftime(FORMATO_DATA_BR) if obj.data_final else None
+
+    def get_tabelas(self, obj):
+        tabelas = obj.tabelas.order_by(
+            "nome", "periodo_escolar__posicao", "periodo_escolar_id", "pk"
+        )
+        return ParametrizacaoFinanceiraTabelaSerializer(tabelas, many=True).data
 
 
 class ParametrizacaoFinanceiraSerializer(serializers.ModelSerializer):

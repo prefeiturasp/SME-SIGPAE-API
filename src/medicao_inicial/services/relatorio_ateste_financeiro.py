@@ -199,6 +199,7 @@ def obter_parametrizacao_vigente(relatorio_financeiro):
             data_inicial__lte=date(ano, mes, calendar.monthrange(ano, mes)[1]),
         )
         .filter(Q(data_final__gte=date(ano, mes, 1)) | Q(data_final__isnull=True))
+        .order_by("-alterado_em", "-pk")
         .first()
     )
 
