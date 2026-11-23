@@ -31,6 +31,7 @@ Faker.seed(420)
 
 
 CLASSIFICACAO_DIETA_NOME_TIPO_A = ClassificacaoDieta.TIPO_A
+MODEL_ALIMENTO = "dieta_especial.Alimento"
 
 
 @pytest.fixture
@@ -980,9 +981,9 @@ def client_autenticado_protocolo_dieta(client, django_user_model, escola, codae)
     baker.make("Edital", uuid="b7b6a0a7-b230-4783-94b6-8d3d22041ab3")
     baker.make("Edital", uuid="60f5a64e-8652-422d-a6e9-0a36717829c9")
     baker.make("Edital", uuid="4f7287e5-da63-4b23-8bbc-48cc6722c91e")
-    baker.make("dieta_especial.Alimento", uuid="467b6e67-7501-4d6e-8fac-ce219df3ea52")
+    baker.make(MODEL_ALIMENTO, uuid="467b6e67-7501-4d6e-8fac-ce219df3ea52")
     baker.make(
-        "dieta_especial.Alimento",
+        MODEL_ALIMENTO,
         uuid="e67b6e67-7501-4d6e-8fac-ce219df3ed2b",
         tipo_listagem_protocolo="AMBOS",
     )
@@ -2416,14 +2417,14 @@ def protocolo_padrao_para_pdf(db):
     protocolo.editais.add(edital_segundo, edital_primeiro)
     baker.make("Edital", numero="99/2026")
 
-    alimento_isento = baker.make("dieta_especial.Alimento", nome="UVA")
+    alimento_isento = baker.make(MODEL_ALIMENTO, nome="UVA")
     baker.make(
         "SubstituicaoAlimentoProtocoloPadrao",
         protocolo_padrao=protocolo,
         alimento=alimento_isento,
         tipo="I",
     )
-    alimento = baker.make("dieta_especial.Alimento", nome="ABACATE")
+    alimento = baker.make(MODEL_ALIMENTO, nome="ABACATE")
     substituicao = baker.make(
         "SubstituicaoAlimentoProtocoloPadrao",
         protocolo_padrao=protocolo,
@@ -2431,7 +2432,7 @@ def protocolo_padrao_para_pdf(db):
         tipo="S",
     )
     for nome in ("SUBSTITUTO ALIMENTAR A", "SUBSTITUTO ALIMENTAR B"):
-        substituto = baker.make("dieta_especial.Alimento", nome=nome)
+        substituto = baker.make(MODEL_ALIMENTO, nome=nome)
         baker.make(
             "AlimentoSubstituto",
             substituicao_alimento_protocolo_padrao=substituicao,

@@ -773,11 +773,9 @@ class SolicitacaoDietaEspecialRelatorioTercSerializer(serializers.ModelSerialize
         return None
 
     def get_nome_protocolo(self, obj):
-        return (
-            obj.nome_protocolo
-            if obj.nome_protocolo
-            else (obj.protocolo_padrao.nome_protocolo if obj.protocolo_padrao else "")
-        )
+        if obj.nome_protocolo:
+            return obj.nome_protocolo
+        return obj.protocolo_padrao.nome_protocolo if obj.protocolo_padrao else ""
 
     def get_data_ultimo_log(self, obj):
         return (

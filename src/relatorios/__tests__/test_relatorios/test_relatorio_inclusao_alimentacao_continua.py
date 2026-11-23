@@ -1,7 +1,6 @@
 import datetime
 
 import pytest
-from django.test import RequestFactory
 
 from src.dados_comuns.constants import TIPOS_ALIMENTACAO
 from src.dados_comuns.models import LogSolicitacoesUsuario
@@ -130,8 +129,7 @@ def test_relatorio_inclusao_alimentacao_continua_exibe_encerramento_e_historico_
 
     monkeypatch.setattr(relatorios, "html_to_pdf_response", _fake_html_to_pdf_response)
 
-    request = RequestFactory().get("/")
-    html_string = relatorios.relatorio_inclusao_alimentacao_continua(request, inclusao)
+    html_string = relatorios.relatorio_inclusao_alimentacao_continua(inclusao)
 
     assert "Encerramento previsto para:" in html_string
     assert "21/05/2026" in html_string
@@ -188,8 +186,7 @@ def test_relatorio_inclusao_alimentacao_continua_destaca_data_final_quando_todos
 
     monkeypatch.setattr(relatorios, "html_to_pdf_response", _fake_html_to_pdf_response)
 
-    request = RequestFactory().get("/")
-    html_string = relatorios.relatorio_inclusao_alimentacao_continua(request, inclusao)
+    html_string = relatorios.relatorio_inclusao_alimentacao_continua(inclusao)
 
     assert "text-decoration: line-through;" in html_string
     assert "21/05/2026" in html_string

@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from itertools import zip_longest
 
 
 def log_create(protocolo_padrao, user=None):
@@ -203,14 +204,7 @@ def diff_substituicoes(substituicoes_old, substituicoes_new):  # noqa C901
             ids_olds = [*al_subs_ids, *subs_ids_old]
             ids_news = sorted([s.id for s in subs_new["substitutos"]])
 
-            from itertools import zip_longest
-
-            if any(
-                map(
-                    lambda t: t[0] != t[1],
-                    zip_longest(ids_olds, ids_news, fillvalue=False),
-                )
-            ):
+            if any(a != b for a, b in zip_longest(ids_olds, ids_news, fillvalue=False)):
                 from_ = None
 
                 if subs:
@@ -291,14 +285,7 @@ def diff_substituicoes(substituicoes_old, substituicoes_new):  # noqa C901
                 sorted([s.id for s in subs_new["substitutos"]]) if subs_new else []
             )
 
-            from itertools import zip_longest
-
-            if any(
-                map(
-                    lambda t: t[0] != t[1],
-                    zip_longest(ids_olds, ids_news, fillvalue=False),
-                )
-            ):
+            if any(a != b for a, b in zip_longest(ids_olds, ids_news, fillvalue=False)):
                 to_ = None
                 if subs_new:
                     to_ = (

@@ -196,4 +196,4 @@ class AlteracoesCardapioCEIViewSet(AlteracoesCardapioViewSet):
         Returns:
             HttpResponse: Resposta contendo o PDF do relatorio gerado.
         """
-        return relatorio_alteracao_cardapio_cei(request, solicitacao=self.get_object())
+        return relatorio_alteracao_cardapio_cei(solicitacao=self.get_object())

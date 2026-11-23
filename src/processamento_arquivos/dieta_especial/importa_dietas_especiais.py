@@ -32,6 +32,10 @@ from .schemas import ArquivoCargaDietaEspecialSchema
 logger = logging.getLogger("sigpae.importa_dietas_especiais")
 
 
+class ErroImportacaoDietaEspecial(ValueError):
+    """Exceção específica para erros de validação/importação de dieta especial."""
+
+
 class ProcessadorPlanilha:
     def __init__(self, usuario: Usuario, arquivo: ArquivoCargaDietaEspecial) -> None:
         """Prepara atributos importantes para o processamento da planilha."""
@@ -133,12 +137,12 @@ class ProcessadorPlanilha:
             codigo_eol=solicitacao_dieta_schema.codigo_eol_aluno
         ).first()
         if not aluno:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f"Erro: Aluno com código eol {solicitacao_dieta_schema.codigo_eol_aluno} não encontrado."
             )
 
         if solicitacao_dieta_schema.nome_aluno.upper() != aluno.nome:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f"Erro: Nome divergente para o código eol {aluno.codigo_eol}: "
                 + "Nome aluno planilha: "
                 + f"{solicitacao_dieta_schema.nome_aluno.upper()} != Nome aluno sistema: {aluno.nome}"
@@ -150,7 +154,7 @@ class ProcessadorPlanilha:
             codigo_codae=solicitacao_dieta_schema.codigo_escola
         ).first()
         if not escola:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f"Erro: escola com código codae {solicitacao_dieta_schema.codigo_escola} não encontrada."
             )
         return escola
@@ -159,7 +163,7 @@ class ProcessadorPlanilha:
         self, solicitacao_dieta_schema, escola
     ) -> ProtocoloPadraoDietaEspecial:
         if not escola:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 "Erro: Escola inválida. Não foi possível encontrar os editais e protocolos."
             )
         editais = Edital.objects.filter(uuid__in=escola.editais)
@@ -177,7 +181,7 @@ class ProcessadorPlanilha:
             msg_part_2 = (
                 "não encontrado com este nome ao edital que a escola está relacionada."
             )
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f"{msg_part_1} {solicitacao_dieta_schema.protocolo_dieta} {msg_part_2}"
             )
         return protocolos.first()
@@ -187,7 +191,7 @@ class ProcessadorPlanilha:
             nome=f"Tipo {dieta_schema.codigo_categoria_dieta}"
         ).first()
         if not classificacao_dieta:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f"Erro: A categoria da dieta {dieta_schema.codigo_categoria_dieta} não encontrado."
             )
         return classificacao_dieta
@@ -214,7 +218,7 @@ class ProcessadorPlanilha:
 
     def consulta_relacao_lote_terceirizada(self, solicitacao) -> None:
         if solicitacao.rastro_terceirizada is None:
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 f'Lote "{solicitacao.rastro_lote.nome}" relacionado à escola '
                 + f'"{solicitacao.rastro_escola.nome}" não está vinculado à uma terceirizada.'
             )
@@ -235,7 +239,7 @@ class ProcessadorPlanilha:
             ]
             == [x.descricao.upper() for x in solicitacao.alergias_intolerancias.all()]
         ):
-            raise Exception(
+            raise ErroImportacaoDietaEspecial(
                 "Erro: Já existe uma solicitação ativa que foi importada para o aluno com código eol: "
                 + f"{solicitacao_dieta_schema.codigo_eol_aluno} exatamente igual a esta"
             )

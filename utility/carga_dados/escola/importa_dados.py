@@ -323,12 +323,7 @@ def cria_escola_faltante(unidade_escolar, codigo_eol, dre, lote):
     return data
 
 
-def busca_lote(dre=None, lote=None):
-    if lote:
-        if lote == "7 A":
-            nome = "LOTE 07 A"
-        if lote == "7 B":
-            nome = "LOTE 07 B"
+def busca_lote(dre=None):
     if dre:
         dre_obj = DiretoriaRegional.objects.get(iniciais__icontains=dre)
         nome = dre_obj.iniciais.split("-")[-1].strip()

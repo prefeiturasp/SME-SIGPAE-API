@@ -91,8 +91,12 @@ def test_produto_eh_liquido_invalido(payload_base, valor_invalido):
     serializer = FichaTecnicaCreateSerializer(data=payload_base)
     is_valid = serializer.is_valid()
     assert not is_valid
-    errors = str(serializer.errors)
-    assert "Este campo não pode ser nulo.", errors
+    assert "produto_eh_liquido" in serializer.errors
+    erro_campo = str(serializer.errors["produto_eh_liquido"])
+    if valor_invalido is None:
+        assert "Este campo pode não ser nulo." in erro_campo
+    else:
+        assert "Deve ser um valor booleano válido." in erro_campo
 
 
 def test_produto_eh_liquido_opcional_para_perecivel(payload_base):
