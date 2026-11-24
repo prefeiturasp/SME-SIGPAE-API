@@ -1,8 +1,7 @@
 # language: pt
 @log_quantidade_dietas_autorizadas
 Funcionalidade: Validar logs de quantidade de dietas autorizadas por perfil
-  # API somente GET e sem paginacao. Consultas delimitadas por escola e mes.
-
+  
   @perfis_log_dietas @perfil_coordenador_logistica
   Cenario: Consultar logs de dietas com perfil COORDENADOR_LOGISTICA
     Quando consulto logs de quantidade de dietas autorizadas com perfil "COORDENADOR_LOGISTICA"
