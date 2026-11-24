@@ -661,7 +661,11 @@ def get_medicoes_para_relatorio_nao_cei(solicitacao, ordem_campos):
     são mescladas na coluna consumido). Quando não existe, a extraordinária
     é mantida e renderizada como a tabela de Solicitações de Alimentação.
     """
-    medicoes = get_medicoes_ordenadas(solicitacao, ordem_campos)
+    medicoes = [
+        medicao
+        for medicao in get_medicoes_ordenadas(solicitacao, ordem_campos)
+        if medicao.nome_periodo_grupo != GrupoMedicao.ESCOLA_ABERTA
+    ]
     if _solicitacao_tem_medicao_grupo(
         solicitacao, GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO
     ):
@@ -4752,9 +4756,7 @@ def _obter_ordem_periodos_somatorio(solicitacao):
     if solicitacao.escola.eh_cemei_data(solicitacao.data_referencia):
         return ordem_periodos_cemei
 
-    ordem_periodos = dict(ORDEM_PERIODOS_GRUPOS)
-    ordem_periodos[GrupoMedicao.ESCOLA_ABERTA] = 13
-    return ordem_periodos
+    return ORDEM_PERIODOS_GRUPOS
 
 
 def _ordenar_campos_somatorio(campos_tipos_alimentacao):
@@ -5112,6 +5114,7 @@ def build_tabela_somatorio_dietas_body(solicitacao, tipo_dieta, tipo_turma=None)
             medicao
             for medicao in solicitacao.medicoes.all()
             if medicao.nome_periodo_grupo in list(ordem_periodos)
+            and medicao.nome_periodo_grupo != GrupoMedicao.ESCOLA_ABERTA
         ],
         key=lambda k: ordem_periodos[k.nome_periodo_grupo],
     )
