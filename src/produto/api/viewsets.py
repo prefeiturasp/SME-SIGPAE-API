@@ -1939,7 +1939,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
         permission_classes=(IsAuthenticated,),
     )
     def relatorio_analise_sensorial(self, request, uuid=None):
-        return relatorio_produto_analise_sensorial(request, produto=self.get_object())
+        return relatorio_produto_analise_sensorial(produto=self.get_object())
 
     @action(
         detail=True,
@@ -1949,7 +1949,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
     )
     def relatorio_analise_sensorial_recebimento(self, request, uuid=None):
         return relatorio_produto_analise_sensorial_recebimento(
-            request, produto=self.get_object()
+            produto=self.get_object()
         )
 
     @action(detail=False, methods=["POST"], url_path="exportar-xlsx")

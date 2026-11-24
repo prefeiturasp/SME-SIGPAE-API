@@ -174,9 +174,7 @@ class VinculoInstituicaoSerializer(serializers.ModelSerializer):
         ).data
 
     def get_codigo_eol(self, obj):
-        if isinstance(obj.instituicao, Escola):
-            return obj.instituicao.codigo_eol
-        elif isinstance(obj.instituicao, DiretoriaRegional):
+        if isinstance(obj.instituicao, (Escola, DiretoriaRegional)):
             return obj.instituicao.codigo_eol
         return None
 

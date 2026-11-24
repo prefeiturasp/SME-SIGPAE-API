@@ -431,6 +431,21 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFerias:
         ), "Lanche Emergencial não deve aparecer no somatório de colaboradores"
 
 
+@pytest.fixture
+def setup_recreio_factories(
+    recreio_nas_ferias_factory,
+    recreio_nas_ferias_unidade_participante_factory,
+    recreio_nas_ferias_unidade_tipo_alimentacao_factory,
+    categoria_alimentacao_factory,
+):
+    return {
+        "recreio_nas_ferias_factory": recreio_nas_ferias_factory,
+        "recreio_nas_ferias_unidade_participante_factory": recreio_nas_ferias_unidade_participante_factory,
+        "recreio_nas_ferias_unidade_tipo_alimentacao_factory": recreio_nas_ferias_unidade_tipo_alimentacao_factory,
+        "categoria_alimentacao_factory": categoria_alimentacao_factory,
+    }
+
+
 @freeze_time("2026-01-10")
 class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
     """
@@ -478,25 +493,24 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
             diretoria_regional=self.dre,
         )
 
-    def _setup_recreio_nas_ferias(
-        self,
-        recreio_nas_ferias_factory,
-        recreio_nas_ferias_unidade_participante_factory,
-        recreio_nas_ferias_unidade_tipo_alimentacao_factory,
-        categoria_alimentacao_factory,
-    ):
-        self.recreio = recreio_nas_ferias_factory.create(
+    def _setup_recreio_nas_ferias(self, setup_recreio_factories):
+        self.recreio = setup_recreio_factories["recreio_nas_ferias_factory"].create(
             titulo="Recreio nas Férias - Jan 2026",
             data_inicio=datetime.date(2026, 1, 7),
             data_fim=datetime.date(2026, 1, 23),
         )
+        categoria_alimentacao_factory = setup_recreio_factories[
+            "categoria_alimentacao_factory"
+        ]
         self.categoria_inscritos = categoria_alimentacao_factory.create(
             nome="Inscritos"
         )
         self.categoria_colaboradores_recreio = categoria_alimentacao_factory.create(
             nome="Colaboradores"
         )
-        self.recreio_ue = recreio_nas_ferias_unidade_participante_factory.create(
+        self.recreio_ue = setup_recreio_factories[
+            "recreio_nas_ferias_unidade_participante_factory"
+        ].create(
             unidade_educacional=self.escola_emei,
             lote=self.lote,
             recreio_nas_ferias=self.recreio,
@@ -514,7 +528,9 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
                 self.categoria_inscritos,
                 self.categoria_colaboradores_recreio,
             ]:
-                recreio_nas_ferias_unidade_tipo_alimentacao_factory.create(
+                setup_recreio_factories[
+                    "recreio_nas_ferias_unidade_tipo_alimentacao_factory"
+                ].create(
                     recreio_ferias_unidade=self.recreio_ue,
                     tipo_alimentacao=tipo,
                     categoria=categoria,
@@ -594,10 +610,7 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
         medicao_factory,
         categoria_medicao_factory,
         tipo_alimentacao_factory,
-        recreio_nas_ferias_factory,
-        recreio_nas_ferias_unidade_participante_factory,
-        recreio_nas_ferias_unidade_tipo_alimentacao_factory,
-        categoria_alimentacao_factory,
+        setup_recreio_factories,
     ):
         """
         EMEI sem edital IMR: total_refeicoes = refeicao (sem min, sem repeticao).
@@ -609,12 +622,7 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
             diretoria_regional_factory, lote_factory, escola_factory
         )
         # Sem contrato IMR — escola.editais retorna []
-        self._setup_recreio_nas_ferias(
-            recreio_nas_ferias_factory,
-            recreio_nas_ferias_unidade_participante_factory,
-            recreio_nas_ferias_unidade_tipo_alimentacao_factory,
-            categoria_alimentacao_factory,
-        )
+        self._setup_recreio_nas_ferias(setup_recreio_factories)
         self._setup_solicitacao(solicitacao_medicao_inicial_factory)
         self._setup_medicoes(medicao_factory)
         self._setup_logs_recreio(valor_medicao_factory)
@@ -647,10 +655,7 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
         medicao_factory,
         categoria_medicao_factory,
         tipo_alimentacao_factory,
-        recreio_nas_ferias_factory,
-        recreio_nas_ferias_unidade_participante_factory,
-        recreio_nas_ferias_unidade_tipo_alimentacao_factory,
-        categoria_alimentacao_factory,
+        setup_recreio_factories,
         edital_factory,
         contrato_factory,
     ):
@@ -668,12 +673,7 @@ class TestUseCaseRelatorioPDFMedicaoEscolaRecreioNasFeriasEMEI:
             lotes=[self.escola_emei.lote],
         )
 
-        self._setup_recreio_nas_ferias(
-            recreio_nas_ferias_factory,
-            recreio_nas_ferias_unidade_participante_factory,
-            recreio_nas_ferias_unidade_tipo_alimentacao_factory,
-            categoria_alimentacao_factory,
-        )
+        self._setup_recreio_nas_ferias(setup_recreio_factories)
         self._setup_solicitacao(solicitacao_medicao_inicial_factory)
         self._setup_medicoes(medicao_factory)
         self._setup_logs_recreio(valor_medicao_factory)

@@ -343,9 +343,7 @@ class InclusaoAlimentacaoDaCEIViewSet(InclusaoAlimentacaoViewSetBase):
         permission_classes=(IsAuthenticated,),
     )
     def relatorio(self, request, uuid=None):
-        return relatorio_inclusao_alimentacao_cei(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_inclusao_alimentacao_cei(solicitacao=self.get_object())
 
 
 class MotivoInclusaoContinuaViewSet(ReadOnlyModelViewSet):
@@ -532,9 +530,7 @@ class InclusaoAlimentacaoContinuaViewSet(
         permission_classes=(IsAuthenticated,),
     )
     def relatorio(self, request, uuid=None):
-        return relatorio_inclusao_alimentacao_continua(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_inclusao_alimentacao_continua(solicitacao=self.get_object())
 
     def destroy(self, request, *args, **kwargs):
         grupo_alimentacao_normal = self.get_object()

@@ -2031,7 +2031,7 @@ def test_url_codae_aprova_ocorrencia(
 
     uuid = anexo_ocorrencia_medicao_inicial_status_inicial.uuid
     response = client.patch(
-        f"/medicao-inicial/ocorrencia/{uuid}" f"/codae-pede-correcao-ocorrencia/",
+        f"/medicao-inicial/ocorrencia/{uuid}/codae-pede-correcao-ocorrencia/",
         content_type="application/json",
     )
     assert response.status_code == status.HTTP_200_OK
@@ -4527,7 +4527,7 @@ def test_url_codae_aprova_ocorrencia_perfil_nutrimanifestacao(
 
     uuid = anexo_ocorrencia_medicao_inicial_status_inicial.uuid
     response = client.patch(
-        f"/medicao-inicial/ocorrencia/{uuid}" f"/codae-pede-correcao-ocorrencia/",
+        f"/medicao-inicial/ocorrencia/{uuid}/codae-pede-correcao-ocorrencia/",
         content_type="application/json",
     )
     assert response.status_code == status.HTTP_200_OK

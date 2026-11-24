@@ -60,7 +60,7 @@ def busca_sigla_lote(sigla):
                 )  # noqa
             )[0]["id"]
         except (IndexError, TypeError) as ex:
-            raise Exception(f"Siga do Lote Nao Encontrado, {ex}") from None
+            raise ValueError(f"Siga do Lote Nao Encontrado, {ex}") from None
 
     if sigla.strip() == "MP":
         return _get_id("MP I")
