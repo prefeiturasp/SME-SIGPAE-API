@@ -101,6 +101,7 @@ def get_lista_dias_letivos(solicitacao, escola, periodo_escolar=None):
     dias_letivos_uteis = filtrar_dias_anteriores_dezembro(
         solicitacao, dias_letivos_uteis
     )
+    dias_letivos_uteis = filtrar_dias_no_periodo(solicitacao, dias_letivos_uteis)
     return [
         str(dia) if not len(str(dia)) == 1 else ("0" + str(dia))
         for dia in dias_letivos_uteis
@@ -5230,7 +5231,10 @@ def validate_lanches_emergenciais_diarios(
         ).values_list("dia", flat=True)
     )
     dias_esperados = filtrar_dias_anteriores_dezembro(
-        solicitacao, solicitacao.dias_lanche_emergencial_diario
+        solicitacao,
+        filtrar_dias_no_periodo(
+            solicitacao, solicitacao.dias_lanche_emergencial_diario
+        ),
     )
     todos_lanches_emergencias_lancados = set(dias_esperados).issubset(
         dias_lanche_emergencial_lancados
