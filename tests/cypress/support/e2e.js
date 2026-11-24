@@ -217,3 +217,12 @@ import './step_definitions/lancamento_diario'
 
 import './commands_api/commands_layouts_de_embalagem'
 import './step_definitions/layouts_de_embalagem'
+
+import './commands_api/commands_log_alunos_matriculados_faixa_etaria_dia'
+import './step_definitions/log_alunos_matriculados_faixa_etaria_dia'
+
+import './commands_api/commands_log_quantidade_dietas_autorizadas'
+import './step_definitions/log_quantidade_dietas_autorizadas'
+
+import './commands_api/commands_log_quantidade_dietas_autorizadas_cei'
+import './step_definitions/log_quantidade_dietas_autorizadas_cei'
