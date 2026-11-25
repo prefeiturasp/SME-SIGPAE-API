@@ -6,6 +6,7 @@ from model_bakery import baker
 from rest_framework import status
 
 from src.cardapio.base.models import (
+    HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
 )
 from src.core.models import PeriodoEscolar
@@ -548,3 +549,108 @@ def test_url_vinculos_medicao_escola_emef_mantem_tipo_e_vinculos_ativos(
         resultados[0]["tipo_unidade_escolar"]["iniciais"]
         == TIPOS_UNIDADE_ESCOLAR.EMEF.value
     )
+
+
+def test_salvar_horarios_comuns_e_especiais_juntos(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    tipo_alimentacao,
+    alimentacao_especial_horario,
+    dados_horario_alimentacao,
+    dados_horario_especial,
+    permissao_alimentacao_especial_horario,
+):
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao, dados_horario_especial]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    horarios = HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+        escola=escola
+    )
+    assert horarios.count() == 2
+    comum = horarios.get(tipo_alimentacao=tipo_alimentacao)
+    especial = horarios.get(
+        alimentacao_lancamento_especial=alimentacao_especial_horario
+    )
+    assert comum.alimentacao_lancamento_especial is None
+    assert especial.tipo_alimentacao is None
+    assert comum.hora_inicial == datetime.time(7, 0)
+    assert comum.hora_final == datetime.time(8, 0)
+    assert especial.hora_inicial == datetime.time(10, 0)
+    assert especial.hora_final == datetime.time(11, 0)
+    assert {horario["uuid"] for horario in resposta.json()} == {
+        str(comum.uuid),
+        str(especial.uuid),
+    }
+
+
+def test_salvar_horarios_repetidos_nao_salva_parcialmente(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao, dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_400_BAD_REQUEST
+    assert resposta.json() == ["Há alimentações repetidas no mesmo período."]
+    assert not HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+        escola=escola
+    ).exists()
+
+
+@pytest.mark.parametrize("incluir_especiais", [False, True])
+def test_consulta_horarios_especiais_somente_quando_solicitado(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    alimentacao_especial_horario,
+    incluir_especiais,
+):
+    comum = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    especial = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=None,
+        alimentacao_lancamento_especial=alimentacao_especial_horario,
+        hora_inicial=datetime.time(10, 0),
+        hora_final=datetime.time(11, 0),
+    )
+    parametros = {"incluir_lancamentos_especiais": "true"} if incluir_especiais else {}
+    resposta = client_autenticado_vinculo_escola_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/escola/{escola.uuid}/", parametros
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    resultados = resposta.json()["results"]
+    uuids_esperados = {str(comum.uuid)}
+    if incluir_especiais:
+        uuids_esperados.add(str(especial.uuid))
+        registro_especial = next(
+            horario for horario in resultados if horario["uuid"] == str(especial.uuid)
+        )
+        assert registro_especial["tipo_alimentacao"] is None
+        assert registro_especial["alimentacao_lancamento_especial"] == {
+            "uuid": str(alimentacao_especial_horario.uuid),
+            "nome": "2ª Refeição 1ª oferta",
+            "name": "2_refeicao_1_oferta",
+        }
+    else:
+        assert "alimentacao_lancamento_especial" not in resultados[0]
+    assert {horario["uuid"] for horario in resultados} == uuids_esperados
