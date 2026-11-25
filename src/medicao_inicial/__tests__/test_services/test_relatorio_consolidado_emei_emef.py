@@ -1135,3 +1135,32 @@ def test_processa_escola_aberta_respeita_intervalo_de_dias(
         processa_escola_aberta(solicitacao, "total_refeicoes_pagamento", query_params)
         == 10
     )
+
+
+def test_consolidado_escola_aberta_para_ceu_gestao(
+    escola_ceu_gestao, categoria_medicao
+):
+    solicitacao = baker.make(
+        "SolicitacaoMedicaoInicial",
+        escola=escola_ceu_gestao,
+        mes="04",
+        ano="2025",
+        status="MEDICAO_APROVADA_PELA_CODAE",
+    )
+    _criar_escola_aberta_no_relatorio(
+        solicitacao,
+        categoria_medicao,
+        {
+            "01": {
+                "participantes": 10,
+                "refeicao": 8,
+                "repeticao_refeicao": 5,
+            }
+        },
+    )
+
+    colunas = get_alimentacoes_por_periodo([solicitacao])
+
+    assert any(grupo == GrupoMedicao.ESCOLA_ABERTA for grupo, _ in colunas)
+    assert processa_escola_aberta(solicitacao, "refeicao") == 8
+    assert processa_escola_aberta(solicitacao, "total_refeicoes_pagamento") == 10
