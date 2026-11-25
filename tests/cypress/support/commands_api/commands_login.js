@@ -20,6 +20,7 @@ Cypress.Commands.add('autenticar_login', (usuario, senha) => {
 			password,
 		},
 		failOnStatusCode: false,
+		log: false,
 	}).then((responseUserToken) => {
 		const status = responseUserToken.status
 		if (status >= 200 && status < 400) {
@@ -35,5 +36,13 @@ Cypress.Commands.add('autenticar_login', (usuario, senha) => {
 				responseUserToken.body,
 			)}`,
 		)
+	})
+})
+
+// Requisicao sem exigir sucesso, para validar tambem respostas de erro.
+Cypress.Commands.add('requisitar_login_api', ({ method = 'POST', body } = {}) => {
+	return cy.request({
+		method, url: Cypress.config('baseUrl') + 'api/login/', body,
+		failOnStatusCode: false, log: false, timeout: 60000,
 	})
 })
