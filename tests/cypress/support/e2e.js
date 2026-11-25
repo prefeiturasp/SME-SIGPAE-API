@@ -226,3 +226,6 @@ import './step_definitions/log_quantidade_dietas_autorizadas'
 
 import './commands_api/commands_log_quantidade_dietas_autorizadas_cei'
 import './step_definitions/log_quantidade_dietas_autorizadas_cei'
+
+import './commands_api/commands_log_quantidade_dietas_autorizadas_recreio_nas_ferias'
+import './step_definitions/log_quantidade_dietas_autorizadas_recreio_nas_ferias'
