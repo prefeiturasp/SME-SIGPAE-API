@@ -1,3 +1,4 @@
+import datetime
 import math
 from io import BytesIO
 
@@ -10,6 +11,7 @@ from src.core.models import PeriodoEscolar
 from src.dados_comuns.constants import (
     DIETA_ESPECIAL_TIPO_A,
     DIETA_ESPECIAL_TIPO_B,
+    ORDEM_HEADERS_EMEI_EMEF,
     TIPOS_ALIMENTACAO,
     TIPOS_UNIDADE_ESCOLAR,
     NomesParaTesteEscola,
@@ -32,6 +34,7 @@ from src.medicao_inicial.services.relatorio_consolidado_emei_emef import (
     get_valores_tabela,
     insere_tabela_periodos_na_planilha,
     processa_dieta_especial,
+    processa_escola_aberta,
     processa_periodo_regular,
 )
 
@@ -947,3 +950,188 @@ def test_get_alimentacoes_por_periodo_cria_coluna_extraordinaria_sem_solicitacoe
         GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO,
         "lanche_emergencial",
     ) in colunas
+
+
+def _criar_escola_aberta_no_relatorio(solicitacao, categoria_medicao, valores_por_dia):
+    tipos_alimentacao = [
+        baker.make("TipoAlimentacao", nome=nome)
+        for nome in ["Lanche", "Lanche 4h", "Refeição", "Sobremesa"]
+    ]
+    cadastro = baker.make(
+        "EscolaAberta",
+        data_inicial=datetime.date(2025, 4, 1),
+        data_final=datetime.date(2025, 4, 30),
+        dias_semana=["0", "1", "2", "3", "4"],
+    )
+    unidade = baker.make(
+        "EscolaAbertaUnidadeParticipante",
+        escola_aberta=cadastro,
+        lote=solicitacao.escola.lote,
+        unidade_educacional=solicitacao.escola,
+        num_participantes=10,
+    )
+    unidade.tipos_alimentacao.set(tipos_alimentacao)
+
+    grupo, _ = GrupoMedicao.objects.get_or_create(
+        nome=GrupoMedicao.ESCOLA_ABERTA,
+        defaults={"ativo": True},
+    )
+    medicao = baker.make(
+        "Medicao",
+        solicitacao_medicao_inicial=solicitacao,
+        periodo_escolar=None,
+        grupo=grupo,
+        status="MEDICAO_APROVADA_PELA_CODAE",
+    )
+
+    for dia, valores in valores_por_dia.items():
+        for nome_campo, valor in valores.items():
+            baker.make(
+                "ValorMedicao",
+                medicao=medicao,
+                dia=dia,
+                nome_campo=nome_campo,
+                categoria_medicao=categoria_medicao,
+                valor=str(valor),
+            )
+
+    return medicao
+
+
+def test_ordem_do_agrupamento_escola_aberta_no_consolidado():
+    ordem = ORDEM_HEADERS_EMEI_EMEF
+
+    assert (
+        ordem[GrupoMedicao.PROGRAMAS_E_PROJETOS]
+        < ordem[GrupoMedicao.ESCOLA_ABERTA]
+        < ordem[DIETA_ESPECIAL_TIPO_A]
+    )
+
+
+def test_get_alimentacoes_por_periodo_inclui_escola_aberta(
+    relatorio_consolidado_xlsx_emef,
+    categoria_medicao,
+    grupo_programas_e_projetos,
+):
+    solicitacao = relatorio_consolidado_xlsx_emef
+    _criar_escola_aberta_no_relatorio(
+        solicitacao,
+        categoria_medicao,
+        {
+            "01": {
+                "participantes": 10,
+                "lanche": 6,
+                "lanche_4h": 4,
+                "refeicao": 8,
+                "repeticao_refeicao": 5,
+                "sobremesa": 7,
+                "repeticao_sobremesa": 6,
+            }
+        },
+    )
+    medicao_programas = baker.make(
+        "Medicao",
+        solicitacao_medicao_inicial=solicitacao,
+        periodo_escolar=None,
+        grupo=grupo_programas_e_projetos,
+        status="MEDICAO_APROVADA_PELA_CODAE",
+    )
+    baker.make(
+        "ValorMedicao",
+        medicao=medicao_programas,
+        dia="01",
+        nome_campo="lanche",
+        categoria_medicao=categoria_medicao,
+        valor="1",
+    )
+
+    colunas = get_alimentacoes_por_periodo([solicitacao])
+
+    campos_escola_aberta = [
+        campo for grupo, campo in colunas if grupo == GrupoMedicao.ESCOLA_ABERTA
+    ]
+    assert campos_escola_aberta == [
+        "lanche",
+        "lanche_4h",
+        "refeicao",
+        "repeticao_refeicao",
+        "total_refeicoes_pagamento",
+        "sobremesa",
+        "repeticao_sobremesa",
+        "total_sobremesas_pagamento",
+    ]
+
+    grupos = list(dict.fromkeys(grupo for grupo, _ in colunas))
+    assert (
+        grupos.index(GrupoMedicao.PROGRAMAS_E_PROJETOS)
+        < grupos.index(GrupoMedicao.ESCOLA_ABERTA)
+        < grupos.index(DIETA_ESPECIAL_TIPO_A)
+    )
+
+
+def test_processa_escola_aberta_aplica_regras_de_pagamento(
+    relatorio_consolidado_xlsx_emef, categoria_medicao
+):
+    solicitacao = relatorio_consolidado_xlsx_emef
+    _criar_escola_aberta_no_relatorio(
+        solicitacao,
+        categoria_medicao,
+        {
+            "01": {
+                "participantes": 10,
+                "lanche": 6,
+                "lanche_4h": 4,
+                "refeicao": 8,
+                "repeticao_refeicao": 5,
+                "sobremesa": 7,
+                "repeticao_sobremesa": 6,
+            },
+            "02": {
+                "participantes": 5,
+                "lanche": 1,
+                "lanche_4h": 1,
+                "refeicao": 3,
+                "repeticao_refeicao": 4,
+                "sobremesa": 2,
+                "repeticao_sobremesa": 4,
+            },
+        },
+    )
+
+    assert processa_escola_aberta(solicitacao, "lanche") == 7
+    assert processa_escola_aberta(solicitacao, "refeicao") == 11
+    assert processa_escola_aberta(solicitacao, "repeticao_refeicao") == 9
+    assert processa_escola_aberta(solicitacao, "sobremesa") == 9
+    assert processa_escola_aberta(solicitacao, "repeticao_sobremesa") == 10
+    assert processa_escola_aberta(solicitacao, "total_refeicoes_pagamento") == 15
+    assert processa_escola_aberta(solicitacao, "total_sobremesas_pagamento") == 15
+    assert processa_escola_aberta(solicitacao, "campo_sem_apontamento") == "-"
+
+
+def test_processa_escola_aberta_respeita_intervalo_de_dias(
+    relatorio_consolidado_xlsx_emef, categoria_medicao
+):
+    solicitacao = relatorio_consolidado_xlsx_emef
+    _criar_escola_aberta_no_relatorio(
+        solicitacao,
+        categoria_medicao,
+        {
+            "01": {
+                "participantes": 10,
+                "refeicao": 8,
+                "repeticao_refeicao": 5,
+            },
+            "02": {
+                "participantes": 10,
+                "refeicao": 6,
+                "repeticao_refeicao": 6,
+            },
+        },
+    )
+
+    query_params = {"data_inicial": "2025-04-01", "data_final": "2025-04-01"}
+
+    assert (
+        processa_escola_aberta(solicitacao, "total_refeicoes_pagamento", query_params)
+        == 10
+    )
