@@ -13,6 +13,7 @@ from src.dados_comuns.constants import (
     ORDEM_UNIDADES_GRUPO_EMEF,
     ORDEM_UNIDADES_GRUPO_EMEI,
 )
+from src.escola_aberta.services import obter_unidade_escola_aberta_por_mes_ano
 from src.medicao_inicial.models import GrupoMedicao
 from src.medicao_inicial.services.ordenacao_unidades import ordenar_unidades
 from src.medicao_inicial.services.utils import (
@@ -33,6 +34,11 @@ from src.medicao_inicial.services.utils import (
 from ..models import CategoriaMedicao
 
 MEDICAO_CATEGORIA_ALIMENTACAO = CategoriaMedicao.ALIMENTACAO
+
+CAMPOS_PAGAMENTO_ESCOLA_ABERTA = {
+    "total_refeicoes_pagamento": ("refeicao", "repeticao_refeicao"),
+    "total_sobremesas_pagamento": ("sobremesa", "repeticao_sobremesa"),
+}
 
 
 def get_alimentacoes_por_periodo(solicitacoes, query_params=None):
@@ -71,7 +77,22 @@ def get_alimentacoes_por_periodo(solicitacoes, query_params=None):
 
 
 def _get_lista_alimentacoes(medicao, nome_periodo, query_params=None):
-    lista_alimentacoes = sorted(
+    if nome_periodo == GrupoMedicao.ESCOLA_ABERTA:
+        return _get_lista_alimentacoes_escola_aberta(medicao, query_params)
+
+    lista_alimentacoes = _get_campos_com_apontamentos(medicao, query_params)
+
+    if nome_periodo != GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO:
+        lista_alimentacoes += [
+            "total_refeicoes_pagamento",
+            "total_sobremesas_pagamento",
+        ]
+
+    return lista_alimentacoes
+
+
+def _get_campos_com_apontamentos(medicao, query_params=None):
+    return sorted(
         filtra_queryset_pelo_intervalo_de_dias(medicao.valores_medicao, query_params)
         .exclude(
             Q(
@@ -91,13 +112,37 @@ def _get_lista_alimentacoes(medicao, nome_periodo, query_params=None):
         .distinct()
     )
 
-    if nome_periodo != GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO:
-        lista_alimentacoes += [
-            "total_refeicoes_pagamento",
-            "total_sobremesas_pagamento",
-        ]
 
-    return lista_alimentacoes
+def _get_lista_alimentacoes_escola_aberta(medicao, query_params=None):
+    """Campos do agrupamento Escola Aberta para o consolidado.
+
+    Usa os tipos de alimentação cadastrados na unidade para garantir que
+    colunas como Sobremesa apareçam mesmo quando não há apontamento no mês.
+    Quando o cadastro não está mais disponível, usa os campos lançados.
+    """
+    from src.medicao_inicial.utils import _obter_campos_escola_aberta
+
+    solicitacao = medicao.solicitacao_medicao_inicial
+    unidade = obter_unidade_escola_aberta_por_mes_ano(
+        solicitacao.escola.uuid,
+        int(solicitacao.mes),
+        int(solicitacao.ano),
+    )
+
+    if unidade:
+        campos = _obter_campos_escola_aberta(unidade)[1:]
+    else:
+        campos = [
+            campo
+            for campo in _get_campos_com_apontamentos(medicao, query_params)
+            if campo != "participantes"
+        ]
+        if "refeicao" in campos:
+            campos.append("total_refeicoes_pagamento")
+        if "sobremesa" in campos:
+            campos.append("total_sobremesas_pagamento")
+
+    return [campo for campo in campos if campo in ORDEM_CAMPOS]
 
 
 def _get_lista_alimentacoes_dietas(medicao, categoria, query_params=None):
@@ -229,6 +274,7 @@ def _define_filtro(periodo, dietas_especiais, periodos_escolares):
         GrupoMedicao.PROGRAMAS_E_PROJETOS,
         "ETEC",
         GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO,
+        GrupoMedicao.ESCOLA_ABERTA,
     ]:
         filtros["grupo__nome"] = periodo
     elif periodo in dietas_especiais:
@@ -268,6 +314,9 @@ def processa_dieta_especial(solicitacao, filtros, campo, periodo, query_params=N
 def processa_periodo_regular(
     solicitacao, filtros, campo, periodo, query_params=None, tipo_unidade=None
 ):
+    if periodo == GrupoMedicao.ESCOLA_ABERTA:
+        return processa_escola_aberta(solicitacao, campo, query_params)
+
     if periodo == GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO:
         medicoes = get_medicoes_para_campo_solicitacoes(solicitacao, campo)
         soma = calcula_soma_medicoes(medicoes, campo, [periodo.upper()], query_params)
@@ -287,6 +336,57 @@ def processa_periodo_regular(
         medicao, campo, [MEDICAO_CATEGORIA_ALIMENTACAO], query_params
     )
     return soma if soma is not None else "-"
+
+
+def processa_escola_aberta(solicitacao, campo, query_params=None):
+    from src.medicao_inicial.utils import _obter_valores_escola_aberta
+
+    valores = _obter_valores_escola_aberta(solicitacao)
+    if not valores:
+        return "-"
+
+    dias = get_lista_dias_periodo(solicitacao.mes, solicitacao.ano, query_params)
+    if campo in CAMPOS_PAGAMENTO_ESCOLA_ABERTA:
+        return _total_pagamento_escola_aberta(valores, campo, dias)
+
+    return _total_campo_escola_aberta(valores, campo, dias)
+
+
+def _total_campo_escola_aberta(valores, campo, dias):
+    from src.medicao_inicial.utils import _valor_inteiro_escola_aberta
+
+    if not _possui_apontamento_escola_aberta(valores, (campo,), dias):
+        return "-"
+
+    return sum(
+        _valor_inteiro_escola_aberta(valores, campo, f"{dia:02d}") for dia in dias
+    )
+
+
+def _total_pagamento_escola_aberta(valores, campo, dias):
+    from src.medicao_inicial.utils import (
+        _valor_campo_escola_aberta,
+        _valor_inteiro_escola_aberta,
+    )
+
+    campos_oferta = CAMPOS_PAGAMENTO_ESCOLA_ABERTA[campo]
+    if not _possui_apontamento_escola_aberta(valores, campos_oferta, dias):
+        return "-"
+
+    total = 0
+    for dia in dias:
+        dia_formatado = f"{dia:02d}"
+        participantes = _valor_inteiro_escola_aberta(
+            valores, "participantes", dia_formatado
+        )
+        total += _valor_campo_escola_aberta(
+            campo, valores, dia_formatado, participantes
+        )
+    return total
+
+
+def _possui_apontamento_escola_aberta(valores, campos, dias):
+    return any((campo, f"{dia:02d}") in valores for dia in dias for campo in campos)
 
 
 def _calcula_soma_medicao(medicao, campo, categorias, query_params=None):
@@ -460,6 +560,9 @@ def ajusta_layout_tabela(workbook, worksheet, df):
     formatacao_programas = workbook.add_format(
         {**formatacao_base, "bg_color": "#72BC17"}
     )
+    formatacao_escola_aberta = workbook.add_format(
+        {**formatacao_base, "bg_color": "#3D9DAD"}
+    )
     formatacao_etec = workbook.add_format({**formatacao_base, "bg_color": "#DE9524"})
     formatacao_dieta_a = workbook.add_format({**formatacao_base, "bg_color": "#198459"})
     formatacao_dieta_b = workbook.add_format({**formatacao_base, "bg_color": "#20AA73"})
@@ -482,6 +585,7 @@ def ajusta_layout_tabela(workbook, worksheet, df):
         "VESPERTINO": formatacao_vespertino,
         "INTERMEDIARIO": formatacao_intermediario,
         "PROGRAMAS E PROJETOS": formatacao_programas,
+        "ESCOLA ABERTA": formatacao_escola_aberta,
         "ETEC": formatacao_etec,
         DIETA_ESPECIAL_TIPO_A: formatacao_dieta_a,
         DIETA_ESPECIAL_TIPO_B: formatacao_dieta_b,
