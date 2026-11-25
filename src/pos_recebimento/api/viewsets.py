@@ -16,6 +16,11 @@ from ..models import (
     MemorandoOcorrencia,
     TermoRecebimentoProvisorio,
 )
+from ..regras_memorando_ocorrencia import (
+    MOTIVOS_POR_CATEGORIA_E_TIPO,
+    MOTIVOS_QUE_EXIGEM_DESCRICAO,
+    TIPOS_POR_CATEGORIA,
+)
 from .filters import TermoRecebimentoProvisorioFilter
 from .permissions import (
     PermissaoParaAcessarPainelAssinaturas,
@@ -362,12 +367,7 @@ class TermoRecebimentoProvisorioViewSet(
 
 
 class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
-    """Cadastro de ocorrências do Memorando de Ocorrências.
-
-    Endpoint:
-    - ``POST /pos-recebimento/memorandos-ocorrencia/`` — Registra uma
-      ocorrência com um ou mais lotes.
-    """
+    """Cadastro de ocorrências do Memorando de Ocorrências."""
 
     lookup_field = "uuid"
     queryset = MemorandoOcorrencia.objects.all()
@@ -382,3 +382,29 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
 
         output_serializer = MemorandoOcorrenciaSerializer(instance)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["get"], url_path="opcoes")
+    def opcoes(self, request):
+        """Opções e regras de dependência para popular o formulário."""
+
+        def to_list(choices):
+            return [{"valor": v, "label": label} for v, label in choices]
+
+        matriz_motivos = {}
+        for (categoria, tipo), motivos in MOTIVOS_POR_CATEGORIA_E_TIPO.items():
+            matriz_motivos.setdefault(categoria, {})[tipo] = list(motivos)
+
+        return Response(
+            {
+                "categorias": to_list(MemorandoOcorrencia.CATEGORIA_CHOICES),
+                "tipos_ocorrencia": to_list(
+                    MemorandoOcorrencia.TIPO_OCORRENCIA_CHOICES
+                ),
+                "motivos": to_list(MemorandoOcorrencia.MOTIVO_CHOICES),
+                "tipos_por_categoria": {
+                    c: list(ts) for c, ts in TIPOS_POR_CATEGORIA.items()
+                },
+                "motivos_por_categoria_e_tipo": matriz_motivos,
+                "motivos_que_exigem_descricao": sorted(MOTIVOS_QUE_EXIGEM_DESCRICAO),
+            }
+        )
