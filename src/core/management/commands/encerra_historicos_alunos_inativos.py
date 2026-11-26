@@ -4,7 +4,6 @@ import logging
 import httpx
 from django.core.management.base import BaseCommand
 from rest_framework import status
-from sme_sidecar_sdk import CircuitOpenError
 
 from src.core.models import (
     Escola,
@@ -16,6 +15,10 @@ from src.dados_comuns.constants import (
     DJANGO_EOL_SGP_API_URL,
 )
 from src.dados_comuns.http_client import EOL_SGP_CLIENT, executar_chamada
+
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# from sme_sidecar_sdk import CircuitOpenError
+
 
 logger = logging.getLogger("sigpae.cmd_encerra_historicos_alunos_inativos")
 
@@ -88,7 +91,7 @@ class Command(BaseCommand):
                     f"{cod_eol_escola}: Status {response.status_code}"
                 )
 
-            except (httpx.TransportError, CircuitOpenError) as e:
+            except httpx.TransportError as e:
                 tentativas += 1
                 msg = f"Erro de conexão para escola {cod_eol_escola}: {e}"
                 LogAtualizaDadosAluno(
