@@ -14,7 +14,7 @@ from src.relatorios.utils import html_to_pdf_file
 def filtrar_historico_por_acao(
     historico_restante: list[dict],
     acao: str,
-) -> list[dict]:
+) -> dict | None:
     """
     Busca e remove uma entrada específica do histórico baseado na ação e proximidade temporal com o log.
     Este método percorre a lista de histórico restante e localiza a primeira entrada que corresponda
@@ -26,7 +26,7 @@ def filtrar_historico_por_acao(
         acao (str): Código da ação a ser buscada no histórico (ex: "MEDICAO_CORRECAO_SOLICITADA_CODAE").
 
     Returns:
-        list[dict] | None: Retorna o dicionário do histórico encontrado e removido da lista original, ou None se nenhuma entrada correspondente for
+        dict | None: Retorna o dicionário do histórico encontrado e removido da lista original, ou None se nenhuma entrada correspondente for
             encontrada dentro da tolerância.
     """
     for i, h in enumerate(historico_restante):

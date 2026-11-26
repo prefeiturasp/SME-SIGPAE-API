@@ -131,9 +131,9 @@ class ProcessadorPlanilhaTipoOcorrencia(ProcessadorDePlanilha):
                 numero_clausula=numero_clausula.split(" - ")[1], edital=edital
             )
         except TipoPenalidade.DoesNotExist:
-            raise Exception(
+            raise ValueError(
                 "O edital do tipo de penalidade precisa ser o mesmo selecionado na coluna Edital"
-            )
+            ) from None
 
     def cria_objeto(
         self, index: int, tipo_ocorrencia_schema: ImportacaoPlanilhaTipoOcorrenciaSchema

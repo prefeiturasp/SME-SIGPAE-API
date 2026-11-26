@@ -104,6 +104,7 @@ from ..models import (
     AlimentacaoLancamentoEspecial,
     CategoriaMedicao,
     ClausulaDeDesconto,
+    DataFinalizaMedicaoDezembro,
     DescontoFinanceiro,
     DiaParaCorrigir,
     DiaSobremesaDoce,
@@ -164,12 +165,16 @@ from .filters import (
     SolicitacaoMedicaoInicialFilter,
     ValorMedicaoFilter,
 )
-from .permissions import EhAdministradorMedicaoInicialOuGestaoAlimentacao
+from .permissions import (
+    EhAdministradorMedicaoInicialOuGestaoAlimentacao,
+    UsuarioEscola,
+)
 from .serializers import (
     AlimentacaoLancamentoEspecialSerializer,
     CategoriaMedicaoSerializer,
     ClausulaDeDescontoSerializer,
     DadosParametrizacaoFinanceiraSerializer,
+    DataFinalizaMedicaoDezembroSerializer,
     DescontoFinanceiroSerializer,
     DiaParaCorrigirSerializer,
     DiaSobremesaDoceSerializer,
@@ -991,6 +996,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return constants.ORDEM_PERIODOS_GRUPOS_CEI
         if solicitacao.escola.eh_cemei_data(solicitacao.data_referencia):
             return constants.ORDEM_PERIODOS_GRUPOS_CEMEI
+
         return constants.ORDEM_PERIODOS_GRUPOS
 
     @action(
@@ -1033,7 +1039,12 @@ class SolicitacaoMedicaoInicialViewSet(
         ordem = self.get_ordem_periodos(solicitacao)
 
         return Response(
-            {"results": sorted(retorno, key=lambda k: ordem[k["nome_periodo_grupo"]])},
+            {
+                "results": sorted(
+                    retorno,
+                    key=lambda k: ordem.get(k["nome_periodo_grupo"], len(ordem) + 1),
+                )
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -1719,6 +1730,16 @@ class CategoriaMedicaoViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = CategoriaMedicao.objects.filter(ativo=True)
     serializer_class = CategoriaMedicaoSerializer
     pagination_class = None
+
+
+class DataFinalizaMedicaoDezembroViewSet(GenericViewSet):
+    serializer_class = DataFinalizaMedicaoDezembroSerializer
+    permission_classes = [UsuarioEscola]
+
+    def list(self, request):
+        registro = DataFinalizaMedicaoDezembro.objects.get()
+        serializer = self.get_serializer(registro)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class ValorMedicaoViewSet(

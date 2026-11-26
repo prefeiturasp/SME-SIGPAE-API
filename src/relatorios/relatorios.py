@@ -366,7 +366,7 @@ def relatorio_alteracao_cardapio(request, solicitacao):
     )
 
 
-def relatorio_alteracao_cardapio_cei(request, solicitacao):
+def relatorio_alteracao_cardapio_cei(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     substituicoes = solicitacao.substituicoes_cei_periodo_escolar
@@ -829,7 +829,7 @@ def relatorio_dieta_especial_protocolo(request, solicitacao, sem_foto=False):
         return html_string
 
 
-def relatorio_inclusao_alimentacao_continua(request, solicitacao):
+def relatorio_inclusao_alimentacao_continua(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     logs = solicitacao.logs
@@ -946,11 +946,10 @@ def _montar_inclusoes_cei(solicitacao, escola):
     return inclusoes
 
 
-def relatorio_inclusao_alimentacao_cei(request, solicitacao):
+def relatorio_inclusao_alimentacao_cei(solicitacao):
     """Gera o PDF da solicitação de inclusão de alimentação da CEI.
 
     Args:
-        request: mantido por uniformidade com as demais funções relatorio_*.
         solicitacao: solicitação de inclusão de alimentação da CEI.
     """
     escola = solicitacao.rastro_escola
@@ -1192,7 +1191,7 @@ def relatorio_kit_lanche_passeio_cemei(request, solicitacao):
     )
 
 
-def relatorio_inversao_dia_de_cardapio(request, solicitacao):
+def relatorio_inversao_dia_de_cardapio(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     logs = solicitacao.logs
@@ -1242,7 +1241,7 @@ def relatorio_suspensao_de_alimentacao(request, solicitacao):
     )
 
 
-def relatorio_suspensao_de_alimentacao_cei(request, solicitacao):
+def relatorio_suspensao_de_alimentacao_cei(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     logs = solicitacao.logs
@@ -1453,7 +1452,7 @@ def relatorio_quantitativo_por_terceirizada(request, filtros, dados_relatorio):
     )
 
 
-def relatorio_produto_analise_sensorial(request, produto):
+def relatorio_produto_analise_sensorial(produto):
     homologacao = produto.homologacao
     terceirizada = homologacao.rastro_terceirizada
     logs = homologacao.logs
@@ -1494,7 +1493,7 @@ def relatorio_produtos_agrupado_terceirizada(
     )
 
 
-def relatorio_produto_analise_sensorial_recebimento(request, produto):
+def relatorio_produto_analise_sensorial_recebimento(produto):
     homologacao = produto.homologacao
     terceirizada = homologacao.rastro_terceirizada
     logs = homologacao.logs

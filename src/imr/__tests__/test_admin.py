@@ -5,9 +5,11 @@ from django.contrib.admin.sites import AdminSite
 from src.dados_comuns.behaviors import PerfilDiretorSupervisao
 from src.imr.admin import (
     EquipamentoAdmin,
+    FaixaPontuacaoIMRForm,
     FormularioOcorrenciasBaseAdmin,
     InsumoAdmin,
     MobiliarioAdmin,
+    MobiliarioAdminForm,
     ParametrizacaoOcorrenciaAdmin,
     PerfisFilter,
     ReparoEAdaptacaoAdmin,
@@ -235,3 +237,25 @@ def test_insumo_admin(
     insumo = insumo_factory.create(nome=nome)
     insumo_admin = InsumoAdmin(model=Insumo, admin_site=AdminSite())
     assert insumo_admin.nome_label(insumo) == nome
+
+
+def test_faixa_pontuacao_imr_form_campos_explicitos(db):
+    form = FaixaPontuacaoIMRForm(
+        data={
+            "pontuacao_minima": 0,
+            "pontuacao_maxima": 10,
+            "porcentagem_desconto": 5.0,
+        }
+    )
+    assert list(form.fields.keys()) == [
+        "pontuacao_minima",
+        "pontuacao_maxima",
+        "porcentagem_desconto",
+    ]
+    assert form.is_valid(), form.errors
+
+
+def test_mobiliario_admin_form_campos_explicitos(db):
+    form = MobiliarioAdminForm(data={"nome": "Mesa Inox", "status": True})
+    assert list(form.fields.keys()) == ["nome", "status"]
+    assert form.is_valid(), form.errors

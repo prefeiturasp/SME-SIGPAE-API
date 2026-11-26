@@ -11,10 +11,10 @@ from src.pre_recebimento.cronograma_semanal.api.serializers.serializer_create im
 )
 from src.pre_recebimento.cronograma_semanal.api.serializers.serializers import (
     CronogramaMensalSimplesSerializer,
+    CronogramaSemanalCalendarioSerializer,
     CronogramaSemanalDetailSerializer,
     CronogramaSemanalListagemSerializer,
     ProgramacaoEntregaSemanalDetailSerializer,
-    CronogramaSemanalCalendarioSerializer,
 )
 from src.pre_recebimento.cronograma_semanal.models import CronogramaSemanal
 
@@ -178,9 +178,11 @@ class TestCronogramaSemanalRascunhoSerializer:
     def test_serializer_sem_programacoes(self, cronograma_ponto_a_ponto_assinado):
         data = {
             "cronograma_mensal": str(cronograma_ponto_a_ponto_assinado.uuid),
+            "programacoes": [],
         }
         serializer = CronogramaSemanalRascunhoSerializer(data=data)
         assert serializer.is_valid(), serializer.errors
+        assert serializer.validated_data["programacoes"] == []
 
     def test_serializer_cronograma_inexistente(self):
         data = {

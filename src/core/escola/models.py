@@ -767,11 +767,11 @@ class Escola(
     ):
         count = Counter()
         for faixa_etaria in faixas_etarias:
+            # Short-circuit: a regra de "acima de 6 anos" só é avaliada quando
+            # o aluno não pertence à faixa regular.
             if faixa_etaria.data_pertence_a_faixa(
                 aluno_data_nascimento, data_referencia
-            ):
-                count[str(faixa_etaria.uuid)] += 1
-            elif aluno_data_nascimento < seis_anos_atras and faixa_etaria.fim == 73:
+            ) or (aluno_data_nascimento < seis_anos_atras and faixa_etaria.fim == 73):
                 count[str(faixa_etaria.uuid)] += 1
         return count
 

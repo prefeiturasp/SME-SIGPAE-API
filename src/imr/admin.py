@@ -455,7 +455,7 @@ class FormularioSupervisaoAdmin(admin.ModelAdmin):
 class FaixaPontuacaoIMRForm(forms.ModelForm):
     class Meta:
         model = FaixaPontuacaoIMR
-        fields = "__all__"
+        fields = ("pontuacao_minima", "pontuacao_maxima", "porcentagem_desconto")
 
 
 @admin.register(FaixaPontuacaoIMR)
@@ -582,7 +582,7 @@ class EditalEquipamentoAdmin(admin.ModelAdmin):
 class MobiliarioAdminForm(forms.ModelForm):
     class Meta:
         model = Mobiliario
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Mobiliário"}
 
 
