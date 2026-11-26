@@ -229,3 +229,6 @@ import './step_definitions/log_quantidade_dietas_autorizadas_cei'
 
 import './commands_api/commands_lotes'
 import './step_definitions/lotes'
+
+import './commands_api/commands_lotes_simples'
+import './step_definitions/lotes_simples'
