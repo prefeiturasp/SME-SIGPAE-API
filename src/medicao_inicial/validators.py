@@ -1763,7 +1763,7 @@ def validate_lancamento_alimentacoes_medicao_cei_cemei(
 
 
 def buscar_valores_lancamento_inclusoes_emebs(
-    inclusao, solicitacao, categoria_medicao, lista_erros, periodo_com_erro
+    inclusao, solicitacao, categoria_medicao, periodo_com_erro
 ):
     tipos_alunos = (
         LogAlunosMatriculadosPeriodoEscola.objects.filter(
@@ -1806,7 +1806,7 @@ def buscar_valores_lancamento_inclusoes(
     periodo_com_erro = False
     if eh_emebs:
         periodo_com_erro = buscar_valores_lancamento_inclusoes_emebs(
-            inclusao, solicitacao, categoria_medicao, lista_erros, periodo_com_erro
+            inclusao, solicitacao, categoria_medicao, periodo_com_erro
         )
     else:
         for nome_campo in inclusao["linhas_da_tabela"]:
