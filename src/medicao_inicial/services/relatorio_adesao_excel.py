@@ -255,7 +255,7 @@ def _formata_numeros_linha_total(workbook, worksheet, proxima_linha, colunas, df
     worksheet.set_row(linha, 35)
 
 
-def _ajusta_layout_colunas(workbook, worksheet, colunas):
+def _ajusta_layout_colunas(workbook, worksheet):
     formatacao = workbook.add_format()
     formatacao.set_align("center")
     formatacao.set_align("vcenter")
@@ -330,7 +330,7 @@ def _preenche_aba(
 
         proxima_linha += quantidade_de_linhas_em_branco_apos_tabela
 
-    _ajusta_layout_colunas(workbook, worksheet, colunas)
+    _ajusta_layout_colunas(workbook, worksheet)
     _formata_numeros_colunas_total_servido_e_frequencia(workbook, worksheet)
     _formata_numeros_coluna_total_adesao(workbook, worksheet, colunas)
 

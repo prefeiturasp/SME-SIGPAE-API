@@ -1048,12 +1048,6 @@ class InclusaoDeAlimentacaoCEMEI(
         ).distinct()
         periodos = list(periodos_cei) + list(periodos_emei)
         periodos = list(set(periodos))
-        escola = self.rastro_escola
-        vinculos = (
-            VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.filter(
-                periodo_escolar__in=escola.periodos_escolares(), ativo=True
-            ).order_by("periodo_escolar__posicao")
-        )
         vinculos = (
             VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.filter(
                 periodo_escolar__nome__in=PERIODOS_ESPECIAIS_CEMEI,

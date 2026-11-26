@@ -10,6 +10,7 @@ from ...models import (
     DiaCalendario,
     DiretoriaRegional,
     EscolaPeriodoEscolar,
+    FaixaEtaria,
     LogAlunosMatriculadosPeriodoEscola,
     PeriodoEscolar,
     TipoGestao,
@@ -374,3 +375,28 @@ class TestEscolaQuantidadeAlunosPorCeiEmei:
         assert "nome" in primeiro_periodo
         assert TIPOS_UNIDADE_ESCOLAR.CEI.value in primeiro_periodo
         assert TIPOS_UNIDADE_ESCOLAR.EMEI.value in primeiro_periodo
+
+
+def test_contar_alunos_por_faixa_considera_faixa_regular_e_maior_seis_anos(escola):
+    faixa_regular = baker.make(FaixaEtaria, inicio=12, fim=24, ativo=True)
+    faixa_final = baker.make(FaixaEtaria, inicio=48, fim=73, ativo=True)
+    data_referencia = datetime.date(2025, 5, 1)
+    seis_anos_atras = datetime.date(2019, 5, 1)
+
+    contagem_faixa_regular = escola.contar_alunos_por_faixa(
+        datetime.date(2023, 10, 1),
+        data_referencia,
+        [faixa_regular, faixa_final],
+        seis_anos_atras,
+    )
+    assert contagem_faixa_regular[str(faixa_regular.uuid)] == 1
+    assert contagem_faixa_regular[str(faixa_final.uuid)] == 0
+
+    contagem_maior_seis = escola.contar_alunos_por_faixa(
+        datetime.date(2018, 1, 1),
+        data_referencia,
+        [faixa_regular, faixa_final],
+        seis_anos_atras,
+    )
+    assert contagem_maior_seis[str(faixa_regular.uuid)] == 0
+    assert contagem_maior_seis[str(faixa_final.uuid)] == 1

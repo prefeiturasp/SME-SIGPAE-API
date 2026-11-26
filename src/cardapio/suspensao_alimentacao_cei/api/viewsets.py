@@ -273,6 +273,4 @@ class SuspensaoAlimentacaoDaCEIViewSet(
         Returns:
             HttpResponse: Resposta contendo o PDF do relatório gerado.
         """
-        return relatorio_suspensao_de_alimentacao_cei(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_suspensao_de_alimentacao_cei(solicitacao=self.get_object())
