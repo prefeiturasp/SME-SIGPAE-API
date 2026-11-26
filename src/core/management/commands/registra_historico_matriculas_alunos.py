@@ -4,11 +4,14 @@ from datetime import datetime
 
 import httpx
 from django.core.management.base import BaseCommand, CommandParser
-from sme_sidecar_sdk import CircuitOpenError
 
 from ....dados_comuns.constants import DJANGO_EOL_SGP_API_TOKEN, DJANGO_EOL_SGP_API_URL
 from ....dados_comuns.http_client import EOL_SGP_CLIENT, executar_chamada
 from ...models import Aluno, Escola, HistoricoMatriculaAluno
+
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# from sme_sidecar_sdk import CircuitOpenError
+
 
 logger = logging.getLogger("sigpae.cmd_registra_historico_matriculas_alunos")
 
@@ -57,7 +60,7 @@ class Command(BaseCommand):
                 return json
             else:
                 return []
-        except (httpx.TransportError, CircuitOpenError) as e:
+        except httpx.TransportError as e:
             msg = f"Erro de conexão na api do EOL: {e}"
             logger.error(msg)
             self.stdout.write(self.style.ERROR(msg))

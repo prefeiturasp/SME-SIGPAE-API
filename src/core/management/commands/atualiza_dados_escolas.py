@@ -3,7 +3,6 @@ import logging
 import environ
 import httpx
 from django.core.management.base import BaseCommand
-from sme_sidecar_sdk import CircuitOpenError
 
 from ....dados_comuns.constants import (
     DJANGO_EOL_SGP_API_TOKEN,
@@ -13,6 +12,10 @@ from ....dados_comuns.constants import (
 from ....dados_comuns.http_client import EOL_SGP_CLIENT, executar_chamada
 from ....dados_comuns.models import Contato, Endereco
 from ...models import DiretoriaRegional, Escola, Subprefeitura, TipoUnidadeEscolar
+
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# from sme_sidecar_sdk import CircuitOpenError
+
 
 env = environ.Env()
 
@@ -35,7 +38,7 @@ class Command(BaseCommand):
                 msg = f"readTimeout: {re}"
                 logger.error(msg)
                 self.stdout.write(self.style.ERROR(msg))
-            except (httpx.TransportError, CircuitOpenError) as e:
+            except httpx.TransportError as e:
                 msg = f"Erro de conexão na api do  EOL: {e}"
                 logger.error(msg)
                 self.stdout.write(self.style.ERROR(msg))
