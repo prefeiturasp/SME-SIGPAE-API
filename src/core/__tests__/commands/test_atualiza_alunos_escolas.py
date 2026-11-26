@@ -460,7 +460,7 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
         "src.core.management.commands.atualiza_alunos_escolas.Command._coleta_dados_sequencial"
     )
     @pytest.mark.django_db
-    def test_get_todos_os_registros_exclui_escolas_particulares(
+    def test_coleta_dados_na_tabela_temporaria_exclui_escolas_particulares(
         self,
         mock_coleta_dados,
     ):
@@ -474,11 +474,9 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
             tipo_unidade__iniciais=TIPOS_UNIDADE_ESCOLAR.ESC_PART.value,
         )
 
-        mock_coleta_dados.return_value = []
-
         command = Command()
 
-        command.get_todos_os_registros()
+        command._coleta_dados_na_tabela_temporaria()
 
         args, kwargs = mock_coleta_dados.call_args
         escolas_passadas = args[0]
@@ -517,76 +515,95 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
         assert escola_publica in escolas_processadas
         assert escola_particular not in escolas_processadas
 
+    @freeze_time("2024-12-12")
     @patch(
-        "src.core.management.commands.atualiza_alunos_escolas.Command._lida_com_matricula_aluno_existente_d_menos_2"
-    )
-    @patch(
-        "src.core.management.commands.atualiza_alunos_escolas.Command.get_todos_os_registros"
+        "src.core.management.commands.atualiza_alunos_escolas.Command.get_response_alunos_por_escola"
     )
     @pytest.mark.django_db
-    def test_d_menos_2_exclui_escolas_particulares(
+    def test_d_menos_2_historico_abre_e_fecha_conforme_ultima_situacao(
         self,
-        mock_get_todos_os_registros,
-        mock_lida_matricula,
+        mock_get_response_alunos_por_escola,
     ):
+        """O histórico de cada par (aluno, escola) deve refletir o último bloco
+        de situação: reabre quando o aluno volta a ficar ativo e encerra quando
+        a última situação é inativa, mesmo com vários registros na mesma escola."""
+        escola = EscolaFactory.create(codigo_eol="000120")
 
-        escola_publica = EscolaFactory.create(
-            codigo_eol="000112",
-            tipo_unidade__iniciais=TIPOS_UNIDADE_ESCOLAR.EMEBS.value,
-        )
-        aluno_publica = AlunoFactory.create(
-            codigo_eol="9999988",
-            escola=escola_publica,
+        aluno_volta_a_ficar_ativo = AlunoFactory.create(
+            codigo_eol="1234567",
             periodo_escolar=self.periodo_escolar_manha,
+            escola=escola,
         )
-        HistoricoMatriculaAlunoFactory.create(
-            aluno=aluno_publica, escola=escola_publica
-        )
-
-        escola_particular = EscolaFactory.create(
-            codigo_eol="000221",
-            tipo_unidade__iniciais=TIPOS_UNIDADE_ESCOLAR.ESC_PART.value,
-        )
-        aluno_particulas = AlunoFactory.create(
-            codigo_eol="8899999",
-            escola=escola_particular,
+        aluno_encerrado = AlunoFactory.create(
+            codigo_eol="7654321",
             periodo_escolar=self.periodo_escolar_manha,
-        )
-        HistoricoMatriculaAlunoFactory.create(
-            aluno=aluno_particulas, escola=escola_particular
+            escola=escola,
         )
 
-        mock_get_todos_os_registros.return_value = [
-            {
-                "codigoAluno": aluno_publica.codigo_eol,
-                "codigoEolEscola": "000112",
-                "codigoTipoTurma": 1,
-                "codigoSituacaoMatricula": 1,
-                "dataNascimento": StringsDatasISO.DATA_NASCIMENTO_2010_01_01.value,
-                "nomeAluno": "Teste",
+        def registro(codigo_aluno, nome, data_situacao, codigo_situacao, situacao):
+            return {
+                "codigoAluno": codigo_aluno,
+                "nomeAluno": nome,
                 "tipoTurno": 1,
+                "anoLetivo": 2024,
+                "codigoSituacaoMatricula": codigo_situacao,
+                "situacaoMatricula": situacao,
+                "dataSituacao": data_situacao,
+                "dataNascimento": "2010-01-01T00:00:00",
+                "codigoTipoTurma": 1,
                 "turmaNome": "7A",
-                "situacaoMatricula": "Sem continuidade",
-            },
-            {
-                "codigoAluno": aluno_particulas.codigo_eol,
-                "codigoEolEscola": "000221",
-                "codigoTipoTurma": 1,
-                "codigoSituacaoMatricula": 1,
-                "dataNascimento": StringsDatasISO.DATA_NASCIMENTO_2010_01_01.value,
-                "nomeAluno": "Teste 2",
-                "tipoTurno": 1,
-                "turmaNome": "9A",
-                "situacaoMatricula": "Sem continuidade",
-            },
+            }
+
+        mock_data = [
+            registro("1234567", "ATIVO DUAS VEZES", "2024-02-01T10:00:00", 1, "Ativo"),
+            registro(
+                "1234567",
+                "ATIVO DUAS VEZES",
+                "2024-04-01T10:00:00",
+                14,
+                "Remanejado Saída",
+            ),
+            registro("1234567", "ATIVO DUAS VEZES", "2024-06-01T10:00:00", 1, "Ativo"),
+            registro("7654321", "ENCERRADO", "2024-02-01T10:00:00", 1, "Ativo"),
+            registro(
+                "7654321", "ENCERRADO", "2024-05-01T10:00:00", 14, "Remanejado Saída"
+            ),
+            registro(
+                "1122334",
+                "NOVO COM REMANEJAMENTO",
+                "2024-01-01T10:00:00",
+                14,
+                "Remanejado Saída",
+            ),
+            registro(
+                "1122334", "NOVO COM REMANEJAMENTO", "2024-03-01T10:00:00", 1, "Ativo"
+            ),
         ]
-        command = Command()
-        command._atualiza_todas_as_escolas_d_menos_2()
-        escolas_usadas = [
-            call_args[0][1] for call_args in mock_lida_matricula.call_args_list
-        ]
-        assert escola_publica in escolas_usadas
-        assert escola_particular not in escolas_usadas
+
+        def side_effect_fn(cod_eol, ano_param=None):
+            if cod_eol == "000120" and ano_param is None:
+                return mocked_response(mock_data, 200)
+            return mocked_response({}, 404)
+
+        mock_get_response_alunos_por_escola.side_effect = side_effect_fn
+
+        self.call_command()
+
+        historico_reativado = aluno_volta_a_ficar_ativo.historico.get()
+        assert aluno_volta_a_ficar_ativo.historico.count() == 1
+        assert historico_reativado.data_fim is None
+        assert historico_reativado.codigo_situacao == 1
+
+        historico_encerrado = aluno_encerrado.historico.get()
+        assert aluno_encerrado.historico.count() == 1
+        assert historico_encerrado.data_fim == datetime.date(2024, 12, 12)
+        assert historico_encerrado.codigo_situacao == 14
+
+        aluno_novo = Aluno.objects.get(codigo_eol="1122334")
+        assert aluno_novo.escola == escola
+        assert aluno_novo.nao_matriculado is False
+        assert aluno_novo.historico.count() == 1
+        assert aluno_novo.historico.get().data_fim is None
 
 
 class TestInterrupcaoRequisicoesDMenos2(TestCase):
@@ -617,7 +634,7 @@ class TestInterrupcaoRequisicoesDMenos2(TestCase):
         mock_get_response.return_value = mock_erro
 
         with self.assertRaises(MaxRetriesExceeded):
-            self.command.get_todos_os_registros()
+            self.command._coleta_dados_na_tabela_temporaria()
 
     @patch(
         "src.core.management.commands.atualiza_alunos_escolas.Command.get_response_alunos_por_escola"
@@ -641,7 +658,7 @@ class TestInterrupcaoRequisicoesDMenos2(TestCase):
         mock_get_response.side_effect = side_effect_fn
 
         with self.assertRaises(MaxRetriesExceeded):
-            self.command.get_todos_os_registros()
+            self.command._coleta_dados_na_tabela_temporaria()
 
 
 class TestObtemAlunosEscola(TestCase):
