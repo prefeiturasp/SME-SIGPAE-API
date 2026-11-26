@@ -75,8 +75,8 @@ def test_aplicar_estilos_leve_leite_escreve_na_linha_correta():
 
     worksheet.write.assert_has_calls(
         [
-            call(1, 1, "ABACAXI", "formato-azul"),
-            call(3, 1, "LEITE", "formato-azul"),
+            call(1, 2, "ABACAXI", "formato-azul"),
+            call(3, 2, "LEITE", "formato-azul"),
         ]
     )
 
