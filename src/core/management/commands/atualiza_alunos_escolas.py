@@ -351,7 +351,9 @@ class Command(BaseCommand):
             ),
         )
         with connection.cursor() as cursor:
-            execute_values(cursor, comando, linhas, page_size=1000)
+            # ``execute_values`` precisa do cursor nativo: ``as_string`` do
+            # psycopg2 não aceita o ``CursorWrapper`` do Django.
+            execute_values(cursor.cursor, comando, linhas, page_size=1000)
         self.total_alunos += len(linhas)
 
     def _monta_linha_temporaria(self, registro, mapa_escolas):
