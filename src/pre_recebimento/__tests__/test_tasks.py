@@ -1,9 +1,10 @@
 import io
-from datetime import date
+from datetime import date, datetime
 from unittest.mock import MagicMock, call, patch
 
 import pandas as pd
 import pytest
+from django.template.loader import render_to_string
 from freezegun import freeze_time
 from model_bakery import baker
 from openpyxl import load_workbook
@@ -17,6 +18,7 @@ from src.pre_recebimento.ficha_tecnica.models import FichaTecnicaDoProduto
 from src.pre_recebimento.tasks import (
     _aplicar_estilos_leve_leite,
     _criar_linha_base_excel,
+    _dados_relatorio_cronograma_pdf,
     _deve_mostrar_linha_a_receber,
     _processar_fichas_recebimento,
     avisa_empresa_sobre_documentos_pagamento,
@@ -24,6 +26,8 @@ from src.pre_recebimento.tasks import (
     gerar_relatorio_cronogramas_xlsx_async,
     importa_feriados_para_interrupcoes_programadas,
 )
+
+from src.terceirizada.models import Contrato, Modalidade
 
 
 def test_processar_fichas_recebimento():
@@ -99,6 +103,7 @@ def test_aplicar_estilos_leve_leite_nao_sobrescreve_coluna_produto_no_xlsx():
                 "004/2026A",
                 "005/2026A",
             ],
+            "tipo_programa": ["Leve Leite"] * len(produtos),
             "produto_nome": produtos,
         }
     )
@@ -124,7 +129,8 @@ def test_aplicar_estilos_leve_leite_nao_sobrescreve_coluna_produto_no_xlsx():
 
     for indice, produto_esperado in enumerate(produtos):
         # startrow=1 => primeira linha de dados no Excel e a linha 2.
-        assert worksheet_lida.cell(row=indice + 2, column=2).value == produto_esperado
+        assert worksheet_lida.cell(row=indice + 2, column=2).value == "Leve Leite"
+        assert worksheet_lida.cell(row=indice + 2, column=3).value == produto_esperado
 
 
 def test_criar_linha_base_excel():
@@ -223,6 +229,103 @@ def test_relatorio_cronogramas_xlsx_inclui_quantidade_recebida():
 
     assert linha_recebida[indice_quantidade_recebida] == 250
     assert linha_a_receber[indice_quantidade_recebida] is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "programa, nome_esperado",
+    [
+        (Contrato.ALIMENTACAO_ESCOLAR, "Alimentação Escolar"),
+        (Contrato.LEVE_LEITE, "Leve Leite"),
+        (None, "Não Informado"),
+    ],
+)
+def test_excel_inclui_programa_do_contrato_e_preserva_demais_colunas(
+    cronograma_factory, settings, tmp_path, programa, nome_esperado
+):
+    settings.MEDIA_ROOT = str(tmp_path)
+    usuario = baker.make("Usuario")
+    contrato = None
+    if programa:
+        modalidade = baker.make(Modalidade, nome="Pregão Eletrônico")
+        contrato = baker.make(Contrato, programa=programa, modalidade=modalidade)
+    cronograma = cronograma_factory.create(
+        numero="001/2026A",
+        contrato=contrato,
+        ficha_tecnica__programa=Contrato.LEVE_LEITE,
+        unidade_medida__abreviacao="kg",
+        qtd_total_programada=100,
+    )
+    baker.make(
+        "EtapasDoCronograma",
+        cronograma=cronograma,
+        etapa=1,
+        parte=1,
+        data_programada=date(2026, 11, 27),
+        quantidade=75,
+        total_embalagens=5,
+    )
+
+    gerar_relatorio_cronogramas_xlsx_async(usuario.username, [cronograma.id])
+
+    download = CentralDeDownload.objects.get(
+        usuario=usuario, identificador="relatorio_cronogramas.xlsx"
+    )
+    assert download.status == CentralDeDownload.STATUS_CONCLUIDO, download.msg_erro
+    with download.arquivo.open("rb") as arquivo:
+        planilha = load_workbook(io.BytesIO(arquivo.read()))["Relatório de Cronogramas"]
+
+    cabecalho = [celula.value for celula in planilha[1]]
+    assert cabecalho[:3] == ["Nº do Cronograma", "Tipo de Programa", "Produto"]
+    assert cabecalho[-1] == "Modalidade/Tipo"
+    assert len(cabecalho) == 22
+    assert planilha.max_row == 2
+
+    linha = dict(zip(cabecalho, [celula.value for celula in planilha[2]]))
+    assert linha["Nº do Cronograma"] == cronograma.numero
+    assert linha["Tipo de Programa"] == nome_esperado
+    assert linha["Produto"] == cronograma.ficha_tecnica.produto.nome
+    assert linha["Quantidade Total"] == 100
+    assert linha["Quantidade"] == 75
+    assert linha["Unidade"] == "kg"
+    assert linha["Unidade/Etapa"] == "kg"
+    assert linha["Data de Entrega"] == datetime(2026, 11, 27)
+    assert linha["Modalidade/Tipo"] == (
+        "Pregão Eletrônico" if contrato else "Não Informado"
+    )
+    assert planilha["F2"].number_format == "#,##0.00;(#,##0.00)"
+    assert planilha["N2"].number_format == "#,##0.00;(#,##0.00)"
+    assert planilha["M2"].number_format == "dd/mm/yyyy"
+    assert planilha["C2"].font.color.rgb == "FF90CEFD"
+
+
+@pytest.mark.django_db
+def test_html_do_pdf_exibe_modalidade_sem_coluna_tipo_de_programa(
+    cronograma_factory,
+):
+    modalidade = baker.make(Modalidade, nome="Chamada Pública")
+    contrato = baker.make(Contrato, programa=Contrato.LEVE_LEITE, modalidade=modalidade)
+    cronograma = cronograma_factory.create(numero="002/2026A", contrato=contrato)
+    baker.make(
+        "EtapasDoCronograma",
+        cronograma=cronograma,
+        etapa=1,
+        parte=1,
+        quantidade=100,
+        total_embalagens=10,
+    )
+
+    paginas, subtitulo = _dados_relatorio_cronograma_pdf([cronograma.id])
+    conteudo = render_to_string(
+        "relatorio_cronogramas_conteudo.html",
+        {"paginas": paginas, "subtitulo": subtitulo, "filtros": {}},
+    )
+
+    assert cronograma.numero in conteudo
+    assert "<th>Produto</th>" in conteudo
+    assert "<th>Modalidade/Tipo</th>" in conteudo
+    assert "Chamada Pública" in conteudo
+    assert "Tipo de Programa" not in conteudo
 
 
 @pytest.mark.django_db
