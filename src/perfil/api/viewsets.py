@@ -504,7 +504,7 @@ def exportar_planilha_importacao_usuarios_perfil_dre(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_servidor_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_servidor_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_servidor_coresso.xlsx"
@@ -566,7 +566,7 @@ def exportar_planilha_importacao_usuarios_servidor_coresso(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_externos_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_externos_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_servidor_coresso.xlsx"
@@ -603,7 +603,7 @@ def exportar_planilha_importacao_usuarios_externos_coresso(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_ue_parceira_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_ue_parceira_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_ue_parceira_coresso.xlsx"
@@ -758,7 +758,7 @@ class ImportacaoPlanilhaUsuarioServidorCoreSSOViewSet(
         url_path="download-planilha-servidor",
     )
     def exportar_planilha_servidor(self, request):
-        return exportar_planilha_importacao_usuarios_servidor_coresso(request)
+        return exportar_planilha_importacao_usuarios_servidor_coresso()
 
     @action(
         detail=True,
@@ -835,7 +835,7 @@ class ImportacaoPlanilhaUsuarioExternoCoreSSOViewSet(
         url_path="download-planilha-nao-servidor",
     )
     def exportar_planilha_externos(self, request):
-        return exportar_planilha_importacao_usuarios_externos_coresso(request)
+        return exportar_planilha_importacao_usuarios_externos_coresso()
 
     @action(
         detail=True,
@@ -913,7 +913,7 @@ class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOViewSet(
         url_path="download-planilha-ue-parceira",
     )
     def exportar_planilha_ue_parceira(self, request):
-        return exportar_planilha_importacao_usuarios_ue_parceira_coresso(request)
+        return exportar_planilha_importacao_usuarios_ue_parceira_coresso()
 
     @action(
         detail=True,

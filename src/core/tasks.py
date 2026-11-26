@@ -91,7 +91,7 @@ def atualiza_alunos_escolas(self):
     management.call_command("atualiza_alunos_escolas", verbosity=0)
 
 
-def task_on_failure(self, exc, task_id, args, kwargs, einfo):
+def task_on_failure(self, exc, task_id, args, kwargs, _einfo):
     assunto = "[CRÍTICO] Falha na task de atualização de alunos"
 
     html_message = render_to_string(

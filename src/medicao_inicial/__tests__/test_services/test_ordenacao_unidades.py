@@ -98,7 +98,7 @@ def cria_escola(
     return Escola.objects.create(**kwargs)
 
 
-def mapeia_status_evento_do_workflow(status_workflow: str) -> int:
+def mapeia_status_evento_do_workflow(status_workflow: str) -> int | None:
     """
     Converte o status string do workflow (ex.: 'MEDICAO_APROVADA_PELA_CODAE')
     para o inteiro correspondente em LogSolicitacoesUsuario.STATUS_POSSIVEIS.

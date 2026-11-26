@@ -252,7 +252,7 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
             )
             if chave in vistos:
                 raise serializers.ValidationError(
-                    "Não é permitido cadastrar lotes duplicados no mesmo " "memorando."
+                    "Não é permitido cadastrar lotes duplicados no mesmo memorando."
                 )
             vistos.add(chave)
         return lotes

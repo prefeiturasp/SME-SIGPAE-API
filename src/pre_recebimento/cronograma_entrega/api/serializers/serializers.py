@@ -478,7 +478,9 @@ class CronogramaFichaDeRecebimentoSerializer(serializers.ModelSerializer):
     categoria = serializers.SerializerMethodField()
     etapas = EtapasDoCronogramaFichaDeRecebimentoSerializer(many=True)
     documentos_de_recebimento = serializers.SerializerMethodField()
-    sistema_vedacao_embalagem_secundaria = serializers.SerializerMethodField()
+    sistema_vedacao_embalagem_secundaria = serializers.SerializerMethodField(
+        method_name="get_embalagem_secundaria"
+    )
     programa_leve_leite = serializers.SerializerMethodField()
 
     def get_fornecedor(self, obj):
@@ -549,13 +551,6 @@ class CronogramaFichaDeRecebimentoSerializer(serializers.ModelSerializer):
             ),
             many=True,
         ).data
-
-    def get_sistema_vedacao_embalagem_secundaria(self, obj):
-        return (
-            obj.ficha_tecnica.sistema_vedacao_embalagem_secundaria
-            if obj.ficha_tecnica
-            else None
-        )
 
     def get_programa_leve_leite(self, obj):
         try:
