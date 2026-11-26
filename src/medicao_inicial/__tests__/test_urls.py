@@ -1638,6 +1638,33 @@ def test_url_endpoint_periodos_grupos_medicao_com_extraordinaria(
     assert nomes[-1] == GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO_EXTRAORDINARIAS
 
 
+def test_url_endpoint_periodos_grupos_medicao_com_escola_aberta(
+    client_autenticado_codae_medicao,
+    solicitacao_medicao_inicial_lanche_emergencial_extraordinario,
+):
+    solicitacao = solicitacao_medicao_inicial_lanche_emergencial_extraordinario
+    grupo, _ = GrupoMedicao.objects.get_or_create(
+        nome=GrupoMedicao.ESCOLA_ABERTA,
+        defaults={"ativo": True},
+    )
+    baker.make(
+        "Medicao",
+        solicitacao_medicao_inicial=solicitacao,
+        periodo_escolar=None,
+        grupo=grupo,
+        status="MEDICAO_ENVIADA_PELA_UE",
+    )
+
+    response = client_autenticado_codae_medicao.get(
+        f"/medicao-inicial/solicitacao-medicao-inicial/periodos-grupos-medicao/?uuid_solicitacao={solicitacao.uuid}",
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    nomes = [r["nome_periodo_grupo"] for r in response.data["results"]]
+    assert GrupoMedicao.ESCOLA_ABERTA in nomes
+
+
 def test_url_escola_corrige_medicao_extraordinaria(
     client_autenticado_da_escola,
     solicitacao_medicao_inicial_lanche_emergencial_extraordinario,
@@ -2004,7 +2031,7 @@ def test_url_codae_aprova_ocorrencia(
 
     uuid = anexo_ocorrencia_medicao_inicial_status_inicial.uuid
     response = client.patch(
-        f"/medicao-inicial/ocorrencia/{uuid}" f"/codae-pede-correcao-ocorrencia/",
+        f"/medicao-inicial/ocorrencia/{uuid}/codae-pede-correcao-ocorrencia/",
         content_type="application/json",
     )
     assert response.status_code == status.HTTP_200_OK
@@ -4500,7 +4527,7 @@ def test_url_codae_aprova_ocorrencia_perfil_nutrimanifestacao(
 
     uuid = anexo_ocorrencia_medicao_inicial_status_inicial.uuid
     response = client.patch(
-        f"/medicao-inicial/ocorrencia/{uuid}" f"/codae-pede-correcao-ocorrencia/",
+        f"/medicao-inicial/ocorrencia/{uuid}/codae-pede-correcao-ocorrencia/",
         content_type="application/json",
     )
     assert response.status_code == status.HTTP_200_OK

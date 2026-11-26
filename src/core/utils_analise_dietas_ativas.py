@@ -309,11 +309,9 @@ def retorna_alunos_com_nome_diferente(items, escolas, arquivo_saida):  # noqa C9
     for aluno in items:
         escola = dict_codigo_aluno_por_codigo_escola[str(aluno["CodEOLAluno"])]
         if escolas.get(escola):
-            aluno_localizado = list(
-                filter(
-                    lambda x: x["cd_aluno"] == aluno["CodEOLAluno"], escolas.get(escola)
-                )
-            )
+            aluno_localizado = [
+                x for x in escolas.get(escola) if x["cd_aluno"] == aluno["CodEOLAluno"]
+            ]
             if aluno_localizado:
                 nome_aluno_planilha = aluno["NomeAluno"]
                 nome_aluno_eol = aluno_localizado[0]["nm_aluno"]
@@ -329,11 +327,9 @@ def retorna_alunos_com_nascimento_diferente(items, escolas, arquivo_saida):  # n
     for aluno in items:
         escola = dict_codigo_aluno_por_codigo_escola[str(aluno["CodEOLAluno"])]
         if escolas.get(escola):
-            aluno_localizado = list(
-                filter(
-                    lambda x: x["cd_aluno"] == aluno["CodEOLAluno"], escolas.get(escola)
-                )
-            )
+            aluno_localizado = [
+                x for x in escolas.get(escola) if x["cd_aluno"] == aluno["CodEOLAluno"]
+            ]
             if aluno_localizado:
                 nascimento_planilha = string_to_date(
                     aluno["DataNascimento"], FORMATO_DATA_BRASILEIRO

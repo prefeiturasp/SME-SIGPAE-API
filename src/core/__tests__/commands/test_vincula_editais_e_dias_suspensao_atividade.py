@@ -70,11 +70,13 @@ class VinculaEditaisDiasSuspensaoCommandTest(TestCase):
     @mock.patch.dict(os.environ, {"DJANGO_ENV": "production"})
     @pytest.mark.django_db(transaction=True)
     def test_command_vincula_editais_a_dias_suspensao_prod(self) -> None:
+        edital_extra = EditalFactory.create(numero="Edital Fora da Lista Prod")
         self.call_command()
         for dia in self.dias:
             assert DiaSuspensaoAtividades.objects.filter(
                 data__day=dia, tipo_unidade__iniciais=TIPOS_UNIDADE_ESCOLAR.EMEF.value
             ).count() == len(self.lista_editais)
+        assert not DiaSuspensaoAtividades.objects.filter(edital=edital_extra).exists()
 
     @mock.patch.dict(os.environ, {"DJANGO_ENV": "development"})
     @pytest.mark.django_db(transaction=True)

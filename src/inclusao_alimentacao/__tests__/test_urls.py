@@ -1475,7 +1475,7 @@ def test_url_endpoint_inclusao_cemei_get_permissoes(
             }
         ],
     }
-    response = client_autenticado_vinculo_escola_inclusao.post(
+    client_autenticado_vinculo_escola_inclusao.post(
         "/inclusao-alimentacao-cemei/", content_type="application/json", data=data
     )
     response = client_autenticado_vinculo_escola_cei_inclusao.get(

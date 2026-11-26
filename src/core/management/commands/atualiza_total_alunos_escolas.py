@@ -5,12 +5,15 @@ import httpx
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand
 from django.db.utils import IntegrityError
-from sme_sidecar_sdk import CircuitOpenError
 
 from ....dados_comuns.constants import DJANGO_EOL_API_TOKEN, DJANGO_EOL_API_URL
 from ....dados_comuns.http_client import EOL_CLIENT, executar_chamada
 from ...models import Escola, EscolaPeriodoEscolar, PeriodoEscolar
 from .helper import calcula_total_alunos_por_escola_por_periodo
+
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# from sme_sidecar_sdk import CircuitOpenError
+
 
 env = environ.Env()
 
@@ -33,7 +36,7 @@ class Command(BaseCommand):
             )
             json = r.json()
             logger.debug(f"payload da resposta: {json}")
-        except (httpx.TransportError, CircuitOpenError) as e:
+        except httpx.TransportError as e:
             msg = f"Erro de conexão na api do  EOL: {e}"
             logger.error(msg)
             self.stdout.write(self.style.ERROR(msg))

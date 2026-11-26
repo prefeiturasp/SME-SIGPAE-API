@@ -4852,8 +4852,6 @@ def mock_exportacao_relatorio_adesao(diretoria_regional, escola):
     query_params = {
         "mes_ano": "03_2025",
         "diretoria_regional": str(diretoria_regional.uuid),
-        constants.PayloadVariaveis.LOTES.value: str(lotes[0].uuid),
-        constants.PayloadVariaveis.LOTES.value: str(lotes[1].uuid),
         constants.PayloadVariaveis.LOTES.value: str(lotes[2].uuid),
         "escola": f"{escola.codigo_eol} - {escola.nome} - 3567-2",
         "periodo_lancamento_de": "05/03/2025",
@@ -7463,14 +7461,27 @@ def _cria_valores_recreio_por_dia(
 
 
 @pytest.fixture
-def solicitacao_recreio_cei(
-    escola_cei,
-    recreio_nas_ferias,
+def tipos_alimentacao_recreio_cei(
     tipo_alimentacao_refeicao,
     tipo_alimentacao_sobremesa,
     tipo_alimentacao_lanche,
     tipo_alimentacao_lanche_4h,
     tipo_alimentacao_almoco,
+):
+    return {
+        "refeicao": tipo_alimentacao_refeicao,
+        "sobremesa": tipo_alimentacao_sobremesa,
+        "lanche": tipo_alimentacao_lanche,
+        "lanche_4h": tipo_alimentacao_lanche_4h,
+        "almoco": tipo_alimentacao_almoco,
+    }
+
+
+@pytest.fixture
+def solicitacao_recreio_cei(
+    escola_cei,
+    recreio_nas_ferias,
+    tipos_alimentacao_recreio_cei,
     grupo_recreio_nas_ferias,
     grupo_colaboradores,
     categoria_medicao,
@@ -7499,11 +7510,11 @@ def solicitacao_recreio_cei(
     )
 
     for alimentacao in [
-        tipo_alimentacao_refeicao,
-        tipo_alimentacao_lanche,
-        tipo_alimentacao_lanche_4h,
-        tipo_alimentacao_sobremesa,
-        tipo_alimentacao_almoco,
+        tipos_alimentacao_recreio_cei["refeicao"],
+        tipos_alimentacao_recreio_cei["lanche"],
+        tipos_alimentacao_recreio_cei["lanche_4h"],
+        tipos_alimentacao_recreio_cei["sobremesa"],
+        tipos_alimentacao_recreio_cei["almoco"],
     ]:
         baker.make(
             "RecreioNasFeriasUnidadeTipoAlimentacao",
@@ -7516,13 +7527,13 @@ def solicitacao_recreio_cei(
         "RecreioNasFeriasUnidadeTipoAlimentacao",
         recreio_ferias_unidade=participante,
         categoria=categoria_colaboradores_recreio,
-        tipo_alimentacao=tipo_alimentacao_refeicao,
+        tipo_alimentacao=tipos_alimentacao_recreio_cei["refeicao"],
     )
     baker.make(
         "RecreioNasFeriasUnidadeTipoAlimentacao",
         recreio_ferias_unidade=participante,
         categoria=categoria_colaboradores_recreio,
-        tipo_alimentacao=tipo_alimentacao_sobremesa,
+        tipo_alimentacao=tipos_alimentacao_recreio_cei["sobremesa"],
     )
 
     medicao_recreio_nas_ferias = baker.make(
