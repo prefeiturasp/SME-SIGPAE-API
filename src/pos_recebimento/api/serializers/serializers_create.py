@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 
 from django.db import transaction
 from rest_framework import serializers
@@ -19,7 +20,9 @@ from ...models import (
 from ...regras_memorando_ocorrencia import (
     MOTIVOS_POR_CATEGORIA_E_TIPO,
     MOTIVOS_QUE_EXIGEM_DESCRICAO,
+    QUANTIDADE_MINIMA_RETIRADA_KG,
     TIPOS_POR_CATEGORIA,
+    TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA,
 )
 from ..services import TermoRecebimentoProvisorioService
 
@@ -331,6 +334,26 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
                     )
                 }
             )
+
+        unidade = attrs.get("unidade_medida")
+        if (
+            tipo in TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA
+            and unidade
+            and unidade.abreviacao.lower() == "kg"
+        ):
+            total = sum(
+                (lote["quantidade_problema_devolucao"] for lote in attrs["lotes"]),
+                start=Decimal("0"),
+            )
+            if total < QUANTIDADE_MINIMA_RETIRADA_KG:
+                raise serializers.ValidationError(
+                    {
+                        "quantidade_problema_devolucao": (
+                            f"Quantidade total mínima para retirada é de "
+                            f"{QUANTIDADE_MINIMA_RETIRADA_KG:g} kg."
+                        )
+                    }
+                )
 
         return attrs
 
