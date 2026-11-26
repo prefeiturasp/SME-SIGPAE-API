@@ -999,6 +999,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return constants.ORDEM_PERIODOS_GRUPOS_CEI
         if solicitacao.escola.eh_cemei_data(solicitacao.data_referencia):
             return constants.ORDEM_PERIODOS_GRUPOS_CEMEI
+
         return constants.ORDEM_PERIODOS_GRUPOS
 
     @action(
@@ -1041,7 +1042,12 @@ class SolicitacaoMedicaoInicialViewSet(
         ordem = self.get_ordem_periodos(solicitacao)
 
         return Response(
-            {"results": sorted(retorno, key=lambda k: ordem[k["nome_periodo_grupo"]])},
+            {
+                "results": sorted(
+                    retorno,
+                    key=lambda k: ordem.get(k["nome_periodo_grupo"], len(ordem) + 1),
+                )
+            },
             status=status.HTTP_200_OK,
         )
 

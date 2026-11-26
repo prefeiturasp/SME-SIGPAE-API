@@ -343,8 +343,7 @@ def embalagens_filter(embalagens, tipo):
     for emb in embalagens:
         if emb.tipo_embalagem == tipo:
             return emb
-    else:
-        return False
+    return False
 
 
 # LOGS CRONOGRAMA
