@@ -49,12 +49,8 @@ def preenche_motivo_para_registros_antigos(apps, schema_editor):
         motivo__isnull=True
     ).values_list("id", "categoria", "tipo_ocorrencia"):
         motivos = MOTIVOS_POR_CATEGORIA_E_TIPO.get((categoria, tipo))
-        if not motivos:
-            raise RuntimeError(
-                f"Memorando {memorando_id} tem combinação ({categoria!r}, "
-                f"{tipo!r}) sem motivos em regras_memorando_ocorrencia."
-            )
-        Memorando.objects.filter(id=memorando_id).update(motivo=motivos[0])
+        motivo = motivos[0] if motivos else "OUTROS"
+        Memorando.objects.filter(id=memorando_id).update(motivo=motivo)
 
 
 class Migration(migrations.Migration):
