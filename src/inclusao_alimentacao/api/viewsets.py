@@ -1,5 +1,6 @@
 import datetime
 
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
@@ -68,6 +69,27 @@ class EscolaIniciaCancela:
                 data_obj = datetime.datetime.strptime(data, "%Y-%m-%d").date()
                 obj.checa_se_pode_cancelar(data_obj)
 
+    def _cancelar_ou_notificar_inclusoes(self, obj, datas, justificativa, user):
+        """Decide cancelamento total ou parcial de inclusões dentro da transação."""
+        if not hasattr(obj, "inclusoes"):
+            obj.cancelar_pedido(user=user, justificativa=justificativa)
+            return
+        novas_datas_canceladas = obj.inclusoes.filter(
+            data__in=datas, cancelado=False
+        ).count()
+        if datas and novas_datas_canceladas == 0:
+            raise InvalidTransitionError("Data(s) selecionada(s) já foram canceladas.")
+        total_canceladas = (
+            obj.inclusoes.filter(cancelado=True).count() + novas_datas_canceladas
+        )
+        if total_canceladas == obj.inclusoes.count():
+            obj.cancelar_pedido(user=user, justificativa=justificativa)
+        else:
+            services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
+        obj.inclusoes.filter(data__in=datas).update(
+            cancelado_justificativa=justificativa, cancelado=True
+        )
+
     @action(
         detail=True,
         permission_classes=(UsuarioEscolaTercTotal,),
@@ -79,24 +101,17 @@ class EscolaIniciaCancela:
         datas = request.data.get("datas", [])
         justificativa = request.data.get("justificativa", "")
         try:
-            assert (  # nosec
-                obj.status != obj.workflow_class.ESCOLA_CANCELOU
-            ), "Solicitação já está cancelada"
-            self.valida_datas(obj, datas)
-            if (
-                not hasattr(obj, "inclusoes")
-                or len(datas) + obj.inclusoes.filter(cancelado=True).count()
-                == obj.inclusoes.count()
-            ):
-                obj.cancelar_pedido(user=request.user, justificativa=justificativa)
-            else:
-                services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
-            if hasattr(obj, "inclusoes"):
-                obj.inclusoes.filter(data__in=datas).update(
-                    cancelado_justificativa=justificativa, cancelado=True
+            with transaction.atomic():
+                obj = self.get_queryset().select_for_update(of=("self",)).get(pk=obj.pk)
+                assert (  # nosec
+                    obj.status != obj.workflow_class.ESCOLA_CANCELOU
+                ), "Solicitação já está cancelada"
+                self.valida_datas(obj, datas)
+                self._cancelar_ou_notificar_inclusoes(
+                    obj, datas, justificativa, request.user
                 )
-            serializer = self.get_serializer(obj)
-            return Response(serializer.data)
+                serializer = self.get_serializer(obj)
+                return Response(serializer.data)
         except (InvalidTransitionError, AssertionError) as e:
             return Response(
                 dict(detail=f"Erro de transição de estado: {e}"),
@@ -455,6 +470,60 @@ class InclusaoAlimentacaoContinuaViewSet(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+    def _encerrar_periodos_inclusao_continua(
+        self, obj, uuids_selecionados, encerrado_a_partir_de_str, justificativa, user
+    ):
+        """Encerra períodos de inclusão contínua evitando duplicidade de log."""
+        if obj.status == obj.workflow_class.ESCOLA_CANCELOU:
+            raise InvalidTransitionError("Solicitação já está cancelada")
+        encerrado_a_partir_de = datetime.datetime.strptime(
+            encerrado_a_partir_de_str, FORMATO_DATA_BRASILEIRO
+        ).date()
+        atualizados = obj.quantidades_periodo.filter(
+            uuid__in=uuids_selecionados,
+            encerrado_a_partir_de__isnull=True,
+            cancelado=False,
+        ).update(
+            encerrado_a_partir_de=encerrado_a_partir_de,
+            cancelado_justificativa=justificativa,
+        )
+        if atualizados == 0:
+            raise InvalidTransitionError(
+                "Período(s) selecionado(s) já foram encerrados ou cancelados."
+            )
+        obj.salvar_log_transicao(
+            status_evento=LogSolicitacoesUsuario.ESCOLA_ALTEROU_ENCERRAMENTO_INCLUSAO_CONTINUA,
+            usuario=user,
+            justificativa=justificativa,
+        )
+        services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
+        remove_medicao_programas_e_projetos_se_inclusao_inativa(
+            obj, encerrado_a_partir_de
+        )
+
+    def _cancelar_periodos_inclusao_continua(
+        self, obj, uuids_selecionados, justificativa, user
+    ):
+        """Cancela total ou parcialmente períodos de inclusão contínua sem duplicidade."""
+        if obj.status == obj.workflow_class.ESCOLA_CANCELOU:
+            raise InvalidTransitionError("Solicitação já está cancelada")
+        total = obj.quantidades_periodo.count()
+        cancelados = obj.quantidades_periodo.filter(cancelado=True).count()
+        novos = obj.quantidades_periodo.filter(
+            uuid__in=uuids_selecionados, cancelado=False
+        ).count()
+        if uuids_selecionados and novos == 0:
+            raise InvalidTransitionError(
+                "Período(s) selecionado(s) já foram cancelados."
+            )
+        if cancelados + novos == total:
+            obj.cancelar_pedido(user=user, justificativa=justificativa)
+        elif novos > 0:
+            services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
+        obj.quantidades_periodo.filter(
+            uuid__in=uuids_selecionados, cancelado=False
+        ).update(cancelado=True, cancelado_justificativa=justificativa)
+
     @action(
         detail=True,
         permission_classes=(UsuarioEscolaTercTotal,),
@@ -462,47 +531,32 @@ class InclusaoAlimentacaoContinuaViewSet(
         url_path=constants.ESCOLA_CANCELA,
     )
     def escola_cancela_pedido(self, request, uuid=None):
-
         obj = self.get_object()
         quantidades_periodo = request.data.get("quantidades_periodo", [])
         justificativa = request.data.get("justificativa", "")
         encerrado_a_partir_de_str = request.data.get("encerrado_a_partir_de", None)
         try:
-            uuids_selecionados = [
-                qtd_periodo["uuid"]
-                for qtd_periodo in quantidades_periodo
-                if qtd_periodo["cancelado"]
-            ]
-            if encerrado_a_partir_de_str:
-                encerrado_a_partir_de = datetime.datetime.strptime(
-                    encerrado_a_partir_de_str, FORMATO_DATA_BRASILEIRO
-                ).date()
-                obj.quantidades_periodo.filter(uuid__in=uuids_selecionados).update(
-                    encerrado_a_partir_de=encerrado_a_partir_de,
-                    cancelado_justificativa=justificativa,
-                )
-                obj.salvar_log_transicao(
-                    status_evento=LogSolicitacoesUsuario.ESCOLA_ALTEROU_ENCERRAMENTO_INCLUSAO_CONTINUA,
-                    usuario=request.user,
-                    justificativa=justificativa,
-                )
-                services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
-                remove_medicao_programas_e_projetos_se_inclusao_inativa(
-                    obj, encerrado_a_partir_de
-                )
-            else:
-                if len(uuids_selecionados) == obj.quantidades_periodo.count():
-                    obj.cancelar_pedido(user=request.user, justificativa=justificativa)
-                    obj.quantidades_periodo.filter(uuid__in=uuids_selecionados).exclude(
-                        cancelado=True
-                    ).update(cancelado=True, cancelado_justificativa=justificativa)
-                elif uuids_selecionados:
-                    services.enviar_email_ue_cancelar_pedido_parcialmente(obj)
-                    obj.quantidades_periodo.filter(uuid__in=uuids_selecionados).exclude(
-                        cancelado=True
-                    ).update(cancelado=True, cancelado_justificativa=justificativa)
-            serializer = self.get_serializer(obj)
-            return Response(serializer.data)
+            with transaction.atomic():
+                obj = self.get_queryset().select_for_update(of=("self",)).get(pk=obj.pk)
+                uuids_selecionados = [
+                    qtd_periodo["uuid"]
+                    for qtd_periodo in quantidades_periodo
+                    if qtd_periodo["cancelado"]
+                ]
+                if encerrado_a_partir_de_str:
+                    self._encerrar_periodos_inclusao_continua(
+                        obj,
+                        uuids_selecionados,
+                        encerrado_a_partir_de_str,
+                        justificativa,
+                        request.user,
+                    )
+                else:
+                    self._cancelar_periodos_inclusao_continua(
+                        obj, uuids_selecionados, justificativa, request.user
+                    )
+                serializer = self.get_serializer(obj)
+                return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
                 dict(detail=f"Erro de transição de estado: {e}"),

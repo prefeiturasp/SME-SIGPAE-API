@@ -8,7 +8,7 @@ import datetime
 import environ
 import xworkflows
 from django.contrib.contenttypes.models import ContentType
-from django.db import IntegrityError, models
+from django.db import IntegrityError, connection, models, transaction
 from django.template.loader import render_to_string
 from django_xworkflows import models as xwf_models
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -64,6 +64,7 @@ base_url = f'{env("REACT_APP_URL")}'
 class PedidoAPartirDaEscolaWorkflow(xwf_models.Workflow):
     # leia com atenção:
     # https://django-xworkflows.readthedocs.io/en/latest/index.html
+    implementation_class = xwf_models.TransactionalImplementationWrapper
     log_model = ""  # Disable logging to database
 
     RASCUNHO = "RASCUNHO"  # INICIO
@@ -142,6 +143,7 @@ class PedidoAPartirDaDiretoriaRegionalWorkflow(xwf_models.Workflow):
     # leia com atenção:
     # https://django-xworkflows.readthedocs.io/en/latest/index.html
 
+    implementation_class = xwf_models.TransactionalImplementationWrapper
     log_model = ""  # Disable logging to database
 
     RASCUNHO = "RASCUNHO"  # INICIO
@@ -213,6 +215,7 @@ class PedidoAPartirDaDiretoriaRegionalWorkflow(xwf_models.Workflow):
 class InformativoPartindoDaEscolaWorkflow(xwf_models.Workflow):
     # leia com atenção:
     # https://django-xworkflows.readthedocs.io/en/latest/index.html
+    implementation_class = xwf_models.TransactionalImplementationWrapper
     log_model = ""  # Disable logging to database
 
     RASCUNHO = "RASCUNHO"  # INICIO
@@ -2179,6 +2182,36 @@ class FluxoHomologacaoProduto(xwf_models.WorkflowEnabled, models.Model):
         abstract = True
 
 
+def _validar_estado_persistido_no_banco(instancia):
+    """Garante que o estado em memória ainda corresponde ao estado persistido."""
+    if not instancia.pk:
+        return
+    queryset = type(instancia).objects.filter(pk=instancia.pk)
+    if connection.in_atomic_block:
+        queryset = queryset.select_for_update(of=("self",))
+    status_no_banco = queryset.values_list("status", flat=True).first()
+    if status_no_banco is not None and str(status_no_banco) != str(instancia.status):
+        raise xworkflows.InvalidTransitionError(
+            f"Estado atual da solicitação ({status_no_banco}) "
+            f"diverge do estado esperado ({instancia.status})."
+        )
+
+
+def _sincronizar_status_com_lock(instancia):
+    """Recarrega o status da instância com lock pessimista na transação."""
+    if not instancia.pk:
+        return
+    status_no_banco = (
+        type(instancia)
+        .objects.filter(pk=instancia.pk)
+        .select_for_update(of=("self",))
+        .values_list("status", flat=True)
+        .first()
+    )
+    if status_no_banco is not None:
+        instancia.status = status_no_banco
+
+
 class FluxoAprovacaoPartindoDaEscola(xwf_models.WorkflowEnabled, models.Model):
     workflow_class = PedidoAPartirDaEscolaWorkflow
     status = xwf_models.StateField(workflow_class)
@@ -2265,24 +2298,26 @@ class FluxoAprovacaoPartindoDaEscola(xwf_models.WorkflowEnabled, models.Model):
 
         Dado dias de antecedencia de prazo, verifica se pode e altera o estado
         """
-        if self.status == self.workflow_class.ESCOLA_CANCELOU:
-            raise xworkflows.InvalidTransitionError("Solicitação já está cancelada")
+        with transaction.atomic():
+            _sincronizar_status_com_lock(self)
+            if self.status == self.workflow_class.ESCOLA_CANCELOU:
+                raise xworkflows.InvalidTransitionError("Solicitação já está cancelada")
 
-        self.checa_se_pode_cancelar()
+            self.checa_se_pode_cancelar()
 
-        self.status = self.workflow_class.ESCOLA_CANCELOU
-        self.salvar_log_transicao(
-            status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU,
-            usuario=user,
-            justificativa=justificativa,
-        )
-        self.save()
-        # envia email para partes interessadas
-        id_externo = "#" + self.id_externo
-        assunto = EMAIL_ASSUNTO_STATUS_SOLICITACAO + id_externo
-        titulo = f"Solicitação de {self.tipo} Cancelada"
-        log_criado = self.logs.last().criado_em
-        criado_em = log_criado.strftime(FORMATO_DATA_HORA_BRASILEIRO)
+            self.status = self.workflow_class.ESCOLA_CANCELOU
+            self.salvar_log_transicao(
+                status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU,
+                usuario=user,
+                justificativa=justificativa,
+            )
+            self.save()
+            # envia email para partes interessadas
+            id_externo = "#" + self.id_externo
+            assunto = EMAIL_ASSUNTO_STATUS_SOLICITACAO + id_externo
+            titulo = f"Solicitação de {self.tipo} Cancelada"
+            log_criado = self.logs.last().criado_em
+            criado_em = log_criado.strftime(FORMATO_DATA_HORA_BRASILEIRO)
         self._preenche_template_e_envia_email_ue_cancela(
             assunto, titulo, id_externo, criado_em, self._partes_interessadas_ue_cancela
         )
@@ -2435,6 +2470,24 @@ class FluxoAprovacaoPartindoDaEscola(xwf_models.WorkflowEnabled, models.Model):
             emails=partes_interessadas,
             html=html,
         )
+
+    @xworkflows.before_transition(
+        "inicia_fluxo",
+        "dre_valida",
+        "dre_pede_revisao",
+        "dre_nao_valida",
+        "escola_revisa",
+        "codae_autoriza",
+        "codae_questiona",
+        "codae_autoriza_questionamento",
+        "codae_nega_questionamento",
+        "codae_nega",
+        "terceirizada_responde_questionamento",
+        "terceirizada_toma_ciencia",
+        priority=10,
+    )
+    def _validar_estado_antes_transicao(self, *args, **kwargs):
+        _validar_estado_persistido_no_banco(self)
 
     @xworkflows.after_transition("inicia_fluxo")
     def _inicia_fluxo_hook(self, *args, **kwargs):
@@ -2684,19 +2737,21 @@ class FluxoAprovacaoPartindoDaDiretoriaRegional(
         Atualmente o único pedido da DRE é o Solicitação kit lanche unificada
         Dado dias de antecedencia de prazo, verifica se pode e altera o estado
         """
-        if self.status == self.workflow_class.DRE_CANCELOU:
-            raise xworkflows.InvalidTransitionError("Solicitação já está cancelada")
+        with transaction.atomic():
+            _sincronizar_status_com_lock(self)
+            if self.status == self.workflow_class.DRE_CANCELOU:
+                raise xworkflows.InvalidTransitionError("Solicitação já está cancelada")
 
-        self.checa_se_pode_cancelar()
+            self.checa_se_pode_cancelar()
 
-        self.status = self.workflow_class.DRE_CANCELOU
-        status_ev = LogSolicitacoesUsuario.DRE_CANCELOU
-        if isinstance(user.vinculo_atual.instituicao, m.Escola):
-            status_ev = LogSolicitacoesUsuario.ESCOLA_CANCELOU
-        self.salvar_log_transicao(
-            status_evento=status_ev, usuario=user, justificativa=justificativa
-        )
-        self.save()
+            self.status = self.workflow_class.DRE_CANCELOU
+            status_ev = LogSolicitacoesUsuario.DRE_CANCELOU
+            if isinstance(user.vinculo_atual.instituicao, m.Escola):
+                status_ev = LogSolicitacoesUsuario.ESCOLA_CANCELOU
+            self.salvar_log_transicao(
+                status_evento=status_ev, usuario=user, justificativa=justificativa
+            )
+            self.save()
         # envia email para partes interessadas
         assunto = EMAIL_ASSUNTO_STATUS_SOLICITACAO + "#" + self.id_externo
         titulo = "Status de solicitação - #" + self.id_externo
@@ -2796,6 +2851,22 @@ class FluxoAprovacaoPartindoDaDiretoriaRegional(
             emails=partes_interessadas,
             html=html,
         )
+
+    @xworkflows.before_transition(
+        "inicia_fluxo",
+        "codae_pede_revisao",
+        "codae_nega",
+        "dre_revisa",
+        "codae_autoriza",
+        "codae_questiona",
+        "codae_autoriza_questionamento",
+        "codae_nega_questionamento",
+        "terceirizada_toma_ciencia",
+        "terceirizada_responde_questionamento",
+        priority=10,
+    )
+    def _validar_estado_antes_transicao(self, *args, **kwargs):
+        _validar_estado_persistido_no_banco(self)
 
     @xworkflows.after_transition("inicia_fluxo")
     def _inicia_fluxo_hook(self, *args, **kwargs):
@@ -3016,8 +3087,18 @@ class FluxoInformativoPartindoDaEscola(xwf_models.WorkflowEnabled, models.Model)
             )
 
     def cancelar_pedido(self, user, justificativa):
-        self.checa_se_pode_cancelar()
-        self.escola_cancela(user=user, justificativa=justificativa)
+        with transaction.atomic():
+            self.checa_se_pode_cancelar()
+            self.escola_cancela(user=user, justificativa=justificativa)
+
+    @xworkflows.before_transition(
+        "informa",
+        "terceirizada_toma_ciencia",
+        "escola_cancela",
+        priority=10,
+    )
+    def _validar_estado_antes_transicao(self, *args, **kwargs):
+        _validar_estado_persistido_no_banco(self)
 
     @xworkflows.after_transition("informa")
     def _informa_hook(self, *args, **kwargs):

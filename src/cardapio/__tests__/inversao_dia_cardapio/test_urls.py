@@ -1,4 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from unittest.mock import patch
+
 import pytest
+from django.contrib.auth import get_user_model
+from django.db import connections
+from django.test import Client
 from freezegun import freeze_time
 from rest_framework import status
 
@@ -14,6 +21,7 @@ from src.dados_comuns.constants import (
     ContentTypesParaRequests,
 )
 from src.dados_comuns.fluxo_status import PedidoAPartirDaEscolaWorkflow
+from src.dados_comuns.models import LogSolicitacoesUsuario
 
 pytestmark = pytest.mark.django_db
 
@@ -425,3 +433,65 @@ def test_url_inversoes_dia_cardapio_dre(client_autenticado_vinculo_dre_cardapio)
     assert "count" not in data
     assert "results" in data
     assert isinstance(data["results"], list)
+
+
+@patch("src.dados_comuns.fluxo_status.envia_email_em_massa_task.delay")
+def test_url_endpoint_solicitacoes_inversao_codae_autoriza_sequencial_nao_duplica_log(
+    mock_envia_email,
+    client_autenticado_vinculo_codae_cardapio,
+    inversao_dia_cardapio_dre_validado,
+):
+    url = (
+        f"/{ENDPOINT_INVERSOES}/{inversao_dia_cardapio_dre_validado.uuid}/"
+        f"{constants.CODAE_AUTORIZA_PEDIDO}/"
+    )
+    response_1 = client_autenticado_vinculo_codae_cardapio.patch(url)
+    response_2 = client_autenticado_vinculo_codae_cardapio.patch(url)
+
+    assert response_1.status_code == status.HTTP_200_OK
+    assert response_2.status_code == status.HTTP_400_BAD_REQUEST
+    assert (
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=inversao_dia_cardapio_dre_validado.uuid,
+            status_evento=LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        ).count()
+        == 1
+    )
+    assert mock_envia_email.call_count == 1
+
+
+@pytest.mark.django_db(transaction=True)
+@patch("src.dados_comuns.fluxo_status.envia_email_em_massa_task.delay")
+def test_url_endpoint_solicitacoes_inversao_codae_autoriza_concorrente_nao_duplica_log(
+    mock_envia_email,
+    client_autenticado_vinculo_codae_cardapio,
+    inversao_dia_cardapio_dre_validado,
+):
+    usuario = get_user_model().objects.get(username="test@test2.com")
+    url = (
+        f"/{ENDPOINT_INVERSOES}/{inversao_dia_cardapio_dre_validado.uuid}/"
+        f"{constants.CODAE_AUTORIZA_PEDIDO}/"
+    )
+    barreira = Barrier(2)
+
+    def _executar_patch(_indice):
+        try:
+            cliente = Client()
+            cliente.force_login(usuario)
+            barreira.wait(timeout=5)
+            return cliente.patch(url).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        status_codes = list(executor.map(_executar_patch, range(2)))
+
+    assert sorted(status_codes) == [status.HTTP_200_OK, status.HTTP_400_BAD_REQUEST]
+    assert (
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=inversao_dia_cardapio_dre_validado.uuid,
+            status_evento=LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        ).count()
+        == 1
+    )
+    assert mock_envia_email.call_count == 1

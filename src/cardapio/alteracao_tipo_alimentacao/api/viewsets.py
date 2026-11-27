@@ -1,5 +1,6 @@
 import datetime
 
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpResponse
 from rest_framework import status, viewsets
@@ -528,8 +529,11 @@ class AlteracoesCardapioViewSet(DataSolicitacaoContextMixin, viewsets.ModelViewS
 
         total = datas_intervalo.count()
         cancelados = datas_intervalo.filter(cancelado=True).count()
+        novos = datas_intervalo.filter(data__in=datas, cancelado=False).count()
+        if datas and novos == 0:
+            raise InvalidTransitionError("Data(s) selecionada(s) já foram canceladas.")
 
-        return len(datas) + cancelados == total
+        return novos + cancelados == total
 
     def _atualizar_datas_canceladas(self, obj, datas, justificativa) -> None:
         """Marca as datas informadas como canceladas no intervalo da solicitação.
@@ -584,16 +588,18 @@ class AlteracoesCardapioViewSet(DataSolicitacaoContextMixin, viewsets.ModelViewS
         datas = request.data.get("datas", [])
         justificativa = request.data.get("justificativa", "")
         try:
-            self._validar_cancelamento(obj, datas)
+            with transaction.atomic():
+                obj = self.get_queryset().select_for_update(of=("self",)).get(pk=obj.pk)
+                self._validar_cancelamento(obj, datas)
 
-            if self._deve_cancelar_totalmente(obj, datas):
-                obj.cancelar_pedido(user=request.user, justificativa=justificativa)
-            else:
-                enviar_email_ue_cancelar_pedido_parcialmente(obj)
+                if self._deve_cancelar_totalmente(obj, datas):
+                    obj.cancelar_pedido(user=request.user, justificativa=justificativa)
+                else:
+                    enviar_email_ue_cancelar_pedido_parcialmente(obj)
 
-            self._atualizar_datas_canceladas(obj, datas, justificativa)
+                self._atualizar_datas_canceladas(obj, datas, justificativa)
 
-            return Response(self.get_serializer(obj).data)
+                return Response(self.get_serializer(obj).data)
 
         except (InvalidTransitionError, AssertionError) as e:
             return Response(

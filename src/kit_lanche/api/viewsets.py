@@ -1,5 +1,6 @@
 import datetime
 
+from django.db import transaction
 from django_filters import rest_framework as filters
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -505,11 +506,22 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
     def inicio_de_solicitacao(self, request, uuid=None):
         solicitacao_unificada = self.get_object()
         try:
-            solicitacoes_unificadas = solicitacao_unificada.dividir_por_lote()
-            for solicitacao_unificada in solicitacoes_unificadas:
-                solicitacao_unificada.inicia_fluxo(user=request.user)
-            serializer = self.get_serializer(solicitacoes_unificadas, many=True)
-            return Response(serializer.data)
+            with transaction.atomic():
+                solicitacao_unificada = (
+                    self.get_queryset()
+                    .select_for_update(of=("self",))
+                    .get(pk=solicitacao_unificada.pk)
+                )
+                if (
+                    solicitacao_unificada.status
+                    != solicitacao_unificada.workflow_class.RASCUNHO
+                ):
+                    raise InvalidTransitionError("Solicitação já foi iniciada.")
+                solicitacoes_unificadas = solicitacao_unificada.dividir_por_lote()
+                for solicitacao_unificada in solicitacoes_unificadas:
+                    solicitacao_unificada.inicia_fluxo(user=request.user)
+                serializer = self.get_serializer(solicitacoes_unificadas, many=True)
+                return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
                 dict(detail=f"Erro de transição de estado: {e}"),
@@ -639,6 +651,26 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
                 status=HTTP_400_BAD_REQUEST,
             )
 
+    def _cancelar_escolas_unificada(
+        self, solicitacao_unificada, escolas_selecionadas, usuario, justificativa
+    ):
+        """Marca as escolas selecionadas como canceladas em solicitação unificada."""
+        novos_cancelamentos = 0
+        for escola_quantidade in solicitacao_unificada.escolas_quantidades.filter(
+            cancelado=False
+        ):
+            if str(escola_quantidade.escola.uuid) in escolas_selecionadas:
+                escola_quantidade.cancelado = True
+                escola_quantidade.cancelado_justificativa = justificativa
+                escola_quantidade.cancelado_em = datetime.datetime.now()
+                escola_quantidade.cancelado_por = usuario
+                escola_quantidade.save()
+                novos_cancelamentos += 1
+        if escolas_selecionadas and novos_cancelamentos == 0:
+            raise InvalidTransitionError(
+                "Escola(s) selecionada(s) já foram canceladas."
+            )
+
     @action(
         detail=True,
         url_path=constants.DRE_CANCELA,
@@ -647,26 +679,33 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
     )
     def diretoria_regional_cancela(self, request, uuid=None):
         try:
+            solicitacao_unificada = self.get_object()
             usuario = request.user
             justificativa = request.data.get("justificativa", "")
             escolas_selecionadas = request.data.get("escolas_selecionadas", "")
-            solicitacao_unificada = self.get_object()
-            solicitacao_unificada.checa_se_pode_cancelar(solicitacao_unificada.data)
-            for escola_quantidade in solicitacao_unificada.escolas_quantidades.all():
+            with transaction.atomic():
+                solicitacao_unificada = (
+                    self.get_queryset()
+                    .select_for_update(of=("self",))
+                    .get(pk=solicitacao_unificada.pk)
+                )
                 if (
-                    str(escola_quantidade.escola.uuid) in escolas_selecionadas
-                    and not escola_quantidade.cancelado
+                    solicitacao_unificada.status
+                    == solicitacao_unificada.workflow_class.DRE_CANCELOU
                 ):
-                    escola_quantidade.cancelado = True
-                    escola_quantidade.cancelado_justificativa = justificativa
-                    escola_quantidade.cancelado_em = datetime.datetime.now()
-                    escola_quantidade.cancelado_por = usuario
-                    escola_quantidade.save()
-            cancela_solicitacao_kit_lanche_unificada(
-                solicitacao_unificada, usuario, justificativa
-            )
-            serializer = self.get_serializer(solicitacao_unificada)
-            return Response(serializer.data)
+                    raise InvalidTransitionError("Solicitação já está cancelada")
+                solicitacao_unificada.checa_se_pode_cancelar(solicitacao_unificada.data)
+                self._cancelar_escolas_unificada(
+                    solicitacao_unificada,
+                    escolas_selecionadas,
+                    usuario,
+                    justificativa,
+                )
+                cancela_solicitacao_kit_lanche_unificada(
+                    solicitacao_unificada, usuario, justificativa
+                )
+                serializer = self.get_serializer(solicitacao_unificada)
+                return Response(serializer.data)
 
         except ValidationError as e:
             return Response(dict(detail=str(e.detail[0])), status=HTTP_400_BAD_REQUEST)
@@ -690,27 +729,43 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
         dia_antecedencia = datetime.date.today() + datetime.timedelta(
             days=DIAS_PARA_CANCELAR
         )
-        data_do_evento = solicitacao_unificada.data
+        try:
+            with transaction.atomic():
+                solicitacao_unificada = (
+                    self.get_queryset()
+                    .select_for_update(of=("self",))
+                    .get(pk=solicitacao_unificada.pk)
+                )
+                data_do_evento = solicitacao_unificada.data
 
-        if data_do_evento > dia_antecedencia:
-            sol_unificada_escola = solicitacao_unificada.escolas_quantidades.filter(
-                escola__uuid=usuario.vinculo_atual.instituicao.uuid
-            )[0]
-            sol_unificada_escola.cancelado = True
-            sol_unificada_escola.cancelado_justificativa = justificativa
-            sol_unificada_escola.cancelado_em = datetime.datetime.now()
-            sol_unificada_escola.cancelado_por = usuario
-            sol_unificada_escola.save()
-            cancela_solicitacao_kit_lanche_unificada(
-                solicitacao_unificada, usuario, justificativa
-            )
-            serializer = self.get_serializer(solicitacao_unificada)
-            return Response(serializer.data)
-        else:
+                if data_do_evento <= dia_antecedencia:
+                    return Response(
+                        dict(
+                            detail=f"Só pode cancelar com no mínimo {DIAS_PARA_CANCELAR} dia(s) de antecedência"
+                        ),
+                        status=HTTP_400_BAD_REQUEST,
+                    )
+
+                sol_unificada_escola = solicitacao_unificada.escolas_quantidades.filter(
+                    escola__uuid=usuario.vinculo_atual.instituicao.uuid
+                ).first()
+                if not sol_unificada_escola or sol_unificada_escola.cancelado:
+                    raise InvalidTransitionError(
+                        "Solicitação já está cancelada para esta escola."
+                    )
+                sol_unificada_escola.cancelado = True
+                sol_unificada_escola.cancelado_justificativa = justificativa
+                sol_unificada_escola.cancelado_em = datetime.datetime.now()
+                sol_unificada_escola.cancelado_por = usuario
+                sol_unificada_escola.save()
+                cancela_solicitacao_kit_lanche_unificada(
+                    solicitacao_unificada, usuario, justificativa
+                )
+                serializer = self.get_serializer(solicitacao_unificada)
+                return Response(serializer.data)
+        except InvalidTransitionError as e:
             return Response(
-                dict(
-                    detail=f"Só pode cancelar com no mínimo {DIAS_PARA_CANCELAR} dia(s) de antecedência"
-                ),
+                dict(detail=f"Erro de transição de estado: {e}"),
                 status=HTTP_400_BAD_REQUEST,
             )
 
