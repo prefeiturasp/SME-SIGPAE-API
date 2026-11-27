@@ -1,6 +1,6 @@
 from rest_framework.permissions import BasePermission
 
-from ..escola.models import Codae, DiretoriaRegional, Escola
+from ..core.models import Codae, DiretoriaRegional, Escola
 from ..medicao_inicial.models import (
     Medicao,
     OcorrenciaMedicaoInicial,
@@ -1199,7 +1199,12 @@ class PermissaoParaVisualizarUnidadesMedida(BasePermission):
                     COORDENADOR_CODAE_DILOG_LOGISTICA,
                 ]
                 or usuario.vinculo_atual.perfil.nome
-                in [ADMINISTRADOR_EMPRESA, USUARIO_EMPRESA]
+                in [
+                    ADMINISTRADOR_EMPRESA,
+                    USUARIO_EMPRESA,
+                    DIRETOR_UE,
+                    ADMINISTRADOR_UE,
+                ]
             )
         )
 

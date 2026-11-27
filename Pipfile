@@ -73,7 +73,7 @@ workalendar="==17.0.0" # https://github.com/peopledoc/workalendar
 djangorestframework-xml = "==2.0.0"
 django-simple-email-confirmation = {editable = true, ref = "1.0", git = "https://github.com/kelwys/django-simple-email-confirmation.git"}
 gunicorn="==23.0.0"  # https://github.com/benoitc/gunicorn
-tornado="==6.6"    # http://www.tornadoweb.org/en/stable/
+tornado="==6.6.1"    # http://www.tornadoweb.org/en/stable/
 sentry-sdk = "==2.38.0"
 weasyprint = "==70.0"
 brotli = "==1.2.1"  # transitiva de fonttools[woff] via weasyprint (GHSA)
@@ -108,7 +108,8 @@ pypdf = "==6.21.4"
 unidecode = "==1.4.0"
 bleach = "==6.4.0"
 num2words = "==0.5.14"
-SME-Sidecar-SDK = {ref = "v1.1.0", git = "https://github.com/prefeiturasp/SME-Sidecar-SDK.git"}
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# SME-Sidecar-SDK = {ref = "v1.1.0", git = "https://github.com/prefeiturasp/SME-Sidecar-SDK.git"}
 
 [requires]
 python_version = "3.13.3"

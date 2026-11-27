@@ -8,8 +8,8 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import (
     PermissionDenied,
-    ValidationError as ErroValidacaoAPI,
 )
+from rest_framework.exceptions import ValidationError as ErroValidacaoAPI
 from rest_framework.response import Response
 
 from src.dados_comuns.api.paginations import DefaultPagination
@@ -22,6 +22,7 @@ from src.dados_comuns.permissions import (
 from src.medicao_inicial.models import SolicitacaoMedicaoInicial
 from src.terceirizada.models import Edital, Terceirizada
 
+from ...core.models import DiretoriaRegional, Escola
 from ...dados_comuns.constants import (
     ADMINISTRADOR_SUPERVISAO_NUTRICAO,
     MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO,
@@ -30,7 +31,6 @@ from ...dados_comuns.constants import (
     StringsValidationErrors,
 )
 from ...dados_comuns.fluxo_status import FormularioSupervisaoWorkflow
-from ...escola.models import DiretoriaRegional, Escola
 from ..models import (
     Equipamento,
     FormularioDiretor,
@@ -78,6 +78,8 @@ from .services import (
     listar_ocorrencias_diretor,
     obter_ocorrencia_diretor,
 )
+
+ROTULO_TODOS_OS_RELATORIOS = "Todos os Relatórios"
 
 
 class PeriodoVisitaModelViewSet(
@@ -159,9 +161,7 @@ class FormularioSupervisaoModelViewSet(
 
         if self.action == "list":
             queryset = queryset.select_related(
-                "escola__diretoria_regional",
-                "escola__tipo_unidade",
-                "formulario_base"
+                "escola__diretoria_regional", "escola__tipo_unidade", "formulario_base"
             )
 
         if usuario.vinculo_atual.perfil.nome == ADMINISTRADOR_SUPERVISAO_NUTRICAO:
@@ -258,6 +258,7 @@ class FormularioSupervisaoModelViewSet(
             FormularioSupervisaoWorkflow.COM_COMENTARIOS_DE_CODAE,
             FormularioSupervisaoWorkflow.CORRIGIDO_PELA_SUPERVISAO,
             FormularioSupervisaoWorkflow.VALIDADO_POR_CODAE,
+            "TODOS_OS_RELATORIOS",
         ]
 
     def get_label(self, workflow: str, novo_painel: bool = True) -> str:
@@ -269,27 +270,20 @@ class FormularioSupervisaoModelViewSet(
                     else FormularioSupervisaoWorkflow.states[workflow].title
                 )
             except KeyError:
-                return "Todos os Relatórios"
+                return ROTULO_TODOS_OS_RELATORIOS
 
         rotulos = {
-            FormularioSupervisaoWorkflow.EM_PREENCHIMENTO:
-                "Em preenchimento pela Supervisão",
-            FormularioSupervisaoWorkflow.NUTRIMANIFESTACAO_A_VALIDAR:
-                "Enviados pela Supervisão",
-            FormularioSupervisaoWorkflow.COM_COMENTARIOS_DE_CODAE:
-                "Devolvidos com comentários",
-            FormularioSupervisaoWorkflow.CORRIGIDO_PELA_SUPERVISAO:
-                "Corrigidos pela Supervisão",
-            FormularioSupervisaoWorkflow.VALIDADO_POR_CODAE:
-                "Validados pela CODAE",
+            FormularioSupervisaoWorkflow.EM_PREENCHIMENTO: "Em preenchimento pela Supervisão",
+            FormularioSupervisaoWorkflow.NUTRIMANIFESTACAO_A_VALIDAR: "Enviados pela Supervisão",
+            FormularioSupervisaoWorkflow.COM_COMENTARIOS_DE_CODAE: "Devolvidos com comentários",
+            FormularioSupervisaoWorkflow.CORRIGIDO_PELA_SUPERVISAO: "Corrigidos pela Supervisão",
+            FormularioSupervisaoWorkflow.VALIDADO_POR_CODAE: "Validados pela CODAE",
             FormularioSupervisaoWorkflow.APROVADO: "Aprovados",
-            "TODOS_OS_RELATORIOS": "Todos os Relatórios",
+            "TODOS_OS_RELATORIOS": ROTULO_TODOS_OS_RELATORIOS,
         }
-        return rotulos.get(workflow, "Todos os Relatórios")
+        return rotulos.get(workflow, ROTULO_TODOS_OS_RELATORIOS)
 
-    def dados_dashboard(
-        self, query_set: QuerySet, novo_painel: bool = True
-    ) -> list:
+    def dados_dashboard(self, query_set: QuerySet, novo_painel: bool = True) -> list:
         sumario = []
 
         for workflow in self.get_lista_status(novo_painel=novo_painel):
@@ -313,9 +307,7 @@ class FormularioSupervisaoModelViewSet(
         url_path="dashboard",
     )
     def dashboard(self, request):
-        novo_painel = (
-            request.query_params.get("novo_painel", "true").lower() == "true"
-        )
+        novo_painel = request.query_params.get("novo_painel", "true").lower() == "true"
         query_set = (
             self._filtrar_relatorios_dashboard(request)
             if novo_painel
@@ -403,6 +395,17 @@ class FormularioSupervisaoModelViewSet(
         )
         response = {"results": queryset}
         return Response(response)
+
+    @action(detail=False, methods=["GET"], url_path="meses-anos")
+    def meses_anos(self, request):
+        datas = self._filtrar_relatorios_dashboard(request).dates(
+            "formulario_base__data", "month", order="DESC"
+        )
+        meses_anos = []
+        for data in datas:
+            meses_anos.append({"mes": data.month, "ano": data.year})
+
+        return Response({"results": meses_anos})
 
     @action(
         detail=True,

@@ -1,12 +1,12 @@
 import numpy as np
 
+from src.core.models import Lote
 from src.dieta_especial.protocolo_padrao.models import (
     ProtocoloPadraoDietaEspecial,
 )
 from src.dieta_especial.solicitacao_dieta_especial.models import (
     ClassificacaoDieta,
 )
-from src.escola.models import Lote
 
 
 def build_titulo(lotes, status, classificacoes, protocolos, data_inicial, data_final):
@@ -43,6 +43,15 @@ def build_titulo(lotes, status, classificacoes, protocolos, data_inicial, data_f
     if data_final:
         titulo += f" | Data final: {data_final}"
     return titulo
+
+
+def nome_protocolo_da_solicitacao(solicitacao):
+    """Nome do protocolo, com fallback para o protocolo padrão e "--"."""
+    if solicitacao.nome_protocolo:
+        return solicitacao.nome_protocolo
+    if solicitacao.protocolo_padrao:
+        return solicitacao.protocolo_padrao.nome_protocolo
+    return "--"
 
 
 def build_xlsx_relatorio_terceirizadas(

@@ -20,6 +20,19 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from unidecode import unidecode
 
+from src.core.dias_letivos.models import DiaLetivoSIGPAE
+from src.core.models import (
+    Aluno,
+    DiaCalendario,
+    Escola,
+    FaixaEtaria,
+    GrupoUnidadeEscolar,
+    LogAlunosMatriculadosFaixaEtariaDia,
+    LogAlunosMatriculadosPeriodoEscola,
+    Lote,
+    PeriodoEscolar,
+)
+from src.core.utils import string_to_faixa
 from src.dados_comuns.constants import (
     DIETA_ESPECIAL_TIPO_A,
     DIETA_ESPECIAL_TIPO_B,
@@ -41,6 +54,7 @@ from src.dados_comuns.constants import (
     TIPOS_UNIDADE_ESCOLAR,
     StringsHeadersTabelasSolicitacaoMedicaoPDF,
 )
+from src.dados_comuns.data_simulada import obter_data_atual
 from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.dados_comuns.utils import (
     convert_base64_to_contentfile,
@@ -56,19 +70,6 @@ from src.dieta_especial.solicitacao_dieta_especial.models import (
     ClassificacaoDieta,
     SolicitacaoDietaEspecial,
 )
-from src.escola.dias_letivos.models import DiaLetivoSIGPAE
-from src.escola.models import (
-    Aluno,
-    DiaCalendario,
-    Escola,
-    FaixaEtaria,
-    GrupoUnidadeEscolar,
-    LogAlunosMatriculadosFaixaEtariaDia,
-    LogAlunosMatriculadosPeriodoEscola,
-    Lote,
-    PeriodoEscolar,
-)
-from src.escola.utils import string_to_faixa
 from src.escola_aberta.services import obter_unidade_escola_aberta_por_mes_ano
 from src.inclusao_alimentacao.models import (
     GrupoInclusaoAlimentacaoNormal,
@@ -660,7 +661,11 @@ def get_medicoes_para_relatorio_nao_cei(solicitacao, ordem_campos):
     são mescladas na coluna consumido). Quando não existe, a extraordinária
     é mantida e renderizada como a tabela de Solicitações de Alimentação.
     """
-    medicoes = get_medicoes_ordenadas(solicitacao, ordem_campos)
+    medicoes = [
+        medicao
+        for medicao in get_medicoes_ordenadas(solicitacao, ordem_campos)
+        if medicao.nome_periodo_grupo != GrupoMedicao.ESCOLA_ABERTA
+    ]
     if _solicitacao_tem_medicao_grupo(
         solicitacao, GrupoMedicao.SOLICITACOES_DE_ALIMENTACAO
     ):
@@ -2361,14 +2366,8 @@ def get_valor_total_emei_cemei(
         solicitacao.escola.eh_emei_data(solicitacao.data_referencia)
         or solicitacao.escola.eh_cemei_data(solicitacao.data_referencia)
     ):
-        valor_comparativo = (
-            valor_matriculados
-            if int(valor_matriculados) > 0
-            else (
-                valor_numero_de_alunos
-                if int(valor_numero_de_alunos) > 0
-                else valor_participantes
-            )
+        valor_comparativo = _get_valor_comparativo(
+            valor_matriculados, valor_numero_de_alunos, valor_participantes
         )
 
         total_refeicao = int(valor_refeicao) + int(valor_repeticao_refeicao)
@@ -2807,7 +2806,7 @@ def get_alteracoes_lanche_emergencial(solicitacao):
     ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
     query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
-    query_set = query_set.filter(data_evento__lt=datetime.date.today())
+    query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(motivo__icontains="Emergencial")
     aux = []
     sem_uuid_repetido = []
@@ -2870,7 +2869,7 @@ def get_kit_lanche(solicitacao):
     ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
     query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
-    query_set = query_set.filter(data_evento__lt=datetime.date.today())
+    query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(desc_doc__icontains="Kit Lanche")
     query_set = remover_duplicados(query_set)
 
@@ -3669,11 +3668,10 @@ def _popula_faixas_dias_recreio(
     primeira_faixa,
     logs_dietas,
 ):
-    if primeira_faixa:
-        if categoria_corrente == CHAVE_ALIMENTACAO_REGULAR:
-            valores_dia += [
-                _get_participantes_recreio_cei(solicitacao, tabela, indice_periodo, dia)
-            ]
+    if primeira_faixa and categoria_corrente == CHAVE_ALIMENTACAO_REGULAR:
+        valores_dia += [
+            _get_participantes_recreio_cei(solicitacao, tabela, indice_periodo, dia)
+        ]
     if categoria_corrente != CHAVE_ALIMENTACAO_REGULAR:
         popula_campo_aprovadas_cei(
             solicitacao,
@@ -4758,9 +4756,7 @@ def _obter_ordem_periodos_somatorio(solicitacao):
     if solicitacao.escola.eh_cemei_data(solicitacao.data_referencia):
         return ordem_periodos_cemei
 
-    ordem_periodos = dict(ORDEM_PERIODOS_GRUPOS)
-    ordem_periodos[GrupoMedicao.ESCOLA_ABERTA] = 13
-    return ordem_periodos
+    return ORDEM_PERIODOS_GRUPOS
 
 
 def _ordenar_campos_somatorio(campos_tipos_alimentacao):
@@ -5118,6 +5114,7 @@ def build_tabela_somatorio_dietas_body(solicitacao, tipo_dieta, tipo_turma=None)
             medicao
             for medicao in solicitacao.medicoes.all()
             if medicao.nome_periodo_grupo in list(ordem_periodos)
+            and medicao.nome_periodo_grupo != GrupoMedicao.ESCOLA_ABERTA
         ],
         key=lambda k: ordem_periodos[k.nome_periodo_grupo],
     )
@@ -6814,7 +6811,7 @@ def get_periodos_escolares_comuns_com_inclusoes_normais(solicitacao):
         inclusoes_normais__cancelado=False,
         inclusoes_normais__data__month=mes,
         inclusoes_normais__data__year=ano,
-        inclusoes_normais__data__lt=datetime.date.today(),
+        inclusoes_normais__data__lt=obter_data_atual(),
     ).values_list("uuid", flat=True)
 
     periodos_escolares_inclusoes = PeriodoEscolar.objects.filter(

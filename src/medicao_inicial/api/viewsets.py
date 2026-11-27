@@ -27,6 +27,9 @@ from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
 )
+from src.medicao_inicial.services.periodo_medicao import (
+    filtrar_valores_medicao_no_periodo,
+)
 from src.medicao_inicial.services.relatorio_adesao import (
     existe_resultado_disponivel,
     obtem_dias_com_dados,
@@ -61,6 +64,19 @@ from src.medicao_inicial.services.relatorio_folha_medicao_final import (
 from src.medicao_inicial.utils import process_anexos_from_request
 
 from ...cardapio.base.models import TipoAlimentacao
+from ...core.api.permissions import (
+    PodeCriarAdministradoresDaCODAEGestaoAlimentacaoTerceirizada,
+)
+from ...core.models import (
+    DiretoriaRegional,
+    Escola,
+    FaixaEtaria,
+    GrupoUnidadeEscolar,
+    HistoricoEscola,
+    LogAlunosMatriculadosPeriodoEscola,
+    Lote,
+    TipoTurma,
+)
 from ...dados_comuns import constants
 from ...dados_comuns.api.serializers import LogSolicitacoesUsuarioSerializer
 from ...dados_comuns.constants import (
@@ -87,23 +103,11 @@ from ...dados_comuns.permissions import (
     ViewSetActionPermissionMixin,
 )
 from ...dados_comuns.utils import convert_dict_to_querydict, get_ultimo_dia_mes
-from ...escola.api.permissions import (
-    PodeCriarAdministradoresDaCODAEGestaoAlimentacaoTerceirizada,
-)
-from ...escola.models import (
-    DiretoriaRegional,
-    Escola,
-    FaixaEtaria,
-    GrupoUnidadeEscolar,
-    HistoricoEscola,
-    LogAlunosMatriculadosPeriodoEscola,
-    Lote,
-    TipoTurma,
-)
 from ..models import (
     AlimentacaoLancamentoEspecial,
     CategoriaMedicao,
     ClausulaDeDesconto,
+    DataFinalizaMedicaoDezembro,
     DescontoFinanceiro,
     DiaParaCorrigir,
     DiaSobremesaDoce,
@@ -164,12 +168,16 @@ from .filters import (
     SolicitacaoMedicaoInicialFilter,
     ValorMedicaoFilter,
 )
-from .permissions import EhAdministradorMedicaoInicialOuGestaoAlimentacao
+from .permissions import (
+    EhAdministradorMedicaoInicialOuGestaoAlimentacao,
+    UsuarioEscola,
+)
 from .serializers import (
     AlimentacaoLancamentoEspecialSerializer,
     CategoriaMedicaoSerializer,
     ClausulaDeDescontoSerializer,
     DadosParametrizacaoFinanceiraSerializer,
+    DataFinalizaMedicaoDezembroSerializer,
     DescontoFinanceiroSerializer,
     DiaParaCorrigirSerializer,
     DiaSobremesaDoceSerializer,
@@ -991,6 +999,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return constants.ORDEM_PERIODOS_GRUPOS_CEI
         if solicitacao.escola.eh_cemei_data(solicitacao.data_referencia):
             return constants.ORDEM_PERIODOS_GRUPOS_CEMEI
+
         return constants.ORDEM_PERIODOS_GRUPOS
 
     @action(
@@ -1033,7 +1042,12 @@ class SolicitacaoMedicaoInicialViewSet(
         ordem = self.get_ordem_periodos(solicitacao)
 
         return Response(
-            {"results": sorted(retorno, key=lambda k: ordem[k["nome_periodo_grupo"]])},
+            {
+                "results": sorted(
+                    retorno,
+                    key=lambda k: ordem.get(k["nome_periodo_grupo"], len(ordem) + 1),
+                )
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -1506,8 +1520,12 @@ class SolicitacaoMedicaoInicialViewSet(
                     ano_int=data_ano_anterior.year, mes_int__gte=data_ano_anterior.month
                 )
             )
-            .exclude(status=medicao_em_preenchimento)
         )
+
+        em_preenchimento = Q(status=medicao_em_preenchimento)
+        if request.query_params.get("incluir_divididas") == "true":
+            em_preenchimento &= Q(data_inicial__isnull=True, data_final__isnull=True)
+        queryset = queryset.exclude(em_preenchimento)
 
         serializer = SolicitacaoMedicaoInicialLancadaSerializer(queryset, many=True)
         return Response(serializer.data)
@@ -1719,6 +1737,16 @@ class CategoriaMedicaoViewSet(mixins.ListModelMixin, GenericViewSet):
     queryset = CategoriaMedicao.objects.filter(ativo=True)
     serializer_class = CategoriaMedicaoSerializer
     pagination_class = None
+
+
+class DataFinalizaMedicaoDezembroViewSet(GenericViewSet):
+    serializer_class = DataFinalizaMedicaoDezembroSerializer
+    permission_classes = [UsuarioEscola]
+
+    def list(self, request):
+        registro = DataFinalizaMedicaoDezembro.objects.get()
+        serializer = self.get_serializer(registro)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class ValorMedicaoViewSet(
@@ -1945,6 +1973,9 @@ class MedicaoViewSet(
         try:
             acao = self.get_nome_acao(medicao, status_codae)
             data = self.filtra_campos_correcao_por_grupo(medicao, request.data)
+            data = filtrar_valores_medicao_no_periodo(
+                medicao.solicitacao_medicao_inicial, data
+            )
             self.prepara_valores_medicao_para_log(medicao, data)
             log_alteracoes_escola_corrige_periodo(request.user, medicao, acao, data)
             for valor_medicao in data:

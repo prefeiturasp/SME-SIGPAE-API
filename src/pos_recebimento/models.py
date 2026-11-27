@@ -1,11 +1,15 @@
+from decimal import Decimal
+
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.db import models
 
+from src.core.models import Escola
 from src.dados_comuns.behaviors import CriadoPor, ModeloBase, TemLogs
 from src.dados_comuns.constants import StringsVerboseNameModels
 from src.dados_comuns.fluxo_status import FluxoTermoRecebimentoProvisorio
-from src.escola.models import Escola
+from src.dados_comuns.validators import validate_file_size_10mb
+from src.pre_recebimento.base.models import UnidadeMedida
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.terceirizada.models import Contrato, Terceirizada
 
@@ -232,6 +236,63 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
         ),
     )
 
+    MOTIVO_ALTERACAO_TEXTURA = "ALTERACAO_TEXTURA"
+    MOTIVO_AUSENCIA_INFORMACAO_EMBALAGEM = "AUSENCIA_INFORMACAO_EMBALAGEM"
+    MOTIVO_CONTAMINACAO = "CONTAMINACAO"
+    MOTIVO_EMBALAGEM_LACRADA_FALTA_PRODUTOS = "EMBALAGEM_LACRADA_FALTA_PRODUTOS"
+    MOTIVO_PRESENCA_BOLOR = "PRESENCA_BOLOR"
+    MOTIVO_PRESENCA_CARUNCHOS = "PRESENCA_CARUNCHOS"
+    MOTIVO_PRESENCA_LARVAS = "PRESENCA_LARVAS"
+    MOTIVO_PRESENCA_OBJETOS_ESTRANHOS = "PRESENCA_OBJETOS_ESTRANHOS"
+    MOTIVO_PROBLEMA_EMBALAGEM = "PROBLEMA_EMBALAGEM"
+    MOTIVO_NAO_POSSUI_CRIANCA_FAIXA_ETARIA = "NAO_POSSUI_CRIANCA_FAIXA_ETARIA"
+    MOTIVO_NAO_CONSEGUIRA_UTILIZAR = "NAO_CONSEGUIRA_UTILIZAR"
+    MOTIVO_TERMINO_PARCERIA = "TERMINO_PARCERIA"
+    MOTIVO_CARACTERISTICAS_ALTERADAS = "CARACTERISTICAS_ALTERADAS"
+    MOTIVO_OUTROS = "OUTROS"
+
+    MOTIVO_CHOICES = (
+        (
+            MOTIVO_ALTERACAO_TEXTURA,
+            "ALTERAÇÃO TEXTURA (OU CONSISTÊNCIA), ODOR, SABOR, APARÊNCIA, ETC...",
+        ),
+        (
+            MOTIVO_AUSENCIA_INFORMACAO_EMBALAGEM,
+            "AUSÊNCIA DE INFORMAÇÃO NA EMBALAGEM "
+            "(DATA DE FABRICAÇÃO, VALIDADE E OU LOTE)",
+        ),
+        (
+            MOTIVO_CONTAMINACAO,
+            "CONTAMINAÇÃO (RATOS, FORMIGAS, BARATAS, POMBOS, MOSQUITOS)",
+        ),
+        (
+            MOTIVO_EMBALAGEM_LACRADA_FALTA_PRODUTOS,
+            "EMBALAGEM LACRADA COM FALTA DE PRODUTOS",
+        ),
+        (MOTIVO_PRESENCA_BOLOR, "PRESENÇA DE BOLOR"),
+        (MOTIVO_PRESENCA_CARUNCHOS, "PRESENÇA DE CARUNCHOS OU OUTROS INSETOS"),
+        (MOTIVO_PRESENCA_LARVAS, "PRESENÇA DE LARVAS"),
+        (MOTIVO_PRESENCA_OBJETOS_ESTRANHOS, "PRESENÇA DE OBJETOS ESTRANHOS"),
+        (
+            MOTIVO_PROBLEMA_EMBALAGEM,
+            "PROBLEMA NA EMBALAGEM (ESTUFADA, RASGADA, PROBLEMA NA VEDAÇÃO, ETC...)",
+        ),
+        (
+            MOTIVO_NAO_POSSUI_CRIANCA_FAIXA_ETARIA,
+            "NÃO POSSUI MAIS CRIANÇA NESSA FAIXA ETÁRIA",
+        ),
+        (
+            MOTIVO_NAO_CONSEGUIRA_UTILIZAR,
+            "NÃO CONSEGUIRÁ UTILIZAR O PRODUTO ATÉ A DATA DE VALIDADE",
+        ),
+        (MOTIVO_TERMINO_PARCERIA, "TÉRMINO DA PARCERIA"),
+        (
+            MOTIVO_CARACTERISTICAS_ALTERADAS,
+            "COM CARACTERÍSTICAS ALTERADAS - ESPECIFICAR NO CAMPO ABAIXO",
+        ),
+        (MOTIVO_OUTROS, "OUTROS - ESPECIFICAR NO CAMPO ABAIXO"),
+    )
+
     escola = models.ForeignKey(
         Escola,
         on_delete=models.PROTECT,
@@ -252,6 +313,29 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
         max_length=40,
         choices=TIPO_OCORRENCIA_CHOICES,
     )
+    motivo = models.CharField(
+        "Motivo / Justificativa",
+        max_length=40,
+        choices=MOTIVO_CHOICES,
+    )
+    descricao_detalhada = models.TextField(
+        "Descrição Detalhada do Motivo / Justificativa",
+        blank=True,
+    )
+    unidade_medida = models.ForeignKey(
+        UnidadeMedida,
+        on_delete=models.PROTECT,
+        verbose_name="Unidade de Medida",
+        related_name="memorandos_ocorrencia",
+    )
+
+    @property
+    def quantidade_total_problema_devolucao(self):
+        """Soma de ``quantidade_problema_devolucao`` dos lotes do memorando."""
+        total = self.lotes.aggregate(total=models.Sum("quantidade_problema_devolucao"))[
+            "total"
+        ]
+        return total if total is not None else Decimal("0.00")
 
     def __str__(self):
         return f"Memorando de Ocorrência - {self.produto} - {self.escola.nome}"
@@ -299,3 +383,29 @@ class LoteMemorandoOcorrencia(ModeloBase):
         verbose_name = "Lote do Memorando de Ocorrência"
         verbose_name_plural = "Lotes do Memorando de Ocorrência"
         ordering = ["ordem", "id"]
+
+
+class AnexoMemorandoOcorrencia(ModeloBase):
+    """Anexo (foto ou PDF) vinculado a um Memorando de Ocorrência."""
+
+    memorando = models.ForeignKey(
+        MemorandoOcorrencia,
+        on_delete=models.CASCADE,
+        related_name="anexos",
+    )
+    nome = models.CharField("Nome do Arquivo", max_length=200)
+    arquivo = models.FileField(
+        "Arquivo",
+        upload_to="memorando_ocorrencia",
+        validators=[
+            FileExtensionValidator(allowed_extensions=["pdf", "png", "jpg", "jpeg"]),
+            validate_file_size_10mb,
+        ],
+    )
+
+    def __str__(self):
+        return f"{self.nome} - Memorando {self.memorando.uuid}"
+
+    class Meta:
+        verbose_name = "Anexo do Memorando de Ocorrência"
+        verbose_name_plural = "Anexos do Memorando de Ocorrência"

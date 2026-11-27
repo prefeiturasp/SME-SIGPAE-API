@@ -20,8 +20,8 @@ from src.cardapio.suspensao_alimentacao.models import (
     QuantidadePorPeriodoSuspensaoAlimentacao,
     SuspensaoAlimentacao,
 )
+from src.core.models import DiretoriaRegional, Escola, PeriodoEscolar
 from src.dados_comuns.constants import EmailsParaTeste
-from src.escola.models import DiretoriaRegional, Escola, PeriodoEscolar
 from src.inclusao_alimentacao.models import (
     GrupoInclusaoAlimentacaoNormal,
     InclusaoAlimentacaoContinua,
@@ -345,7 +345,7 @@ print("-> criando inclusoes normais")
 cria_inclusoes_normais(QTD_PEDIDOS)
 print("-> criando solicicitacoes kit lanche avulsa")
 cria_solicitacoes_kit_lanche_avulsa(QTD_PEDIDOS)
-# FIXME: criação de inversões de cardápio desabilitada (estava dando problema)
+# Nota: criação de inversões de cardápio desabilitada (estava dando problema)
 print("-> criando suspensoes alimentação")
 cria_suspensoes_alimentacao(QTD_PEDIDOS)
 print("-> criando alterações de cardapio")

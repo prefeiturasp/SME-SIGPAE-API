@@ -4,9 +4,9 @@ from typing import List
 
 import pandas as pd
 
+from src.core.models import DiretoriaRegional, Escola, Lote
 from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO
 from src.dados_comuns.utils import converte_numero_em_mes
-from src.escola.models import DiretoriaRegional, Escola, Lote
 
 
 def _insere_tabela_periodo_na_planilha(aba, refeicoes, colunas, proxima_linha, writer):
@@ -255,7 +255,7 @@ def _formata_numeros_linha_total(workbook, worksheet, proxima_linha, colunas, df
     worksheet.set_row(linha, 35)
 
 
-def _ajusta_layout_colunas(workbook, worksheet, colunas):
+def _ajusta_layout_colunas(workbook, worksheet):
     formatacao = workbook.add_format()
     formatacao.set_align("center")
     formatacao.set_align("vcenter")
@@ -330,7 +330,7 @@ def _preenche_aba(
 
         proxima_linha += quantidade_de_linhas_em_branco_apos_tabela
 
-    _ajusta_layout_colunas(workbook, worksheet, colunas)
+    _ajusta_layout_colunas(workbook, worksheet)
     _formata_numeros_colunas_total_servido_e_frequencia(workbook, worksheet)
     _formata_numeros_coluna_total_adesao(workbook, worksheet, colunas)
 

@@ -10,14 +10,14 @@ from freezegun import freeze_time
 from model_bakery import baker
 from pypdf import PdfWriter
 
-from src.dados_comuns.constants import TIPO_UNIDADE_CEI_DIRET, TIPOS_UNIDADE_ESCOLAR
-from src.dados_comuns.models import CentralDeDownload, LogSolicitacoesUsuario
-from src.escola.models import (
+from src.core.models import (
     AlunoPeriodoParcial,
     Escola,
     GrupoUnidadeEscolar,
     Lote,
 )
+from src.dados_comuns.constants import TIPO_UNIDADE_CEI_DIRET, TIPOS_UNIDADE_ESCOLAR
+from src.dados_comuns.models import CentralDeDownload, LogSolicitacoesUsuario
 from src.medicao_inicial.models import Responsavel, SolicitacaoMedicaoInicial
 from src.medicao_inicial.services.relatorio_adesao import obtem_resultados
 from src.medicao_inicial.tasks import (
@@ -34,7 +34,7 @@ from src.medicao_inicial.tasks import (
     gera_pdf_relatorio_financeiro_async,
     gera_pdf_relatorio_solicitacao_medicao_por_escola_async,
     gera_pdf_relatorio_unificado_async,
-    processa_relatorio_lançamentos,
+    processa_relatorio_lancamentos,
     solicitacao_medicao_atual_existe,
 )
 from src.perfil.models.usuario import Usuario
@@ -80,6 +80,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualTest(TestCase):
         )
 
         mock_filter.return_value.exists.return_value = False
+        mock_filter.return_value.order_by.return_value.first.return_value = None
         mock_get.side_effect = SolicitacaoMedicaoInicial.DoesNotExist
 
         cria_solicitacao_medicao_inicial_mes_atual()
@@ -587,7 +588,7 @@ def test_processa_relatorio_lancamentos(
         TIPOS_UNIDADE_ESCOLAR.CEU_CEI.value,
     ]
 
-    processa_relatorio_lançamentos(ids, tipos, merger, central)
+    processa_relatorio_lancamentos(ids, tipos, merger, central)
 
     assert len(merger.pages) == len(solicitacoes_cei_relatorio_unificado)
 
@@ -604,7 +605,7 @@ def test_processa_relatorio_lancamentos_exception(
     ids = [s.uuid for s in solicitacoes_cei_relatorio_unificado]
     tipos = ["Não", "Existe"]
     with pytest.raises(ValueError, match="Unidades inválidas"):
-        processa_relatorio_lançamentos(ids, tipos, merger, central)
+        processa_relatorio_lancamentos(ids, tipos, merger, central)
 
 
 class CriaSolicitacaoMedicaoInicialMesAtualUsuarioAdmin(TestCase):
@@ -1063,7 +1064,7 @@ def test_processa_relatorio_lancamentos_com_recreio(
         gerar_pdf_fake,
     )
 
-    processa_relatorio_lançamentos(ids, tipos, merger, central, contem_recreio=True)
+    processa_relatorio_lancamentos(ids, tipos, merger, central, contem_recreio=True)
 
     assert len(merger.pages) == 1
 
@@ -1093,7 +1094,7 @@ def test_processa_relatorio_lancamentos_com_recreio_cemei(
         gerar_pdf_fake,
     )
 
-    processa_relatorio_lançamentos(ids, tipos, merger, central, contem_recreio=True)
+    processa_relatorio_lancamentos(ids, tipos, merger, central, contem_recreio=True)
 
     assert len(merger.pages) == 1
 
@@ -1109,7 +1110,7 @@ def test_processa_relatorio_lancamentos_sem_recreio(
     ids = [solicitacao_recreio_nas_ferias.uuid]
     tipos = [TIPOS_UNIDADE_ESCOLAR.EMEF.value]
 
-    processa_relatorio_lançamentos(ids, tipos, merger, central)
+    processa_relatorio_lancamentos(ids, tipos, merger, central)
 
     assert len(merger.pages) == 1
 

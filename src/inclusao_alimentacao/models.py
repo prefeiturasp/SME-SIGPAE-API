@@ -10,6 +10,10 @@ from src.dados_comuns.constants import (
 from ..cardapio.base.models import (
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
 )
+from ..core.constants import (
+    PERIODOS_CEMEI_EVENTO_ESPECIFICO,
+    PERIODOS_ESPECIAIS_CEMEI,
+)
 from ..dados_comuns.behaviors import (
     CanceladoIndividualmente,
     CriadoEm,
@@ -17,13 +21,13 @@ from ..dados_comuns.behaviors import (
     Descritivel,
     DiasSemana,
     IntervaloDeDia,
-    TemLogs,
     MatriculadosQuandoCriado,
     Nomeavel,
     SolicitacaoForaDoPrazo,
     TemChaveExterna,
     TemData,
     TemIdentificadorExternoAmigavel,
+    TemLogs,
     TemPrioridade,
     TemTerceirizadaConferiuGestaoAlimentacao,
 )
@@ -35,10 +39,6 @@ from ..dados_comuns.constants import (
 )
 from ..dados_comuns.fluxo_status import FluxoAprovacaoPartindoDaEscola
 from ..dados_comuns.models import LogSolicitacoesUsuario
-from ..escola.constants import (
-    PERIODOS_CEMEI_EVENTO_ESPECIFICO,
-    PERIODOS_ESPECIAIS_CEMEI,
-)
 from .managers import (
     GrupoInclusoesDeAlimentacaoNormalDestaSemanaManager,
     GrupoInclusoesDeAlimentacaoNormalDesteMesManager,
@@ -1048,12 +1048,6 @@ class InclusaoDeAlimentacaoCEMEI(
         ).distinct()
         periodos = list(periodos_cei) + list(periodos_emei)
         periodos = list(set(periodos))
-        escola = self.rastro_escola
-        vinculos = (
-            VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.filter(
-                periodo_escolar__in=escola.periodos_escolares(), ativo=True
-            ).order_by("periodo_escolar__posicao")
-        )
         vinculos = (
             VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.filter(
                 periodo_escolar__nome__in=PERIODOS_ESPECIAIS_CEMEI,

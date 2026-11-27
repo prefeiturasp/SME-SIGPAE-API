@@ -22,6 +22,7 @@ from ...dados_comuns.constants import (
     TERCEIRIZADA_TOMOU_CIENCIA,
 )
 from ...dados_comuns.fluxo_status import PedidoAPartirDaEscolaWorkflow
+from ...dados_comuns.models import LogSolicitacoesUsuario
 from ...perfil.models import Usuario
 from ..models import (
     GrupoInclusaoAlimentacaoNormal,
@@ -1475,7 +1476,7 @@ def test_url_endpoint_inclusao_cemei_get_permissoes(
             }
         ],
     }
-    response = client_autenticado_vinculo_escola_inclusao.post(
+    client_autenticado_vinculo_escola_inclusao.post(
         "/inclusao-alimentacao-cemei/", content_type="application/json", data=data
     )
     response = client_autenticado_vinculo_escola_cei_inclusao.get(
@@ -1556,3 +1557,49 @@ def test_url_endpoint_inclusao_cemei_relatorio(
     )
     assert "PDF-1." in str(response.content)
     assert isinstance(response.content, bytes)
+
+
+@freeze_time("2026-07-01")
+def test_escola_encerra_inclusao_continua_repetido_nao_duplica_log(
+    client_autenticado_vinculo_escola_inclusao, escola
+):
+    motivo = baker.make("MotivoInclusaoContinua", nome="Atendimento regular")
+    inclusao = baker.make(
+        "InclusaoAlimentacaoContinua",
+        escola=escola,
+        rastro_escola=escola,
+        rastro_lote=escola.lote,
+        rastro_dre=escola.diretoria_regional,
+        motivo=motivo,
+        data_inicial=datetime.date(2026, 6, 1),
+        data_final=datetime.date(2026, 9, 30),
+        status=PedidoAPartirDaEscolaWorkflow.CODAE_AUTORIZADO,
+    )
+    qtd = baker.make(
+        "QuantidadePorPeriodo",
+        inclusao_alimentacao_continua=inclusao,
+        periodo_escolar=baker.make("PeriodoEscolar", nome="MANHA"),
+        dias_semana=[0, 1, 2, 3, 4, 5, 6],
+    )
+    payload = {
+        "justificativa": "Encerramento único",
+        "encerrado_a_partir_de": "05/07/2026",
+        "quantidades_periodo": [{"uuid": str(qtd.uuid), "cancelado": True}],
+    }
+    url = f"/inclusoes-alimentacao-continua/{inclusao.uuid}/{ESCOLA_CANCELA}/"
+
+    response_1 = client_autenticado_vinculo_escola_inclusao.patch(
+        url, content_type="application/json", data=payload
+    )
+    response_2 = client_autenticado_vinculo_escola_inclusao.patch(
+        url, content_type="application/json", data=payload
+    )
+
+    assert response_1.status_code == status.HTTP_200_OK
+    assert response_2.status_code == status.HTTP_400_BAD_REQUEST
+    assert (
+        inclusao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.ESCOLA_ALTEROU_ENCERRAMENTO_INCLUSAO_CONTINUA
+        ).count()
+        == 1
+    )

@@ -47,7 +47,7 @@ def _preparar_dataframe_cronogramas(dados):
         return pd.DataFrame(), []
 
     df = pd.DataFrame(dados)
-    df.insert(13, "unidade_etapa", value=df.iloc[:, 5])
+    df.insert(14, "unidade_etapa", value=df["produto_unidade"])
 
     if "data_programada" in df.columns:
         df["data_programada"] = pd.to_datetime(
@@ -66,7 +66,7 @@ def _aplicar_estilos_leve_leite(worksheet, workbook, indices_leve_leite, dados):
         return
 
     blue_format = workbook.add_format({"font_color": "#90CEFD"})
-    col_produto = 1  # Coluna B
+    col_produto = 2
 
     # O DataFrame e escrito com startrow=1, entao a primeira linha de dados e a linha 2 do Excel.
     for row_idx in indices_leve_leite:
@@ -92,10 +92,10 @@ def _finalizar_formatacao_worksheet(
         _formatar_titulo(ultima_coluna, titulo_relatorio, workbook, worksheet)
         _formatar_subtitulo(subtitulo, ultima_coluna, workbook, worksheet)
     _formatar_headers(headers, workbook, worksheet)
-    aplicar_formatacao_numeros(worksheet, workbook, "E", largura=18)  # Quantidade Total
-    aplicar_formatacao_numeros(worksheet, workbook, "M", largura=12)  # Quantidade
+    aplicar_formatacao_numeros(worksheet, workbook, "F", largura=18)  # Quantidade Total
+    aplicar_formatacao_numeros(worksheet, workbook, "N", largura=12)  # Quantidade
     aplicar_formatacao_numeros(
-        worksheet, workbook, "Q", largura=18
+        worksheet, workbook, "R", largura=18
     )  # Quantidade Recebida
 
 
@@ -112,6 +112,7 @@ def gerar_relatorio_cronogramas_xlsx_async(user, ids_cronogramas, filtros=None):
 
     HEADERS = [
         "Nº do Cronograma",
+        "Tipo de Programa",
         "Produto",
         "Empresa",
         "Marca",
@@ -299,6 +300,7 @@ def _criar_linha_base_excel(cronograma, etapa):
 
     return {
         "cronograma_numero": cronograma.get("numero"),
+        "tipo_programa": cronograma.get("tipo_programa", ""),
         "produto_nome": cronograma.get("produto", ""),
         "empresa_razao_social": cronograma.get("empresa", ""),
         "marca": cronograma.get("marca", ""),
@@ -354,6 +356,7 @@ def _deve_mostrar_linha_a_receber(etapa, fichas_recebimento, filtros):
 def _dados_relatorio_cronograma_xlsx(ids_cronogramas, filtros=None):
     cronogramas = (
         Cronograma.objects.filter(id__in=ids_cronogramas)
+        .select_related("contrato")
         .order_by("-alterado_em")
         .distinct()
     )
@@ -488,26 +491,27 @@ def _subtitulo_relatorio_cronogramas_pdf(qs_cronogramas):
 def _definir_largura_colunas(worksheet):
     LARGURA_COLUNAS = {
         "A:A": 18,
-        "B:B": 40,
-        "C:C": 30,
-        "D:D": 18,
+        "B:B": 24,
+        "C:C": 40,
+        "D:D": 30,
         "E:E": 18,
-        "F:F": 10,
-        "G:G": 20,
-        "H:H": 30,
+        "F:F": 18,
+        "G:G": 10,
+        "H:H": 20,
         "I:I": 30,
-        "J:J": 10,
+        "J:J": 30,
         "K:K": 10,
-        "L:L": 18,
-        "M:M": 12,
-        "N:N": 10,
-        "O:O": 12,
-        "P:P": 10,
-        "Q:Q": 18,
+        "L:L": 10,
+        "M:M": 18,
+        "N:N": 12,
+        "O:O": 10,
+        "P:P": 12,
+        "Q:Q": 10,
         "R:R": 18,
-        "S:S": 12,
-        "T:T": 18,
-        "U:U": 20,
+        "S:S": 18,
+        "T:T": 12,
+        "U:U": 18,
+        "V:V": 20,
     }
 
     for col, width in LARGURA_COLUNAS.items():

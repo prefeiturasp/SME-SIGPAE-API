@@ -4,17 +4,7 @@ import json
 import environ
 from rest_framework import serializers
 
-from src.dados_comuns.api.serializers import (
-    LogSolicitacoesUsuarioComAnexosSerializer,
-    LogSolicitacoesUsuarioSerializer,
-)
-from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO, StringsSourceSerializers
-from src.dados_comuns.models import LogSolicitacoesUsuario
-from src.dados_comuns.utils import converte_numero_em_mes
-from src.dieta_especial.solicitacao_dieta_especial.api.serializers import (
-    EscolaSerializer,
-)
-from src.escola.api.serializers import (
+from src.core.api.serializers import (
     AlunoPeriodoParcialSimplesSerializer,
     DiretoriaRegionalSimplissimaSerializer,
     EscolaSimplissimaSerializer,
@@ -25,10 +15,21 @@ from src.escola.api.serializers import (
     TipoAlimentacaoSerializer,
     TipoUnidadeEscolarSimplesSerializer,
 )
+from src.dados_comuns.api.serializers import (
+    LogSolicitacoesUsuarioComAnexosSerializer,
+    LogSolicitacoesUsuarioSerializer,
+)
+from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO, StringsSourceSerializers
+from src.dados_comuns.models import LogSolicitacoesUsuario
+from src.dados_comuns.utils import converte_numero_em_mes
+from src.dieta_especial.solicitacao_dieta_especial.api.serializers import (
+    EscolaSerializer,
+)
 from src.medicao_inicial.models import (
     AlimentacaoLancamentoEspecial,
     CategoriaMedicao,
     ClausulaDeDesconto,
+    DataFinalizaMedicaoDezembro,
     DescontoFinanceiro,
     DiaParaCorrigir,
     DiaSobremesaDoce,
@@ -62,6 +63,12 @@ class TipoSobremesaDoceSerializer(serializers.ModelSerializer):
     class Meta:
         model = TipoSobremesaDoce
         fields = ("uuid", "nome")
+
+
+class DataFinalizaMedicaoDezembroSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DataFinalizaMedicaoDezembro
+        fields = ("uuid", "data")
 
 
 class DiaSobremesaDoceSerializer(serializers.ModelSerializer):
@@ -133,7 +140,30 @@ class ResponsavelSerializer(serializers.ModelSerializer):
         )
 
 
-class SolicitacaoMedicaoInicialSerializer(serializers.ModelSerializer):
+class PeriodoAtendimentoTerceirizadaMixin(serializers.Serializer):
+    """
+    Quando o lote muda de empresa no meio do mês, há duas medições no mesmo
+    mês/ano, uma por empresa (ex.: "Outubro/2026 (EMPRESA X)").
+    """
+
+    terceirizada_responsavel = serializers.SerializerMethodField()
+    data_inicio_apontamento = serializers.DateField(read_only=True)
+    data_fim_apontamento = serializers.DateField(read_only=True)
+    eh_medicao_dividida = serializers.BooleanField(read_only=True)
+
+    def get_terceirizada_responsavel(self, obj) -> dict | None:
+        terceirizada = obj.terceirizada_responsavel
+        if not terceirizada:
+            return None
+        return {
+            "uuid": str(terceirizada.uuid),
+            "nome_fantasia": terceirizada.nome_fantasia,
+        }
+
+
+class SolicitacaoMedicaoInicialSerializer(
+    PeriodoAtendimentoTerceirizadaMixin, serializers.ModelSerializer
+):
     escola = serializers.SerializerMethodField()
     escola_uuid = serializers.CharField(
         source=StringsSourceSerializers.ESCOLA_UUID.value
@@ -180,7 +210,9 @@ class SolicitacaoMedicaoInicialSerializer(serializers.ModelSerializer):
         )
 
 
-class SolicitacaoMedicaoInicialLancadaSerializer(serializers.ModelSerializer):
+class SolicitacaoMedicaoInicialLancadaSerializer(
+    PeriodoAtendimentoTerceirizadaMixin, serializers.ModelSerializer
+):
     escola = serializers.SerializerMethodField()
     escola_uuid = serializers.CharField(
         source=StringsSourceSerializers.ESCOLA_UUID.value
@@ -196,14 +228,21 @@ class SolicitacaoMedicaoInicialLancadaSerializer(serializers.ModelSerializer):
             "uuid",
             "mes",
             "ano",
+            "status",
             "escola",
             "escola_uuid",
             "escola_cei_com_inclusao_parcial_autorizada",
             "recreio_nas_ferias",
+            "terceirizada_responsavel",
+            "data_inicio_apontamento",
+            "data_fim_apontamento",
+            "eh_medicao_dividida",
         )
 
 
-class SolicitacaoMedicaoInicialDashboardSerializer(serializers.ModelSerializer):
+class SolicitacaoMedicaoInicialDashboardSerializer(
+    PeriodoAtendimentoTerceirizadaMixin, serializers.ModelSerializer
+):
     escola = serializers.SerializerMethodField()
     escola_uuid = serializers.CharField(
         source=StringsSourceSerializers.ESCOLA_UUID.value
@@ -259,6 +298,10 @@ class SolicitacaoMedicaoInicialDashboardSerializer(serializers.ModelSerializer):
             "escola_cei_com_inclusao_parcial_autorizada",
             "sem_lancamentos",
             "recreio_nas_ferias",
+            "terceirizada_responsavel",
+            "data_inicio_apontamento",
+            "data_fim_apontamento",
+            "eh_medicao_dividida",
         )
 
 

@@ -284,6 +284,7 @@ SOLICITACOES_DE_ALIMENTACAO = "Solicitações de Alimentação"
 SOLICITACOES_DE_ALIMENTACAO_EXTRAORDINARIAS = (
     "Solicitações de Alimentação Extraordinárias"
 )
+ESCOLA_ABERTA = "Escola Aberta"
 
 ORDEM_PERIODOS_GRUPOS_EMEBS = {
     "MANHA - INFANTIL": 1,
@@ -322,6 +323,7 @@ ORDEM_PERIODOS_GRUPOS = {
     RECREIO_NAS_FERIAS: 10,
     "Colaboradores": 11,
     SOLICITACOES_DE_ALIMENTACAO_EXTRAORDINARIAS: 12,
+    ESCOLA_ABERTA: 13,
 }
 
 ORDEM_PERIODOS_GRUPOS_CEI = {
@@ -360,14 +362,27 @@ ORDEM_PERIODOS_GRUPOS_RECREIO_NAS_FERIAS = {
 
 MAX_COLUNAS = 15
 
+
+# Nomes dos campos de `ValorMedicao` preenchidos automaticamente na finalização.
+class StringsValoresMedicao(Enum):
+    MATRICULADOS = "matriculados"
+    DIETAS_AUTORIZADAS = "dietas_autorizadas"
+    NUMERO_DE_ALUNOS = "numero_de_alunos"
+    KIT_LANCHE = "kit_lanche"
+
+    @classmethod
+    def choices(cls):
+        return [(key.value, key.name) for key in cls]
+
+
 #
 # MEDICAO INICIAL - EXCEL RELATÓRIO CONSOLIDADO
 #
 
 ORDEM_CAMPOS = [
-    "numero_de_alunos",
+    StringsValoresMedicao.NUMERO_DE_ALUNOS.value,
     "participantes",
-    "matriculados",
+    StringsValoresMedicao.MATRICULADOS.value,
     "aprovadas",
     "frequencia",
     "solicitado",
@@ -383,7 +398,7 @@ ORDEM_CAMPOS = [
     "repeticao_refeicao",
     "2_refeicao_1_oferta",
     "repeticao_2_refeicao",
-    "kit_lanche",
+    StringsValoresMedicao.KIT_LANCHE.value,
     "total_refeicoes_pagamento",
     "sobremesa",
     "repeticao_sobremesa",
@@ -403,7 +418,7 @@ NOMES_CAMPOS = {
     "repeticao_refeicao": "Repetição de Refeição",
     "2_refeicao_1_oferta": "2ª Refeição 1ª Oferta",
     "repeticao_2_refeicao": "Repetição 2ª Refeição",
-    "kit_lanche": "Kit Lanche",
+    StringsValoresMedicao.KIT_LANCHE.value: "Kit Lanche",
     "total_refeicoes_pagamento": "Total de Refeições para Pagamento",
     "sobremesa": "Sobremesa",
     "repeticao_sobremesa": "Repetição de Sobremesa",
@@ -479,6 +494,7 @@ class HeadersExcelConsolidado(Enum):
     SOLICITACOES_DE_ALIMENTACAO = SOLICITACOES_DE_ALIMENTACAO
     TARDE = "TARDE"
     VESPERTINO = "VESPERTINO"
+    ESCOLA_ABERTA = ESCOLA_ABERTA
 
 
 ORDEM_HEADERS_EMEI_EMEF = {
@@ -490,9 +506,10 @@ ORDEM_HEADERS_EMEI_EMEF = {
     HeadersExcelConsolidado.INTERMEDIARIO.value: 6,
     HeadersExcelConsolidado.VESPERTINO.value: 7,
     HeadersExcelConsolidado.PROGRAMAS_E_PROJETOS.value: 8,
-    HeadersExcelConsolidado.ETEC.value: 9,
-    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_A.value: 10,
-    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_B.value: 11,
+    HeadersExcelConsolidado.ESCOLA_ABERTA.value: 9,
+    HeadersExcelConsolidado.ETEC.value: 10,
+    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_A.value: 11,
+    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_B.value: 12,
 }
 
 ORDEM_HEADERS_CEI = {
@@ -556,9 +573,9 @@ ORDEM_HEADERS_CIEJA_CMCT = {
 
 # Para o recreio nas Férias
 ORDEM_CAMPOS_RECREIO = [
-    "numero_de_alunos",
+    StringsValoresMedicao.NUMERO_DE_ALUNOS.value,
     "participantes",
-    "matriculados",
+    StringsValoresMedicao.MATRICULADOS.value,
     "aprovadas",
     "frequencia",
     "solicitado",
@@ -581,7 +598,7 @@ ORDEM_CAMPOS_RECREIO = [
     "repeticao_2_sobremesa",
     "total_sobremesas_pagamento",
     "lanche_emergencial",
-    "kit_lanche",
+    StringsValoresMedicao.KIT_LANCHE.value,
 ]
 
 ORDEM_HEADERS_RECREIO_EMEI_EMEF = {

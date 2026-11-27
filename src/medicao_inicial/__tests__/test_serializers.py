@@ -6,6 +6,11 @@ from freezegun import freeze_time
 from model_bakery import baker
 from rest_framework import serializers
 
+from src.core.fixtures.factories.escola_factory import (
+    AlunosMatriculadosPeriodoEscolaFactory,
+    LogAlunosMatriculadosPeriodoEscolaFactory,
+    PeriodoEscolarFactory,
+)
 from src.dados_comuns.constants import (
     TIPOS_GESTAO,
     TIPOS_UNIDADE_ESCOLAR,
@@ -15,11 +20,6 @@ from src.dieta_especial.logs_models.models import (
 )
 from src.dieta_especial.solicitacao_dieta_especial.models import (
     ClassificacaoDieta,
-)
-from src.escola.fixtures.factories.escola_factory import (
-    AlunosMatriculadosPeriodoEscolaFactory,
-    LogAlunosMatriculadosPeriodoEscolaFactory,
-    PeriodoEscolarFactory,
 )
 from src.medicao_inicial.api.serializers import (
     ParametrizacaoFinanceiraSerializer,
@@ -221,9 +221,10 @@ def test_finaliza_recreio_nas_ferias_retorna_erro_quando_ainda_nao_pode_finaliza
     with patch.object(
         serializer, "_process_anexos", return_value=[]
     ) as processa_anexos:
-        with patch("src.medicao_inicial.api.serializers_create.date") as mock_date:
-            mock_date.today.return_value = solicitacao.recreio_nas_ferias.data_fim
-
+        with patch(
+            "src.medicao_inicial.api.serializers_create.obter_data_atual",
+            return_value=solicitacao.recreio_nas_ferias.data_fim,
+        ):
             with pytest.raises(serializers.ValidationError) as exc_info:
                 serializer._finaliza_recreio_nas_ferias(
                     solicitacao,
@@ -261,11 +262,10 @@ def test_finaliza_recreio_nas_ferias_envia_solicitacao_e_medicoes():
     with patch.object(
         serializer, "_process_anexos", return_value=[]
     ) as processa_anexos:
-        with patch("src.medicao_inicial.api.serializers_create.date") as mock_date:
-            mock_date.today.return_value = (
-                solicitacao.recreio_nas_ferias.data_fim + timedelta(days=1)
-            )
-
+        with patch(
+            "src.medicao_inicial.api.serializers_create.obter_data_atual",
+            return_value=(solicitacao.recreio_nas_ferias.data_fim + timedelta(days=1)),
+        ):
             serializer._finaliza_recreio_nas_ferias(
                 solicitacao,
                 {"com_ocorrencias": False},

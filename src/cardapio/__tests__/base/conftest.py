@@ -7,18 +7,18 @@ from model_bakery import baker
 from src.cardapio.base.models import (
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
 )
-from src.dados_comuns.constants import (
-    TIPO_UNIDADE_CEI_DIRET,
-    TIPOS_ALIMENTACAO,
-    TIPOS_UNIDADE_ESCOLAR,
-    StringsCaminhoModelos,
-)
-from src.escola.models import (
+from src.core.models import (
     AlunosMatriculadosPeriodoEscola,
     Escola,
     LogAlunosMatriculadosPeriodoEscola,
     PeriodoEscolar,
     TipoTurma,
+)
+from src.dados_comuns.constants import (
+    TIPO_UNIDADE_CEI_DIRET,
+    TIPOS_ALIMENTACAO,
+    TIPOS_UNIDADE_ESCOLAR,
+    StringsCaminhoModelos,
 )
 
 
@@ -336,9 +336,7 @@ def vinculos_cemei_medicao(vinculo_alimentacao_periodo_escolar_cemei, escola):
 def inclusao_continua_cemei_medicao(vinculos_cemei_medicao):
     escola = vinculos_cemei_medicao["escola"]
     vinculo = vinculos_cemei_medicao["vinculo_noite"]
-    motivo = baker.make(
-        "MotivoInclusaoContinua", nome="Programas/Projetos Específicos"
-    )
+    motivo = baker.make("MotivoInclusaoContinua", nome="Programas/Projetos Específicos")
     inclusao = baker.make(
         "InclusaoAlimentacaoContinua",
         escola=escola,
@@ -358,4 +356,62 @@ def inclusao_continua_cemei_medicao(vinculos_cemei_medicao):
         dias_semana=[0, 1, 2, 3, 4],
         cancelado=False,
         encerrado_a_partir_de=None,
+    )
+
+
+@pytest.fixture
+def dados_horario_alimentacao(escola, periodo_manha, tipo_alimentacao):
+    baker.make(
+        VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
+        tipo_unidade_escolar=escola.tipo_unidade,
+        periodo_escolar=periodo_manha,
+        tipos_alimentacao=[tipo_alimentacao],
+        ativo=True,
+    )
+    return {
+        "periodo_escolar": str(periodo_manha.uuid),
+        "tipo_alimentacao": str(tipo_alimentacao.uuid),
+        "alimentacao_lancamento_especial": None,
+        "hora_inicial": "07:00",
+        "hora_final": "08:00",
+    }
+
+
+@pytest.fixture
+def alimentacao_especial_horario():
+    return baker.make(
+        "medicao_inicial.AlimentacaoLancamentoEspecial",
+        nome="2ª Refeição 1ª oferta",
+        ativo=True,
+    )
+
+
+@pytest.fixture
+def dados_horario_especial(dados_horario_alimentacao, alimentacao_especial_horario):
+    return {
+        **dados_horario_alimentacao,
+        "tipo_alimentacao": None,
+        "alimentacao_lancamento_especial": str(alimentacao_especial_horario.uuid),
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+
+@pytest.fixture
+def permissao_alimentacao_especial_horario(
+    escola,
+    periodo_manha,
+    alimentacao_especial_horario,
+    usuario_vinculo_escola_cardapio,
+):
+    hoje = datetime.date.today()
+    return baker.make(
+        "medicao_inicial.PermissaoLancamentoEspecial",
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        diretoria_regional=escola.diretoria_regional,
+        criado_por=usuario_vinculo_escola_cardapio[0],
+        data_inicial=hoje - datetime.timedelta(days=1),
+        data_final=hoje + datetime.timedelta(days=1),
+        alimentacoes_lancamento_especial=[alimentacao_especial_horario],
     )
