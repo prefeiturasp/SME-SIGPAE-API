@@ -461,3 +461,67 @@ def test_opcoes_retorna_estrutura(client_diretor_ue):
             "RECLAMACAO_QUALIDADE"
         ]
     )
+    assert data["tipos_que_exigem_quantidade_minima"] == [
+        MemorandoOcorrencia.TIPO_RETIRADA_ALIMENTO_IMPROPRIO
+    ]
+    assert data["quantidade_minima_retirada_kg"] == 10
+
+
+def _payload_quantidade_devolucao_kg(unidade_medida, quantidade_total):
+    payload = _payload_memorando(unidade_medida)
+    payload["tipo_ocorrencia"] = MemorandoOcorrencia.TIPO_RETIRADA_ALIMENTO_IMPROPRIO
+    payload["lotes"] = [
+        {
+            "lote": "LOTE-001",
+            "marca": "Marca A",
+            "data_fabricacao": "01/01/2026",
+            "data_validade": "01/01/2027",
+            "quantidade_problema_devolucao": str(quantidade_total),
+        }
+    ]
+    return payload
+
+
+def test_quantidade_devolucao_abaixo_do_minimo(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_quantidade_devolucao_kg(unidade_medida, "9.99")
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "quantidade_problema_devolucao" in response.json()
+
+
+def test_quantidade_devolucao_no_minimo_ok(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_quantidade_devolucao_kg(unidade_medida, "10.00")
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+
+def test_quantidade_devolucao_em_outra_unidade_nao_valida_minimo(client_diretor_ue):
+    client, _ = client_diretor_ue
+    unidade = baker.make(
+        "pre_recebimento.UnidadeMedida",
+        nome="LITRO",
+        abreviacao="L",
+    )
+    payload = _payload_quantidade_devolucao_kg(unidade, "1.00")
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED

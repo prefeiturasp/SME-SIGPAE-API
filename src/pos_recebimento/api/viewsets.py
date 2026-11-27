@@ -19,7 +19,9 @@ from ..models import (
 from ..regras_memorando_ocorrencia import (
     MOTIVOS_POR_CATEGORIA_E_TIPO,
     MOTIVOS_QUE_EXIGEM_DESCRICAO,
+    QUANTIDADE_MINIMA_RETIRADA_KG,
     TIPOS_POR_CATEGORIA,
+    TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA,
 )
 from .filters import TermoRecebimentoProvisorioFilter
 from .permissions import (
@@ -406,5 +408,9 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
                 },
                 "motivos_por_categoria_e_tipo": matriz_motivos,
                 "motivos_que_exigem_descricao": sorted(MOTIVOS_QUE_EXIGEM_DESCRICAO),
+                "tipos_que_exigem_quantidade_minima": sorted(
+                    TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA
+                ),
+                "quantidade_minima_retirada_kg": QUANTIDADE_MINIMA_RETIRADA_KG,
             }
         )
