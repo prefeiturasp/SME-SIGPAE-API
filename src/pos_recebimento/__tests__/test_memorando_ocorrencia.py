@@ -6,9 +6,19 @@ from model_bakery import baker
 from rest_framework import status
 
 from src.dados_comuns import constants
-from src.pos_recebimento.models import LoteMemorandoOcorrencia, MemorandoOcorrencia
+from src.pos_recebimento.models import (
+    AnexoMemorandoOcorrencia,
+    LoteMemorandoOcorrencia,
+    MemorandoOcorrencia,
+)
 
 pytestmark = pytest.mark.django_db
+
+ANEXO_BASE64_PNG = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+    "AAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
 
 
 def _post_json(client, url, payload):
@@ -46,6 +56,8 @@ def _payload_memorando(unidade_medida):
         "categoria": MemorandoOcorrencia.CATEGORIA_NAO_PERECIVEIS,
         "produto": "Arroz Tipo 1",
         "tipo_ocorrencia": MemorandoOcorrencia.TIPO_RECLAMACAO_QUALIDADE,
+        "motivo": MemorandoOcorrencia.MOTIVO_ALTERACAO_TEXTURA,
+        "descricao_detalhada": "",
         "unidade_medida": str(unidade_medida.uuid),
         "lotes": [
             {
@@ -60,9 +72,10 @@ def _payload_memorando(unidade_medida):
                 "marca": "Marca B",
                 "data_fabricacao": "02/02/2026",
                 "data_validade": "02/02/2027",
-                "quantidade_problema_devolucao": "0.00",
+                "quantidade_problema_devolucao": "2.50",
             },
         ],
+        "anexos": [{"nome": "foto.png", "arquivo": ANEXO_BASE64_PNG}],
     }
 
 
@@ -108,9 +121,17 @@ def test_registrar_memorando_ocorrencia_201(client_diretor_ue, unidade_medida):
     assert memorando.escola == escola
     assert memorando.criado_por == usuario
     assert memorando.produto == "Arroz Tipo 1"
+    assert memorando.motivo == MemorandoOcorrencia.MOTIVO_ALTERACAO_TEXTURA
     assert memorando.lotes.count() == 2
-    assert response.json()["lotes"][0]["lote"] == "LOTE-001"
-    assert response.json()["lotes"][1]["lote"] == "LOTE-002"
+    assert memorando.anexos.count() == 1
+    assert AnexoMemorandoOcorrencia.objects.count() == 1
+    body = response.json()
+    assert body["lotes"][0]["lote"] == "LOTE-001"
+    assert body["lotes"][1]["lote"] == "LOTE-002"
+    assert body["motivo"] == MemorandoOcorrencia.MOTIVO_ALTERACAO_TEXTURA
+    assert body["motivo_display"]
+    assert body["quantidade_total_problema_devolucao"] == "13.00"
+    assert len(body["anexos"]) == 1
 
 
 def test_registrar_memorando_ocorrencia_administrador_ue(
@@ -209,7 +230,7 @@ def test_registrar_memorando_ocorrencia_quantidade_negativa(
     assert "lotes" in response.json()
 
 
-def test_registrar_memorando_ocorrencia_categoria_flv(
+def test_registrar_memorando_ocorrencia_categoria_flv_sem_motivo_valido(
     client_diretor_ue, unidade_medida
 ):
     client, _ = client_diretor_ue
@@ -222,9 +243,8 @@ def test_registrar_memorando_ocorrencia_categoria_flv(
         payload,
     )
 
-    assert response.status_code == status.HTTP_201_CREATED
-    memorando = MemorandoOcorrencia.objects.get(uuid=response.json()["uuid"])
-    assert memorando.categoria == MemorandoOcorrencia.CATEGORIA_FLV
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "motivo" in response.json()
 
 
 def test_registrar_memorando_ocorrencia_datas_formato_brasileiro(
@@ -320,3 +340,124 @@ def test_registrar_memorando_ocorrencia_lotes_duplicados(
     assert "lotes" in response.json()
     assert "duplicados" in response.json()["lotes"][0].lower()
     assert MemorandoOcorrencia.objects.count() == 0
+
+
+def test_motivo_outros_exige_descricao(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["motivo"] = MemorandoOcorrencia.MOTIVO_OUTROS
+    payload["descricao_detalhada"] = ""
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "descricao_detalhada" in response.json()
+
+
+def test_motivo_outros_com_descricao_ok(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["motivo"] = MemorandoOcorrencia.MOTIVO_OUTROS
+    payload["descricao_detalhada"] = "Detalhamento do motivo."
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+
+def test_tipo_invalido_para_categoria(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["categoria"] = (
+        MemorandoOcorrencia.CATEGORIA_PERECIVEIS_RESFRIADOS_CONGELADOS
+    )
+    payload["tipo_ocorrencia"] = MemorandoOcorrencia.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO
+    payload["motivo"] = MemorandoOcorrencia.MOTIVO_CARACTERISTICAS_ALTERADAS
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "tipo_ocorrencia" in response.json()
+
+
+def test_motivo_invalido_para_combinacao(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["tipo_ocorrencia"] = MemorandoOcorrencia.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO
+    payload["motivo"] = MemorandoOcorrencia.MOTIVO_ALTERACAO_TEXTURA
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "motivo" in response.json()
+
+
+def test_anexo_extensao_invalida(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["anexos"] = [{"nome": "doc.txt", "arquivo": ANEXO_BASE64_PNG}]
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "anexos" in response.json()
+
+
+def test_anexos_lista_vazia(client_diretor_ue, unidade_medida):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["anexos"] = []
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "anexos" in response.json()
+
+
+def test_opcoes_retorna_estrutura(client_diretor_ue):
+    client, _ = client_diretor_ue
+
+    response = client.get("/pos-recebimento/memorandos-ocorrencia/opcoes/")
+
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert {
+        "categorias",
+        "tipos_ocorrencia",
+        "motivos",
+        "tipos_por_categoria",
+        "motivos_por_categoria_e_tipo",
+        "motivos_que_exigem_descricao",
+    } <= set(data.keys())
+    assert "OUTROS" in data["motivos_que_exigem_descricao"]
+    assert "CARACTERISTICAS_ALTERADAS" in data["motivos_que_exigem_descricao"]
+    assert (
+        MemorandoOcorrencia.MOTIVO_ALTERACAO_TEXTURA
+        in data["motivos_por_categoria_e_tipo"]["NAO_PERECIVEIS"][
+            "RECLAMACAO_QUALIDADE"
+        ]
+    )
