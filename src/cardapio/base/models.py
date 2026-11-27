@@ -88,8 +88,16 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar(TemChaveExterna):
         on_delete=models.DO_NOTHING,
     )
 
+    alimentacao_lancamento_especial = models.ForeignKey(
+        "medicao_inicial.AlimentacaoLancamentoEspecial",
+        blank=True,
+        null=True,
+        on_delete=models.PROTECT,
+    )
+
     def __str__(self):
-        return f"{self.tipo_alimentacao.nome} DE: {self.hora_inicial} ATE: {self.hora_final}"
+        alimentacao = self.tipo_alimentacao or self.alimentacao_lancamento_especial
+        return f"{alimentacao} DE: {self.hora_inicial} ATE: {self.hora_final}"
 
 
 class VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar(
