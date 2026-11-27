@@ -716,6 +716,7 @@ class CronogramaRelatorioSerializer(serializers.ModelSerializer):
     status = serializers.CharField(source="get_status_display")
     programa_leve_leite = serializers.SerializerMethodField()
     modalidade = serializers.SerializerMethodField()
+    tipo_programa = serializers.SerializerMethodField()
 
     def get_programa_leve_leite(self, obj):
         try:
@@ -773,6 +774,11 @@ class CronogramaRelatorioSerializer(serializers.ModelSerializer):
             return TEXTO_NAO_INFORMADO
         return obj.contrato.modalidade.nome or TEXTO_NAO_INFORMADO
 
+    def get_tipo_programa(self, obj):
+        if not obj.contrato:
+            return TEXTO_NAO_INFORMADO
+        return obj.contrato.get_programa_display()
+
     class Meta:
         model = Cronograma
         fields = (
@@ -790,6 +796,7 @@ class CronogramaRelatorioSerializer(serializers.ModelSerializer):
             "etapas",
             "programa_leve_leite",
             "modalidade",
+            "tipo_programa",
         )
 
 
