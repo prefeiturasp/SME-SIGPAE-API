@@ -80,6 +80,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualTest(TestCase):
         )
 
         mock_filter.return_value.exists.return_value = False
+        mock_filter.return_value.order_by.return_value.first.return_value = None
         mock_get.side_effect = SolicitacaoMedicaoInicial.DoesNotExist
 
         cria_solicitacao_medicao_inicial_mes_atual()

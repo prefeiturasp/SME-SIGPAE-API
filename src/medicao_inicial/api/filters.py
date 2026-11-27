@@ -4,6 +4,7 @@ from django.db.models import Q
 from django_filters import rest_framework as filters
 
 from src.dados_comuns.utils import get_ultimo_dia_mes
+from src.terceirizada.models import Terceirizada
 
 from ..models import SolicitacaoMedicaoInicial
 
@@ -115,6 +116,13 @@ class SolicitacaoMedicaoInicialFilter(filters.FilterSet):
     recreio_nas_ferias = filters.CharFilter(
         field_name="recreio_nas_ferias__uuid", lookup_expr="iexact"
     )
+    terceirizada_uuid = filters.UUIDFilter(method="filtra_terceirizada")
+
+    def filtra_terceirizada(self, queryset, _, value):
+        terceirizada = Terceirizada.objects.filter(uuid=value).first()
+        if not terceirizada:
+            return queryset.none()
+        return queryset.filtrar_por_terceirizada_responsavel(terceirizada)
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
