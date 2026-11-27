@@ -4331,7 +4331,7 @@ def test_url_pdf_ficha_tecnica_nao_perecivel(
 
     pdf_reader = PdfReader(BytesIO(response.content))
     page = pdf_reader.pages[0]
-    pdf_text = page.extract_text()
+    pdf_text = " ".join(page.extract_text().split())
 
     assert ficha_tecnica.produto.nome in pdf_text
 
