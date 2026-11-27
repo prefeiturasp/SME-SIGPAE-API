@@ -87,6 +87,21 @@ class DiaSobremesaDoce(TemData, TemChaveExterna, CriadoEm, CriadoPor):
         ordering = ("data",)
 
 
+class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
+    def filtrar_por_terceirizada_responsavel(self, terceirizada):
+        """
+        Medições divididas por transferência de lote guardam a empresa em
+        ``rastro_terceirizada``; as demais usam a empresa atual do lote.
+        """
+        return self.filter(
+            Q(rastro_terceirizada=terceirizada)
+            | Q(
+                rastro_terceirizada__isnull=True,
+                escola__lote__terceirizada=terceirizada,
+            )
+        )
+
+
 class SolicitacaoMedicaoInicial(
     TemChaveExterna,
     TemIdentificadorExternoAmigavel,
@@ -154,6 +169,47 @@ class SolicitacaoMedicaoInicial(
             "excepcionalmente autorizadas pela CODAE."
         ),
     )
+    data_inicial = models.DateField(
+        "Data inicial do período de apontamento",
+        blank=True,
+        null=True,
+        help_text="Vazio: primeiro dia do mês.",
+    )
+    data_final = models.DateField(
+        "Data final do período de apontamento",
+        blank=True,
+        null=True,
+        help_text="Vazio: último dia do mês.",
+    )
+
+    objects = SolicitacaoMedicaoInicialQuerySet.as_manager()
+
+    @property
+    def eh_medicao_dividida(self) -> bool:
+        return self.data_inicial is not None or self.data_final is not None
+
+    @property
+    def terceirizada_responsavel(self):
+        if self.rastro_terceirizada_id:
+            return self.rastro_terceirizada
+        lote = self.escola.lote
+        return lote.terceirizada if lote else None
+
+    @property
+    def data_inicio_apontamento(self) -> datetime.date:
+        return self.data_inicial or datetime.date(int(self.ano), int(self.mes), 1)
+
+    @property
+    def data_fim_apontamento(self) -> datetime.date:
+        if self.data_final:
+            return self.data_final
+        ano, mes = int(self.ano), int(self.mes)
+        return datetime.date(ano, mes, calendar.monthrange(ano, mes)[1])
+
+    def dia_dentro_do_periodo(self, dia) -> bool:
+        """``dia`` é o dia do mês da solicitação (int ou str, ex.: "05")."""
+        data = datetime.date(int(self.ano), int(self.mes), int(dia))
+        return self.data_inicio_apontamento <= data <= self.data_fim_apontamento
 
     def salvar_log_transicao(self, status_evento, usuario, **kwargs):
         justificativa = kwargs.get("justificativa", "")
@@ -541,9 +597,20 @@ class SolicitacaoMedicaoInicial(
         constraints = [
             models.UniqueConstraint(
                 fields=["escola", "mes", "ano"],
-                condition=models.Q(recreio_nas_ferias__isnull=True),
-                name="unique_solicitacao_sem_recreio",
-            )
+                condition=models.Q(
+                    recreio_nas_ferias__isnull=True,
+                    rastro_terceirizada__isnull=True,
+                ),
+                name="unique_solicitacao_sem_recreio_sem_rastro",
+            ),
+            models.UniqueConstraint(
+                fields=["escola", "mes", "ano", "rastro_terceirizada"],
+                condition=models.Q(
+                    recreio_nas_ferias__isnull=True,
+                    rastro_terceirizada__isnull=False,
+                ),
+                name="unique_solicitacao_sem_recreio_com_rastro",
+            ),
         ]
         ordering = ("-ano", "-mes")
 
