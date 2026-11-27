@@ -10,7 +10,6 @@ from django.db import connection, transaction
 from psycopg2 import sql
 from psycopg2.extras import execute_values
 from rest_framework import status
-from sme_sidecar_sdk import CircuitOpenError
 
 from src.core.models import (
     Aluno,
@@ -27,6 +26,10 @@ from src.dados_comuns.constants import (
 )
 from src.dados_comuns.http_client import EOL_SGP_CLIENT, executar_chamada
 from src.dados_comuns.utils import bulk_create_safe, bulk_update_safe
+
+# SME-Sidecar-SDK temporariamente desativado (repositório privado).
+# from sme_sidecar_sdk import CircuitOpenError
+
 
 env = environ.Env()
 
@@ -203,7 +206,7 @@ class Command(BaseCommand):
                     f"Tentativa {tentativas}/{max_tentativas} for escola {cod_eol_escola}: Status {response.status_code}"
                 )
 
-            except (httpx.TransportError, CircuitOpenError) as e:
+            except httpx.TransportError as e:
                 tentativas += 1
                 msg = f"Erro de conexão na API do EOL para escola {cod_eol_escola}: {e}"
                 log_erro = LogAtualizaDadosAluno(

@@ -176,7 +176,7 @@ def filtrar_solicitacoes_por_instituicao(queryset, instituicao):
     if isinstance(instituicao, DiretoriaRegional):
         return queryset.filter(escola__diretoria_regional=instituicao)
     if isinstance(instituicao, Terceirizada):
-        return queryset.filter(escola__lote__terceirizada=instituicao)
+        return queryset.filtrar_por_terceirizada_responsavel(instituicao)
     if isinstance(instituicao, Escola):
         return queryset.filter(escola=instituicao)
     if instituicao is None:

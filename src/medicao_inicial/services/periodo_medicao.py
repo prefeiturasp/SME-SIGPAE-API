@@ -1,0 +1,87 @@
+import datetime
+from typing import Iterable
+
+from rest_framework import serializers
+
+from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO
+
+
+"""Regras do período de apontamento de uma Solicitação de Medição Inicial.
+
+Medições divididas por transferência de lote só aceitam apontamentos e só
+são validadas dentro de [data_inicio_apontamento, data_fim_apontamento].
+Medições não divididas usam o mês inteiro.
+"""
+
+
+def filtrar_dias_no_periodo(solicitacao, dias: Iterable) -> list:
+    if not solicitacao.eh_medicao_dividida:
+        return list(dias)
+    return [dia for dia in dias if solicitacao.dia_dentro_do_periodo(dia)]
+
+
+def filtro_data_no_periodo(solicitacao, campo: str = "data") -> dict:
+    return {
+        f"{campo}__gte": solicitacao.data_inicio_apontamento,
+        f"{campo}__lte": solicitacao.data_fim_apontamento,
+    }
+
+
+def data_no_periodo(solicitacao, data: datetime.date) -> bool:
+    return (
+        solicitacao.data_inicio_apontamento
+        <= data
+        <= solicitacao.data_fim_apontamento
+    )
+
+
+def _mensagem_fora_do_periodo(solicitacao, dia) -> str:
+    data = datetime.date(int(solicitacao.ano), int(solicitacao.mes), int(dia))
+    terceirizada = solicitacao.terceirizada_responsavel
+    nome = terceirizada.nome_fantasia if terceirizada else ""
+    return (
+        f"Não é permitido lançar no dia {data.strftime(FORMATO_DATA_BRASILEIRO)}: "
+        f"fora do período de atendimento da empresa {nome}."
+    )
+
+
+def filtrar_valores_medicao_no_periodo(solicitacao, valores_medicao):
+    """Impede apontamentos fora do período de uma medição dividida.
+
+    - valor preenchido fora do período → ``ValidationError``;
+    - valor vazio fora do período → descartado (o front pode enviar a grade
+      inteira do mês com os dias bloqueados vazios).
+    """
+    if not valores_medicao or not solicitacao.eh_medicao_dividida:
+        return valores_medicao
+
+    valores_no_periodo = []
+    for valor_medicao in valores_medicao:
+        if not valor_medicao or not valor_medicao.get("dia"):
+            valores_no_periodo.append(valor_medicao)
+            continue
+        dia = valor_medicao.get("dia")
+        if solicitacao.dia_dentro_do_periodo(dia):
+            valores_no_periodo.append(valor_medicao)
+        elif valor_medicao.get("valor") not in (None, ""):
+            raise serializers.ValidationError(
+                {"valores_medicao": _mensagem_fora_do_periodo(solicitacao, dia)}
+            )
+    return valores_no_periodo
+
+
+def valida_envio_medicao_dividida(solicitacao, hoje: datetime.date) -> None:
+    """A medição da empresa anterior pode ser enviada a partir do dia seguinte
+    ao fim do seu período (sem esperar o fim do mês)."""
+    if not solicitacao.eh_medicao_dividida:
+        return
+    if hoje <= solicitacao.data_fim_apontamento:
+        liberada_em = solicitacao.data_fim_apontamento + datetime.timedelta(days=1)
+        raise serializers.ValidationError(
+            [
+                {
+                    "erro": "A medição só pode ser enviada a partir de "
+                    f"{liberada_em.strftime(FORMATO_DATA_BRASILEIRO)}."
+                }
+            ]
+        )

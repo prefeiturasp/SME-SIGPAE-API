@@ -185,7 +185,8 @@ AUTH_PASSWORD_VALIDATORS = [
 DEV_MIDDLEWARE = []
 
 MIDDLEWARE = [
-    "sme_sidecar_sdk.integrations.django.ObservabilityMiddleware",
+    # SME-Sidecar-SDK temporariamente desativado (repositório privado).
+    # "sme_sidecar_sdk.integrations.django.ObservabilityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.BrokenLinkEmailsMiddleware",
     "django.middleware.security.SecurityMiddleware",

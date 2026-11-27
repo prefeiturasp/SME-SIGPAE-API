@@ -7,6 +7,9 @@ from ....dados_comuns.fluxo_status import (
     CronogramaWorkflow,
 )
 
+from src.terceirizada.models import Contrato
+from django.db.models import Q
+
 
 class CronogramaFilter(filters.FilterSet):
     """Filtros para listagem de Cronogramas.
@@ -65,6 +68,55 @@ class CronogramaFilter(filters.FilterSet):
             ]
         ),
     )
+    tipo_programa = filters.MultipleChoiceFilter(
+        field_name="contrato__programa",
+        choices=Contrato.PROGRAMA_CHOICES,
+        method="filtrar_tipo_programa",
+    )
+    MODALIDADES_CHOICES = (
+        ("CHAMADA_PUBLICA", "Chamada Pública"),
+        ("CONTRATACAO_DIRETA", "Contratação Direta"),
+        ("NAO_INFORMADO", "Não Informado"),
+        ("PREGAO_ELETRONICO", "Pregão Eletrônico"),
+    )
+
+    modalidade = filters.MultipleChoiceFilter(
+        field_name="contrato__modalidade__nome",
+        choices=MODALIDADES_CHOICES,
+        method="filtrar_modalidade",
+    )
+
+    def filtrar_tipo_programa(self, cronogramas, nome, programas):
+        if not programas:
+            return cronogramas
+
+        if len(set(programas)) == len(Contrato.PROGRAMA_CHOICES):
+            return cronogramas
+        return cronogramas.filter(contrato__programa__in=programas)
+
+    def filtrar_modalidade(self, cronogramas, nome, modalidades):
+        if not modalidades:
+            return cronogramas
+
+        if len(set(modalidades)) == len(self.MODALIDADES_CHOICES):
+            return cronogramas
+
+        nomes_modalidades = dict(self.MODALIDADES_CHOICES)
+        condicoes = Q()
+
+        for modalidade in modalidades:
+            if modalidade == "NAO_INFORMADO":
+                condicoes |= (
+                    Q(contrato__isnull=True)
+                    | Q(contrato__modalidade__isnull=True)
+                    | Q(contrato__modalidade__nome="")
+                )
+
+            condicoes |= Q(
+                contrato__modalidade__nome__iexact=nomes_modalidades[modalidade]
+            )
+
+        return cronogramas.filter(condicoes)
 
 
 class SolicitacaoAlteracaoCronogramaFilter(filters.FilterSet):

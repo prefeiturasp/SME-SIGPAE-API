@@ -4037,7 +4037,8 @@ class FluxoSolicitacaoMedicaoInicial(xwf_models.WorkflowEnabled, models.Model):
 
     def _salva_rastro_solicitacao(self):
         self.rastro_lote = self.escola.lote
-        self.rastro_terceirizada = self.escola.lote.terceirizada
+        if self.rastro_terceirizada_id is None:
+            self.rastro_terceirizada = self.escola.lote.terceirizada
         self.save()
 
     @xworkflows.after_transition("inicia_fluxo")

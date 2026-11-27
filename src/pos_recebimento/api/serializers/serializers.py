@@ -15,6 +15,7 @@ from src.terceirizada.api.serializers.serializers import (
 )
 
 from ...models import (
+    AnexoMemorandoOcorrencia,
     CronogramaTermoRecebimentoProvisorio,
     LoteMemorandoOcorrencia,
     MemorandoOcorrencia,
@@ -211,6 +212,17 @@ class LoteMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AnexoMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
+    """Anexo do Memorando de Ocorrência para leitura."""
+
+    arquivo = serializers.FileField(read_only=True, use_url=True)
+
+    class Meta:
+        model = AnexoMemorandoOcorrencia
+        fields = ("uuid", "nome", "arquivo")
+        read_only_fields = fields
+
+
 class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
     """Memorando de Ocorrência para leitura."""
 
@@ -222,8 +234,18 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         source="get_tipo_ocorrencia_display",
         read_only=True,
     )
+    motivo_display = serializers.CharField(
+        source="get_motivo_display",
+        read_only=True,
+    )
+    quantidade_total_problema_devolucao = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        read_only=True,
+    )
     unidade_medida = UnidadeMedidaSimplesSerializer(read_only=True)
     lotes = LoteMemorandoOcorrenciaSerializer(many=True, read_only=True)
+    anexos = AnexoMemorandoOcorrenciaSerializer(many=True, read_only=True)
 
     class Meta:
         model = MemorandoOcorrencia
@@ -234,7 +256,12 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
             "produto",
             "tipo_ocorrencia",
             "tipo_ocorrencia_display",
+            "motivo",
+            "motivo_display",
+            "descricao_detalhada",
             "unidade_medida",
+            "quantidade_total_problema_devolucao",
             "lotes",
+            "anexos",
         )
         read_only_fields = fields

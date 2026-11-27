@@ -357,3 +357,61 @@ def inclusao_continua_cemei_medicao(vinculos_cemei_medicao):
         cancelado=False,
         encerrado_a_partir_de=None,
     )
+
+
+@pytest.fixture
+def dados_horario_alimentacao(escola, periodo_manha, tipo_alimentacao):
+    baker.make(
+        VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
+        tipo_unidade_escolar=escola.tipo_unidade,
+        periodo_escolar=periodo_manha,
+        tipos_alimentacao=[tipo_alimentacao],
+        ativo=True,
+    )
+    return {
+        "periodo_escolar": str(periodo_manha.uuid),
+        "tipo_alimentacao": str(tipo_alimentacao.uuid),
+        "alimentacao_lancamento_especial": None,
+        "hora_inicial": "07:00",
+        "hora_final": "08:00",
+    }
+
+
+@pytest.fixture
+def alimentacao_especial_horario():
+    return baker.make(
+        "medicao_inicial.AlimentacaoLancamentoEspecial",
+        nome="2ª Refeição 1ª oferta",
+        ativo=True,
+    )
+
+
+@pytest.fixture
+def dados_horario_especial(dados_horario_alimentacao, alimentacao_especial_horario):
+    return {
+        **dados_horario_alimentacao,
+        "tipo_alimentacao": None,
+        "alimentacao_lancamento_especial": str(alimentacao_especial_horario.uuid),
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+
+@pytest.fixture
+def permissao_alimentacao_especial_horario(
+    escola,
+    periodo_manha,
+    alimentacao_especial_horario,
+    usuario_vinculo_escola_cardapio,
+):
+    hoje = datetime.date.today()
+    return baker.make(
+        "medicao_inicial.PermissaoLancamentoEspecial",
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        diretoria_regional=escola.diretoria_regional,
+        criado_por=usuario_vinculo_escola_cardapio[0],
+        data_inicial=hoje - datetime.timedelta(days=1),
+        data_final=hoje + datetime.timedelta(days=1),
+        alimentacoes_lancamento_especial=[alimentacao_especial_horario],
+    )

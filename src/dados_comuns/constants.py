@@ -494,6 +494,7 @@ class HeadersExcelConsolidado(Enum):
     SOLICITACOES_DE_ALIMENTACAO = SOLICITACOES_DE_ALIMENTACAO
     TARDE = "TARDE"
     VESPERTINO = "VESPERTINO"
+    ESCOLA_ABERTA = ESCOLA_ABERTA
 
 
 ORDEM_HEADERS_EMEI_EMEF = {
@@ -505,9 +506,10 @@ ORDEM_HEADERS_EMEI_EMEF = {
     HeadersExcelConsolidado.INTERMEDIARIO.value: 6,
     HeadersExcelConsolidado.VESPERTINO.value: 7,
     HeadersExcelConsolidado.PROGRAMAS_E_PROJETOS.value: 8,
-    HeadersExcelConsolidado.ETEC.value: 9,
-    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_A.value: 10,
-    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_B.value: 11,
+    HeadersExcelConsolidado.ESCOLA_ABERTA.value: 9,
+    HeadersExcelConsolidado.ETEC.value: 10,
+    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_A.value: 11,
+    HeadersExcelConsolidado.DIETA_ESPECIAL_TIPO_B.value: 12,
 }
 
 ORDEM_HEADERS_CEI = {
