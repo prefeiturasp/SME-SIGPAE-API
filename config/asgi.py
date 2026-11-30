@@ -16,12 +16,9 @@ django.setup()
 from channels.auth import AuthMiddlewareStack  # noqa
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa
 from django.core.asgi import get_asgi_application  # noqa
+from sme_sidecar_sdk.integrations.asgi import instrument_asgi_application  # noqa
 
 from src.dados_comuns.urls import ws_urlpatterns  # noqa
-
-# SME-Sidecar-SDK temporariamente desativado (repositório privado).
-# from sme_sidecar_sdk.integrations.asgi import instrument_asgi_application  # noqa
-
 
 # Fetch Django ASGI application early to ensure AppRegistry is populated
 # before importing consumers and AuthMiddlewareStack that may import ORM
@@ -36,5 +33,4 @@ application = ProtocolTypeRouter(
     }
 )
 
-# SME-Sidecar-SDK temporariamente desativado (repositório privado).
-# application = instrument_asgi_application(application)
+application = instrument_asgi_application(application)
