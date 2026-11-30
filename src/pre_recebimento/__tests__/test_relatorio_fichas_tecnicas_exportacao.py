@@ -364,7 +364,7 @@ def test_gera_relatorio_fichas_tecnicas_xlsx_conteudo(empresa, ficha_tecnica_fac
     assert linha_dados[7] == "Sim"
     assert linha_dados[8] == "Certificação"
     assert linha_dados[9] == "Não"
-    assert linha_dados[10] == "Não"  # gluten=None
+    assert linha_dados[10] == "Não"  # campo glúten nulo
     assert linha_dados[11] == "Sim"
     assert linha_dados[12] == "Não"
     assert linha_dados[13] == pytest.approx(1.5)

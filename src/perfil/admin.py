@@ -20,7 +20,7 @@ from utility.carga_dados.perfil.importa_dados import (
     valida_arquivo_importacao_usuarios,
 )
 
-from ..escola.models import Escola
+from ..core.models import Escola
 from .api.viewsets import (
     exportar_planilha_importacao_usuarios_externos_coresso,
     exportar_planilha_importacao_usuarios_perfil_codae,
@@ -435,7 +435,7 @@ class ImportacaoPlanilhaUsuarioServidorCoreSSOAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_servidor_coresso(request)
+        return exportar_planilha_importacao_usuarios_servidor_coresso()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()
@@ -486,7 +486,7 @@ class ImportacaoPlanilhaUsuarioExternoCoreSSOAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_externos_coresso(request)
+        return exportar_planilha_importacao_usuarios_externos_coresso()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()
@@ -537,7 +537,7 @@ class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_ue_parceira_coresso(request)
+        return exportar_planilha_importacao_usuarios_ue_parceira_coresso()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()

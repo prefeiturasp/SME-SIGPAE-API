@@ -5,12 +5,15 @@ import uuid
 from calendar import monthcalendar, setfirstweekday
 
 import numpy
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils.html import format_html
 
 from src.dados_comuns.constants import StringsCaminhoModelos, StringsVerboseNameModels
 
+from ..core.constants import CEI_OU_EMEI, INFANTIL_OU_FUNDAMENTAL
+from ..core.models import Escola, PeriodoEscolar, TipoUnidadeEscolar
 from ..dados_comuns.behaviors import (
     Ativavel,
     CriadoEm,
@@ -36,8 +39,6 @@ from ..dados_comuns.fluxo_status import (
     FluxoSolicitacaoMedicaoInicial,
     LogSolicitacoesUsuario,
 )
-from ..escola.constants import CEI_OU_EMEI, INFANTIL_OU_FUNDAMENTAL
-from ..escola.models import Escola, PeriodoEscolar, TipoUnidadeEscolar
 from ..perfil.models import Usuario
 from ..terceirizada.models import Edital
 from .recreio_nas_ferias.models import RecreioNasFerias
@@ -84,6 +85,21 @@ class DiaSobremesaDoce(TemData, TemChaveExterna, CriadoEm, CriadoPor):
             "tipo",
         )
         ordering = ("data",)
+
+
+class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
+    def filtrar_por_terceirizada_responsavel(self, terceirizada):
+        """
+        Medições divididas por transferência de lote guardam a empresa em
+        ``rastro_terceirizada``; as demais usam a empresa atual do lote.
+        """
+        return self.filter(
+            Q(rastro_terceirizada=terceirizada)
+            | Q(
+                rastro_terceirizada__isnull=True,
+                escola__lote__terceirizada=terceirizada,
+            )
+        )
 
 
 class SolicitacaoMedicaoInicial(
@@ -153,6 +169,47 @@ class SolicitacaoMedicaoInicial(
             "excepcionalmente autorizadas pela CODAE."
         ),
     )
+    data_inicial = models.DateField(
+        "Data inicial do período de apontamento",
+        blank=True,
+        null=True,
+        help_text="Vazio: primeiro dia do mês.",
+    )
+    data_final = models.DateField(
+        "Data final do período de apontamento",
+        blank=True,
+        null=True,
+        help_text="Vazio: último dia do mês.",
+    )
+
+    objects = SolicitacaoMedicaoInicialQuerySet.as_manager()
+
+    @property
+    def eh_medicao_dividida(self) -> bool:
+        return self.data_inicial is not None or self.data_final is not None
+
+    @property
+    def terceirizada_responsavel(self):
+        if self.rastro_terceirizada_id:
+            return self.rastro_terceirizada
+        lote = self.escola.lote
+        return lote.terceirizada if lote else None
+
+    @property
+    def data_inicio_apontamento(self) -> datetime.date:
+        return self.data_inicial or datetime.date(int(self.ano), int(self.mes), 1)
+
+    @property
+    def data_fim_apontamento(self) -> datetime.date:
+        if self.data_final:
+            return self.data_final
+        ano, mes = int(self.ano), int(self.mes)
+        return datetime.date(ano, mes, calendar.monthrange(ano, mes)[1])
+
+    def dia_dentro_do_periodo(self, dia) -> bool:
+        """``dia`` é o dia do mês da solicitação (int ou str, ex.: "05")."""
+        data = datetime.date(int(self.ano), int(self.mes), int(dia))
+        return self.data_inicio_apontamento <= data <= self.data_fim_apontamento
 
     def salvar_log_transicao(self, status_evento, usuario, **kwargs):
         justificativa = kwargs.get("justificativa", "")
@@ -540,9 +597,20 @@ class SolicitacaoMedicaoInicial(
         constraints = [
             models.UniqueConstraint(
                 fields=["escola", "mes", "ano"],
-                condition=models.Q(recreio_nas_ferias__isnull=True),
-                name="unique_solicitacao_sem_recreio",
-            )
+                condition=models.Q(
+                    recreio_nas_ferias__isnull=True,
+                    rastro_terceirizada__isnull=True,
+                ),
+                name="unique_solicitacao_sem_recreio_sem_rastro",
+            ),
+            models.UniqueConstraint(
+                fields=["escola", "mes", "ano", "rastro_terceirizada"],
+                condition=models.Q(
+                    recreio_nas_ferias__isnull=True,
+                    rastro_terceirizada__isnull=False,
+                ),
+                name="unique_solicitacao_sem_recreio_com_rastro",
+            ),
         ]
         ordering = ("-ano", "-mes")
 
@@ -1232,3 +1300,52 @@ class DescontoFinanceiro(TemChaveExterna, CriadoEm, TemAlteradoEm):
         verbose_name = "Desconto Financeiro"
         verbose_name_plural = "Descontos Financeiros"
         ordering = ["-alterado_em"]
+
+
+class DataFinalizaMedicaoDezembroManager(models.Manager):
+    def get(self, *args, **kwargs):
+        obj, _ = self.get_queryset().get_or_create(id=1)
+        return obj
+
+
+def valida_mes_de_dezembro(data):
+    if data and data.month != 12:
+        raise ValidationError("A data deve ser no mês de dezembro.")
+
+
+class DataFinalizaMedicaoDezembro(TemChaveExterna, CriadoEm, TemAlteradoEm):
+    """Data limite para finalizar a medição do mês de dezembro.
+
+    Modelo singleton: apenas um registro é permitido, sempre com id 1.
+    """
+
+    id = models.PositiveIntegerField(primary_key=True, editable=False)
+    data = models.DateField(
+        StringsVerboseNameModels.DATA.value,
+        null=True,
+        blank=True,
+        validators=[valida_mes_de_dezembro],
+    )
+
+    objects = DataFinalizaMedicaoDezembroManager()
+
+    def save(self, *args, **kwargs):
+        self.id = 1
+        if self._state.adding:
+            self._copia_campos_imutaveis_do_registro_existente()
+        super().save(*args, **kwargs)
+
+    def _copia_campos_imutaveis_do_registro_existente(self):
+        registro_existente = type(self).objects.filter(pk=1).first()
+        if registro_existente:
+            self.criado_em = registro_existente.criado_em
+            self.uuid = registro_existente.uuid
+
+    def __str__(self):
+        if self.data:
+            return self.data.strftime(FORMATO_DATA_BRASILEIRO)
+        return "Data não definida"
+
+    class Meta:
+        verbose_name = "Data para finalizar medição em dezembro"
+        verbose_name_plural = "Data para finalizar medição em dezembro"

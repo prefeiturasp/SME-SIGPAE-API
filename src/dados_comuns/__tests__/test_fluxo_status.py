@@ -1,20 +1,29 @@
+import datetime
 from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
 import xworkflows
 from django.core.files.base import ContentFile
+from model_bakery import baker
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from src.cardapio.inversao_dia_cardapio.models import InversaoCardapio
+from src.cardapio.suspensao_alimentacao.models import MotivoSuspensao
+from src.cardapio.suspensao_alimentacao_cei.models import SuspensaoAlimentacaoDaCEI
 from src.dados_comuns.constants import (
     EMAIL_ASSUNTO_STATUS_SOLICITACAO,
     StringsValidationErrors,
 )
 from src.dados_comuns.fluxo_status import (
+    InformativoPartindoDaEscolaWorkflow,
+    PedidoAPartirDaDiretoriaRegionalWorkflow,
+    PedidoAPartirDaEscolaWorkflow,
     ReclamacaoProdutoWorkflow,
     SolicitacaoMedicaoInicialWorkflow,
 )
 from src.dados_comuns.models import AnexoLogSolicitacoesUsuario, LogSolicitacoesUsuario
+from src.kit_lanche.models import SolicitacaoKitLanche, SolicitacaoKitLancheUnificada
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
 
 pytestmark = pytest.mark.django_db
@@ -492,3 +501,148 @@ def test_finaliza_solicitacao_alteracao_hook_com_fichas_mantem_referencia(
     assert etapa_antiga.cronograma is None
     assert ficha.etapa == etapa_nova_correspondente
     assert etapa_nova_correspondente in cronograma.etapas.all()
+
+
+def test_fluxo_escola_rejeita_transicao_em_instancia_desatualizada_em_memoria(
+    escola, user_diretor_escola
+):
+    usuario, _ = user_diretor_escola
+    inversao = baker.make(
+        InversaoCardapio,
+        escola=escola,
+        rastro_escola=escola,
+        rastro_dre=escola.diretoria_regional,
+        rastro_lote=escola.lote,
+        data_de_inversao=datetime.date(2099, 10, 20),
+        data_para_inversao=datetime.date(2099, 10, 25),
+        status=PedidoAPartirDaEscolaWorkflow.DRE_A_VALIDAR,
+    )
+    copia_desatualizada = type(inversao).objects.get(pk=inversao.pk)
+
+    inversao.dre_valida(user=usuario)
+
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_desatualizada.dre_valida(user=usuario)
+
+    assert (
+        inversao.logs.filter(status_evento=LogSolicitacoesUsuario.DRE_VALIDOU).count()
+        == 1
+    )
+
+
+@patch("src.dados_comuns.fluxo_status.envia_email_em_massa_task.delay")
+def test_fluxo_escola_rejeita_cancelar_pedido_em_instancia_desatualizada_em_memoria(
+    mock_envia_email, escola, user_diretor_escola
+):
+    usuario, _ = user_diretor_escola
+    inversao = baker.make(
+        InversaoCardapio,
+        escola=escola,
+        rastro_escola=escola,
+        rastro_dre=escola.diretoria_regional,
+        rastro_lote=escola.lote,
+        data_de_inversao=datetime.date(2099, 10, 20),
+        data_para_inversao=datetime.date(2099, 10, 25),
+        status=PedidoAPartirDaEscolaWorkflow.CODAE_AUTORIZADO,
+    )
+    copia_desatualizada = type(inversao).objects.get(pk=inversao.pk)
+
+    inversao.cancelar_pedido(user=usuario, justificativa="Primeiro cancelamento")
+
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_desatualizada.cancelar_pedido(
+            user=usuario, justificativa="Segundo cancelamento"
+        )
+
+    assert (
+        inversao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU
+        ).count()
+        == 1
+    )
+    assert mock_envia_email.call_count == 1
+
+
+@patch("src.dados_comuns.fluxo_status.envia_email_em_massa_task.delay")
+def test_fluxo_diretoria_regional_rejeita_transicao_e_cancelamento_desatualizados(
+    mock_envia_email, diretoria_regional, user_diretor_escola
+):
+    usuario, _ = user_diretor_escola
+    solicitacao_kit_lanche = baker.make(
+        SolicitacaoKitLanche, data=datetime.date(2099, 10, 20)
+    )
+    solicitacao = baker.make(
+        SolicitacaoKitLancheUnificada,
+        diretoria_regional=diretoria_regional,
+        solicitacao_kit_lanche=solicitacao_kit_lanche,
+        rastro_dre=diretoria_regional,
+        status=PedidoAPartirDaDiretoriaRegionalWorkflow.CODAE_A_AUTORIZAR,
+    )
+    copia_autorizar = type(solicitacao).objects.get(pk=solicitacao.pk)
+
+    solicitacao.codae_autoriza(user=usuario)
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_autorizar.codae_autoriza(user=usuario)
+
+    copia_cancelar = type(solicitacao).objects.get(pk=solicitacao.pk)
+    solicitacao.cancelar_pedido(user=usuario, justificativa="Primeiro cancelamento")
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_cancelar.cancelar_pedido(
+            user=usuario, justificativa="Segundo cancelamento"
+        )
+
+    assert (
+        solicitacao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.CODAE_AUTORIZOU
+        ).count()
+        == 1
+    )
+    assert (
+        solicitacao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU
+        ).count()
+        == 1
+    )
+    assert mock_envia_email.call_count == 1
+
+
+def test_fluxo_informativo_rejeita_transicao_e_cancelamento_desatualizados(
+    escola, user_diretor_escola
+):
+    usuario, _ = user_diretor_escola
+    motivo = baker.make(MotivoSuspensao)
+    suspensao = baker.make(
+        SuspensaoAlimentacaoDaCEI,
+        escola=escola,
+        rastro_escola=escola,
+        rastro_dre=escola.diretoria_regional,
+        rastro_lote=escola.lote,
+        motivo=motivo,
+        data=datetime.date(2099, 10, 20),
+        status=InformativoPartindoDaEscolaWorkflow.INFORMADO,
+    )
+    copia_ciencia = type(suspensao).objects.get(pk=suspensao.pk)
+    copia_cancelar = type(suspensao).objects.get(pk=suspensao.pk)
+
+    suspensao.terceirizada_toma_ciencia(user=usuario)
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_ciencia.terceirizada_toma_ciencia(user=usuario)
+
+    suspensao.cancelar_pedido(user=usuario, justificativa="Primeiro cancelamento")
+    with pytest.raises(xworkflows.InvalidTransitionError):
+        copia_cancelar.cancelar_pedido(
+            user=usuario, justificativa="Segundo cancelamento"
+        )
+
+    assert (
+        suspensao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.TERCEIRIZADA_TOMOU_CIENCIA
+        ).count()
+        == 1
+    )
+    assert (
+        suspensao.logs.filter(
+            status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU
+        ).count()
+        == 1
+    )

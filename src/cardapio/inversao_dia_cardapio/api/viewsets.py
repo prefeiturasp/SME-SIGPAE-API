@@ -497,9 +497,7 @@ class InversaoCardapioViewSet(DataSolicitacaoContextMixin, viewsets.ModelViewSet
         Returns:
             HttpResponse: Arquivo PDF gerado para a solicitação.
         """
-        return relatorio_inversao_dia_de_cardapio(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_inversao_dia_de_cardapio(solicitacao=self.get_object())
 
     @action(
         detail=True,

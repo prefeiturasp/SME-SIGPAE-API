@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
+from ....core.models import DiretoriaRegional, Lote
 from ....dados_comuns.api.serializers import ContatoSerializer
-from ....escola.models import DiretoriaRegional, Lote
 from ...models import (
     Contrato,
     Edital,
@@ -93,7 +93,6 @@ class ContratoEditalSerializer(serializers.ModelSerializer):
 class ModalidadeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Modalidade
-        # fields = "__all__"
         exclude = ("id",)
 
 

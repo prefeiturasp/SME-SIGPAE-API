@@ -4,6 +4,7 @@ import math
 from django.db.models import FloatField, Q, Sum
 from django.db.models.functions import Cast
 
+from src.core.models import PeriodoEscolar
 from src.dados_comuns.constants import (
     DIETA_ESPECIAL_TIPO_A,
     DIETA_ESPECIAL_TIPO_B,
@@ -11,7 +12,6 @@ from src.dados_comuns.constants import (
     ORDEM_CAMPOS,
     ORDEM_HEADERS_EMEBS,
 )
-from src.escola.models import PeriodoEscolar
 from src.medicao_inicial.models import CategoriaMedicao, GrupoMedicao
 from src.medicao_inicial.services.ordenacao_unidades import ordenar_unidades
 from src.medicao_inicial.services.utils import (
@@ -348,7 +348,11 @@ def _processa_periodo_campo(
     except (TypeError, AttributeError, ValueError) as exception:
         valores.append("-")
         logger.error(
-            f"Erro ao atribuir valores para a solicitacao {solicitacao.uuid} para o campo {campo} no período {periodo} e turma {turma}:",
+            "Erro ao atribuir valores para a solicitacao %s para o campo %s no período %s e turma %s: %s",
+            solicitacao.uuid,
+            campo,
+            periodo,
+            turma,
             exception,
         )
     except Exception:

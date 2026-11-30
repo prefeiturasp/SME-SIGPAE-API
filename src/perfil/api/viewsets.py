@@ -15,6 +15,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.status import HTTP_200_OK, HTTP_400_BAD_REQUEST
 
+from src.core.api.serializers import UsuarioDetalheSerializer
+from src.core.models import Codae
 from src.dados_comuns.constants import (
     ADMINISTRADOR_CONTRATOS,
     ADMINISTRADOR_EMPRESA,
@@ -34,8 +36,6 @@ from src.dados_comuns.permissions import (
     UsuarioPodeFinalizarVinculo,
     UsuarioSuperCodae,
 )
-from src.escola.api.serializers import UsuarioDetalheSerializer
-from src.escola.models import Codae
 from src.perfil.api.filters import ImportacaoPlanilhaUsuarioCoreSSOFilter, VinculoFilter
 from src.perfil.api.helpers import ofuscar_email
 from src.perfil.api.serializers import (
@@ -138,7 +138,7 @@ class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
         usuario.last_login = datetime.datetime.now()
         usuario.save()
         if isinstance(result, Response):
-            logger.error("Erro ao alterar a senha:", result)
+            logger.error("Erro ao alterar a senha: %s", result)
             return result
         return Response(
             {"detail": "Senha alterada com sucesso"}, status=status.HTTP_200_OK
@@ -203,7 +203,7 @@ class UsuarioUpdateViewSet(viewsets.GenericViewSet):
         usuario.last_login = datetime.datetime.now()
         usuario.save()
         if isinstance(result, Response):
-            logger.error("Erro ao alterar a senha:", result)
+            logger.error("Erro ao alterar a senha: %s", result)
             return result
         return Response(
             {"detail": "Senha alterada com sucesso"}, status=status.HTTP_200_OK
@@ -504,7 +504,7 @@ def exportar_planilha_importacao_usuarios_perfil_dre(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_servidor_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_servidor_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_servidor_coresso.xlsx"
@@ -566,7 +566,7 @@ def exportar_planilha_importacao_usuarios_servidor_coresso(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_externos_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_externos_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_servidor_coresso.xlsx"
@@ -603,7 +603,7 @@ def exportar_planilha_importacao_usuarios_externos_coresso(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_ue_parceira_coresso(request, **kwargs):
+def exportar_planilha_importacao_usuarios_ue_parceira_coresso():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_ue_parceira_coresso.xlsx"
@@ -758,7 +758,7 @@ class ImportacaoPlanilhaUsuarioServidorCoreSSOViewSet(
         url_path="download-planilha-servidor",
     )
     def exportar_planilha_servidor(self, request):
-        return exportar_planilha_importacao_usuarios_servidor_coresso(request)
+        return exportar_planilha_importacao_usuarios_servidor_coresso()
 
     @action(
         detail=True,
@@ -835,7 +835,7 @@ class ImportacaoPlanilhaUsuarioExternoCoreSSOViewSet(
         url_path="download-planilha-nao-servidor",
     )
     def exportar_planilha_externos(self, request):
-        return exportar_planilha_importacao_usuarios_externos_coresso(request)
+        return exportar_planilha_importacao_usuarios_externos_coresso()
 
     @action(
         detail=True,
@@ -913,7 +913,7 @@ class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOViewSet(
         url_path="download-planilha-ue-parceira",
     )
     def exportar_planilha_ue_parceira(self, request):
-        return exportar_planilha_importacao_usuarios_ue_parceira_coresso(request)
+        return exportar_planilha_importacao_usuarios_ue_parceira_coresso()
 
     @action(
         detail=True,

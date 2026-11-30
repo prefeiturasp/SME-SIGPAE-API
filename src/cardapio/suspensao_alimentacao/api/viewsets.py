@@ -1,5 +1,6 @@
 import datetime
 
+from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
@@ -299,6 +300,28 @@ class GrupoSuspensaoAlimentacaoSerializerViewSet(
                 data_obj = datetime.datetime.strptime(data, "%Y-%m-%d").date()
                 obj.checa_se_pode_cancelar(data_obj)
 
+    def _cancelar_ou_notificar_suspensoes(self, obj, datas, justificativa, user):
+        """Decide cancelamento total ou parcial de suspensões dentro da transação."""
+        if not hasattr(obj, "suspensoes_alimentacao"):
+            obj.cancelar_pedido(user=user, justificativa=justificativa)
+            return
+        novas_datas_canceladas = obj.suspensoes_alimentacao.filter(
+            data__in=datas, cancelado=False
+        ).count()
+        if datas and novas_datas_canceladas == 0:
+            raise InvalidTransitionError("Data(s) selecionada(s) já foram canceladas.")
+        total_canceladas = (
+            obj.suspensoes_alimentacao.filter(cancelado=True).count()
+            + novas_datas_canceladas
+        )
+        if total_canceladas == obj.suspensoes_alimentacao.count():
+            obj.cancelar_pedido(user=user, justificativa=justificativa)
+        else:
+            enviar_email_ue_cancelar_pedido_parcialmente(obj)
+        obj.suspensoes_alimentacao.filter(data__in=datas).update(
+            cancelado_justificativa=justificativa, cancelado=True
+        )
+
     @action(
         detail=True,
         permission_classes=(UsuarioEscolaTercTotal,),
@@ -332,32 +355,25 @@ class GrupoSuspensaoAlimentacaoSerializerViewSet(
         datas = request.data.get("datas", [])
         justificativa = request.data.get("justificativa", "")
         try:
-            assert (  # nosec
-                grupo_suspensao_de_alimentacao.status
-                != grupo_suspensao_de_alimentacao.workflow_class.ESCOLA_CANCELOU
-            ), "Solicitação já está cancelada"
-            self.valida_datas(grupo_suspensao_de_alimentacao, datas)
-            if (
-                not hasattr(grupo_suspensao_de_alimentacao, "suspensoes_alimentacao")
-                or len(datas)
-                + grupo_suspensao_de_alimentacao.suspensoes_alimentacao.filter(
-                    cancelado=True
-                ).count()
-                == grupo_suspensao_de_alimentacao.suspensoes_alimentacao.count()
-            ):
-                grupo_suspensao_de_alimentacao.cancelar_pedido(
-                    user=request.user, justificativa=justificativa
+            with transaction.atomic():
+                grupo_suspensao_de_alimentacao = (
+                    self.get_queryset()
+                    .select_for_update(of=("self",))
+                    .get(pk=grupo_suspensao_de_alimentacao.pk)
                 )
-            else:
-                enviar_email_ue_cancelar_pedido_parcialmente(
-                    grupo_suspensao_de_alimentacao
+                assert (  # nosec
+                    grupo_suspensao_de_alimentacao.status
+                    != grupo_suspensao_de_alimentacao.workflow_class.ESCOLA_CANCELOU
+                ), "Solicitação já está cancelada"
+                self.valida_datas(grupo_suspensao_de_alimentacao, datas)
+                self._cancelar_ou_notificar_suspensoes(
+                    grupo_suspensao_de_alimentacao,
+                    datas,
+                    justificativa,
+                    request.user,
                 )
-            if hasattr(grupo_suspensao_de_alimentacao, "suspensoes_alimentacao"):
-                grupo_suspensao_de_alimentacao.suspensoes_alimentacao.filter(
-                    data__in=datas
-                ).update(cancelado_justificativa=justificativa, cancelado=True)
-            serializer = self.get_serializer(grupo_suspensao_de_alimentacao)
-            return Response(serializer.data)
+                serializer = self.get_serializer(grupo_suspensao_de_alimentacao)
+                return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
                 {"detail": f"Erro de transição de estado: {e}"},

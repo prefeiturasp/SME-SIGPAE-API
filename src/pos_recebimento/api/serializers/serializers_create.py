@@ -1,19 +1,32 @@
 import re
+from decimal import Decimal
 
 from django.db import transaction
 from rest_framework import serializers
 
-from src.dados_comuns.constants import DILOG_QUALIDADE
+from src.dados_comuns.constants import DEZ_MB, DILOG_QUALIDADE
+from src.dados_comuns.utils import convert_base64_to_contentfile, size
 from src.perfil.models import Usuario
+from src.pre_recebimento.base.models import UnidadeMedida
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.terceirizada.models import Contrato, Terceirizada
 
 from ...models import (
+    AnexoMemorandoOcorrencia,
     LoteMemorandoOcorrencia,
     MemorandoOcorrencia,
     TermoRecebimentoProvisorio,
 )
+from ...regras_memorando_ocorrencia import (
+    MOTIVOS_POR_CATEGORIA_E_TIPO,
+    MOTIVOS_QUE_EXIGEM_DESCRICAO,
+    QUANTIDADE_MINIMA_RETIRADA_KG,
+    TIPOS_POR_CATEGORIA,
+    TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA,
+)
 from ..services import TermoRecebimentoProvisorioService
+
+EXTENSOES_ANEXO_MEMORANDO = ("pdf", "png", "jpg", "jpeg")
 
 
 class CronogramaTermoRecebimentoProvisorioCreateSerializer(serializers.Serializer):
@@ -209,6 +222,28 @@ class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
         )
 
 
+class AnexoMemorandoOcorrenciaCreateSerializer(serializers.Serializer):
+    """Anexo do Memorando de Ocorrência (base64 + nome)."""
+
+    nome = serializers.CharField(max_length=200)
+    arquivo = serializers.CharField()
+
+    def validate_nome(self, nome):
+        extensao = nome.rsplit(".", 1)[-1].lower() if "." in nome else ""
+        if extensao not in EXTENSOES_ANEXO_MEMORANDO:
+            raise serializers.ValidationError(
+                "Extensão inválida. Use PDF, PNG, JPG ou JPEG."
+            )
+        return nome
+
+    def validate(self, attrs):
+        if size(attrs["arquivo"]) > DEZ_MB:
+            raise serializers.ValidationError(
+                {"arquivo": "O tamanho máximo de um arquivo é 10MB."}
+            )
+        return attrs
+
+
 class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
     """Serializador de criação do Memorando de Ocorrência.
 
@@ -216,7 +251,15 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
     persistidos na ordem em que foram informados.
     """
 
+    unidade_medida = serializers.SlugRelatedField(
+        slug_field="uuid",
+        queryset=UnidadeMedida.objects.all(),
+    )
     lotes = LoteMemorandoOcorrenciaCreateSerializer(
+        many=True,
+        allow_empty=False,
+    )
+    anexos = AnexoMemorandoOcorrenciaCreateSerializer(
         many=True,
         allow_empty=False,
     )
@@ -227,12 +270,97 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
             "categoria",
             "produto",
             "tipo_ocorrencia",
+            "motivo",
+            "descricao_detalhada",
+            "unidade_medida",
             "lotes",
+            "anexos",
         )
+
+    def validate_lotes(self, lotes):
+        """Impede dois lotes idênticos dentro do mesmo memorando.
+
+        Duplicata = mesma combinação de ``lote``, ``marca``, ``data_fabricacao``
+        e ``data_validade``.
+        """
+        vistos = set()
+        for lote in lotes:
+            chave = (
+                lote["lote"],
+                lote["marca"],
+                lote["data_fabricacao"],
+                lote["data_validade"],
+            )
+            if chave in vistos:
+                raise serializers.ValidationError(
+                    "Não é permitido cadastrar lotes duplicados no mesmo memorando."
+                )
+            vistos.add(chave)
+        return lotes
+
+    def validate(self, attrs):
+        categoria = attrs["categoria"]
+        tipo = attrs["tipo_ocorrencia"]
+        motivo = attrs["motivo"]
+        descricao = (attrs.get("descricao_detalhada") or "").strip()
+
+        tipos_validos = TIPOS_POR_CATEGORIA.get(categoria, ())
+        if tipo not in tipos_validos:
+            raise serializers.ValidationError(
+                {
+                    "tipo_ocorrencia": (
+                        "Tipo de ocorrência inválido para esta categoria."
+                    )
+                }
+            )
+
+        motivos_validos = MOTIVOS_POR_CATEGORIA_E_TIPO.get((categoria, tipo), ())
+        if motivo not in motivos_validos:
+            raise serializers.ValidationError(
+                {
+                    "motivo": (
+                        "Motivo inválido para a combinação de categoria e "
+                        "tipo de ocorrência."
+                    )
+                }
+            )
+
+        if motivo in MOTIVOS_QUE_EXIGEM_DESCRICAO and not descricao:
+            raise serializers.ValidationError(
+                {
+                    "descricao_detalhada": (
+                        "Obrigatório descrever o motivo quando a opção "
+                        "exige especificação."
+                    )
+                }
+            )
+
+        unidade = attrs.get("unidade_medida")
+        if (
+            tipo in TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA
+            and unidade
+            and unidade.abreviacao.lower() == "kg"
+        ):
+            total = sum(
+                (lote["quantidade_problema_devolucao"] for lote in attrs["lotes"]),
+                start=Decimal("0"),
+            )
+            if total < QUANTIDADE_MINIMA_RETIRADA_KG:
+                raise serializers.ValidationError(
+                    {
+                        "quantidade_problema_devolucao": (
+                            f"Quantidade total mínima para retirada é de "
+                            f"{QUANTIDADE_MINIMA_RETIRADA_KG:g} kg."
+                        )
+                    }
+                )
+
+        return attrs
 
     @transaction.atomic
     def create(self, validated_data):
         lotes = validated_data.pop("lotes")
+        anexos = validated_data.pop("anexos")
         usuario = self.context["request"].user
         memorando = MemorandoOcorrencia.objects.create(
             escola=usuario.vinculo_atual.instituicao,
@@ -249,4 +377,10 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
                 for ordem, lote in enumerate(lotes, start=1)
             ]
         )
+        for anexo in anexos:
+            AnexoMemorandoOcorrencia.objects.create(
+                memorando=memorando,
+                nome=anexo["nome"],
+                arquivo=convert_base64_to_contentfile(anexo["arquivo"]),
+            )
         return memorando

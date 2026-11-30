@@ -14,6 +14,7 @@ from ...dados_comuns.fluxo_status import (
     PedidoAPartirDaDiretoriaRegionalWorkflow,
     PedidoAPartirDaEscolaWorkflow,
 )
+from ...dados_comuns.models import LogSolicitacoesUsuario
 from ..models import SolicitacaoKitLancheAvulsa, SolicitacaoKitLancheUnificada
 
 pytestmark = pytest.mark.django_db
@@ -1023,3 +1024,46 @@ def test_url_solicitacoes_kit_lanche_unificada_codae(client_autenticado_da_codae
     assert "count" not in data
     assert "results" in data
     assert isinstance(data["results"], list)
+
+
+def test_url_endpoint_solicitacoes_kit_lanche_unificado_inicio_repetido_nao_redivide(
+    client_autenticado_da_dre, solicitacao_unificada_lista_igual
+):
+    url = (
+        f"/{ENDPOINT_UNIFICADO}/{solicitacao_unificada_lista_igual.uuid}/"
+        f"{constants.DRE_INICIO_PEDIDO}/"
+    )
+    response_1 = client_autenticado_da_dre.patch(url)
+    total_apos_primeiro_inicio = SolicitacaoKitLancheUnificada.objects.count()
+    response_2 = client_autenticado_da_dre.patch(url)
+
+    assert response_1.status_code == status.HTTP_200_OK
+    assert response_2.status_code == status.HTTP_400_BAD_REQUEST
+    assert SolicitacaoKitLancheUnificada.objects.count() == total_apos_primeiro_inicio
+    assert (
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=solicitacao_unificada_lista_igual.uuid,
+            status_evento=LogSolicitacoesUsuario.INICIO_FLUXO,
+        ).count()
+        == 1
+    )
+
+
+def test_url_endpoint_solicitacoes_kit_lanche_unificada_codae_autoriza_repetido_nao_duplica_log(
+    client_autenticado_da_codae, solicitacao_unificada_lista_igual_codae_a_autorizar
+):
+    solicitacao = solicitacao_unificada_lista_igual_codae_a_autorizar
+    url = f"/{ENDPOINT_UNIFICADO}/{solicitacao.uuid}/{constants.CODAE_AUTORIZA_PEDIDO}/"
+
+    response_1 = client_autenticado_da_codae.patch(url)
+    response_2 = client_autenticado_da_codae.patch(url)
+
+    assert response_1.status_code == status.HTTP_200_OK
+    assert response_2.status_code == status.HTTP_400_BAD_REQUEST
+    assert (
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=solicitacao.uuid,
+            status_evento=LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        ).count()
+        == 1
+    )

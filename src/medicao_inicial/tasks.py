@@ -6,6 +6,7 @@ from uuid import UUID
 from celery import shared_task
 from dateutil.relativedelta import relativedelta
 from django.db import transaction
+from django.db.models import F
 from pypdf import PdfWriter
 
 from src.dados_comuns.models import CentralDeDownload, LogSolicitacoesUsuario
@@ -33,12 +34,12 @@ from src.medicao_inicial.services.relatorio_historio_correcoes_pdf import (
 )
 from src.perfil.models.usuario import Usuario
 
+from ..core.models import Escola
 from ..dados_comuns.utils import (
     atualiza_central_download,
     atualiza_central_download_com_erro,
     gera_objeto_na_central_download,
 )
-from ..escola.models import AlunoPeriodoParcial, Escola
 from ..relatorios.relatorios import (
     gerar_relatorio_ateste_financeiro,
     gerar_relatorio_folha_medicao_final,
@@ -55,8 +56,11 @@ from ..relatorios.relatorios import (
 from .historico_acesso_ue import tasks as historico_acesso_ue_tasks
 from .models import (
     RelatorioFinanceiro,
-    Responsavel,
     SolicitacaoMedicaoInicial,
+)
+from .services.copia_dados_solicitacao import (
+    copiar_alunos_periodo_parcial,
+    copiar_responsaveis,
 )
 from .services.relatorio_ateste_financeiro import (
     obter_config_grupo,
@@ -102,7 +106,9 @@ def _processa_escola(escola, data_hoje, data_mes_anterior):
             .first()
         )
         if not escola_locked:
-            logger.info(f"Escola {escola.nome} sendo processada por outro worker. Pulando.")
+            logger.info(
+                f"Escola {escola.nome} sendo processada por outro worker. Pulando."
+            )
             return
 
         if solicitacao_medicao_atual_existe(escola_locked, data_hoje):
@@ -130,9 +136,24 @@ def solicitacao_medicao_atual_existe(escola, data):
 
 
 def buscar_solicitacao_mes_anterior(escola, data):
-    return SolicitacaoMedicaoInicial.objects.get(
-        escola=escola, ano=data.year, mes=f"{data.month:02d}", recreio_nas_ferias=None
+    """Retorna a solicitação do mês anterior.
+
+    Se o mês foi dividido por transferência de lote, há duas solicitações;
+    usa a mais recente (da empresa que assumiu o lote).
+    """
+    solicitacao = (
+        SolicitacaoMedicaoInicial.objects.filter(
+            escola=escola,
+            ano=data.year,
+            mes=f"{data.month:02d}",
+            recreio_nas_ferias=None,
+        )
+        .order_by(F("data_inicial").desc(nulls_last=True), "-criado_em")
+        .first()
     )
+    if solicitacao is None:
+        raise SolicitacaoMedicaoInicial.DoesNotExist
+    return solicitacao
 
 
 def criar_nova_solicitacao(solicitacao_anterior, escola, data_hoje):
@@ -157,30 +178,6 @@ def criar_nova_solicitacao(solicitacao_anterior, escola, data_hoje):
         )
 
     return solicitacao_mes_atual
-
-
-def copiar_responsaveis(solicitacao_origem, solicitacao_destino):
-    for responsavel in solicitacao_origem.responsaveis.all():
-        Responsavel.objects.get_or_create(
-            solicitacao_medicao_inicial=solicitacao_destino,
-            nome=responsavel.nome,
-            rf=responsavel.rf,
-        )
-
-
-def copiar_alunos_periodo_parcial(solicitacao_origem, solicitacao_destino):
-    alunos_em_periodo_parcial = solicitacao_origem.alunos_periodo_parcial.filter(
-        data_removido__isnull=True
-    )
-    for aluno in alunos_em_periodo_parcial:
-        AlunoPeriodoParcial.objects.get_or_create(
-            solicitacao_medicao_inicial=solicitacao_destino,
-            aluno=aluno.aluno,
-            escola=solicitacao_destino.escola,
-            data=datetime.date(
-                int(solicitacao_destino.ano), int(solicitacao_destino.mes), 1
-            ),
-        )
 
 
 @shared_task(
@@ -324,7 +321,7 @@ def gera_pdf_relatorio_unificado_async(
         merger_lancamentos = PdfWriter()
         merger_arquivo_final = PdfWriter()
 
-        processa_relatorio_lançamentos(
+        processa_relatorio_lancamentos(
             ids_solicitacoes,
             tipos_de_unidade,
             merger_lancamentos,
@@ -343,7 +340,7 @@ def gera_pdf_relatorio_unificado_async(
     logger.info(f"x-x-x-x Finaliza a geração do arquivo {nome_arquivo} x-x-x-x")
 
 
-def processa_relatorio_lançamentos(
+def processa_relatorio_lancamentos(
     ids_solicitacoes: list[UUID],
     tipos_de_unidade: list[str],
     merger_lancamentos: PdfWriter,

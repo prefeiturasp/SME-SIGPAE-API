@@ -1,6 +1,7 @@
 import copy
 import datetime
 import json
+from unittest.mock import patch
 
 import pytest
 from freezegun import freeze_time
@@ -11,6 +12,7 @@ from src.cardapio.__tests__.utils import (
     _checa_se_terceirizada_marcou_conferencia_na_gestao_de_alimentacao,
 )
 from src.cardapio.alteracao_tipo_alimentacao.models import AlteracaoCardapio
+from src.core.dias_letivos.models import DiaLetivoSIGPAE
 from src.dados_comuns import constants
 from src.dados_comuns.constants import (
     FORMATO_DATA_BRASILEIRO,
@@ -20,7 +22,7 @@ from src.dados_comuns.constants import (
     ContentTypesParaRequests,
 )
 from src.dados_comuns.fluxo_status import PedidoAPartirDaEscolaWorkflow
-from src.escola.dias_letivos.models import DiaLetivoSIGPAE
+from src.dados_comuns.models import LogSolicitacoesUsuario
 
 pytestmark = pytest.mark.django_db
 
@@ -1293,3 +1295,43 @@ def test_url_endpoint_alt_card_rpl_inclusao_sem_lanche_para_periodo(
             "Lanche autorizado para o periodo MANHA."
         ]
     }
+
+
+@freeze_time("2019-10-01")
+@patch(
+    "src.cardapio.alteracao_tipo_alimentacao.api.viewsets.enviar_email_ue_cancelar_pedido_parcialmente"
+)
+def test_url_endpoint_alt_card_cancelamento_parcial_repetido_nao_cancela_total_nem_duplica(
+    mock_envia_email,
+    client_autenticado_vinculo_escola_cardapio,
+    alteracao_cardapio_com_datas_intervalo,
+):
+    primeira_data = alteracao_cardapio_com_datas_intervalo.datas_intervalo.first()
+    payload = {"datas": [primeira_data.data.strftime("%Y-%m-%d")]}
+    url = (
+        f"/{ENDPOINT_ALTERACAO_CARD}/"
+        f"{alteracao_cardapio_com_datas_intervalo.uuid}/{constants.ESCOLA_CANCELA}/"
+    )
+
+    response_1 = client_autenticado_vinculo_escola_cardapio.patch(
+        url, content_type="application/json", data=json.dumps(payload)
+    )
+    response_2 = client_autenticado_vinculo_escola_cardapio.patch(
+        url, content_type="application/json", data=json.dumps(payload)
+    )
+
+    assert response_1.status_code == status.HTTP_200_OK
+    assert response_2.status_code == status.HTTP_400_BAD_REQUEST
+    alteracao_cardapio_com_datas_intervalo.refresh_from_db()
+    assert (
+        str(alteracao_cardapio_com_datas_intervalo.status)
+        == PedidoAPartirDaEscolaWorkflow.DRE_A_VALIDAR
+    )
+    assert mock_envia_email.call_count == 1
+    assert (
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=alteracao_cardapio_com_datas_intervalo.uuid,
+            status_evento=LogSolicitacoesUsuario.ESCOLA_CANCELOU,
+        ).count()
+        == 0
+    )
