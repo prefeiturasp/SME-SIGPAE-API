@@ -313,4 +313,10 @@ Cypress.on('uncaught:exception', (err, runnable) => {
 =======
 import './commands_api/commands_lotes'
 import './step_definitions/lotes'
+<<<<<<< HEAD
 >>>>>>> sigpae/lotes
+=======
+
+import './commands_api/commands_lotes_simples'
+import './step_definitions/lotes_simples'
+>>>>>>> sigpae/lotes-simples
