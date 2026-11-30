@@ -286,6 +286,7 @@ import './step_definitions/log_quantidade_dietas_autorizadas'
 import './commands_api/commands_log_quantidade_dietas_autorizadas_cei'
 import './step_definitions/log_quantidade_dietas_autorizadas_cei'
 
+<<<<<<< HEAD
 import './commands_api/commands_log_quantidade_dietas_autorizadas_recreio_nas_ferias_cei'
 import './step_definitions/log_quantidade_dietas_autorizadas_recreio_nas_ferias_cei'
 
@@ -309,3 +310,7 @@ Cypress.on('uncaught:exception', (err, runnable) => {
 		return false
 	}
 })
+=======
+import './commands_api/commands_lotes'
+import './step_definitions/lotes'
+>>>>>>> sigpae/lotes
