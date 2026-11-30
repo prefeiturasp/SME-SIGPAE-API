@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "944f4d76a09524e6ea4eec955e7c3e5680428b05b16a0576acd84125c0df84b7"
+            "sha256": "6c6ca33f82c50180c44987023589b57c4bc8598edc6be70383e6e5eb00b758ef"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -2898,6 +2898,10 @@
             ],
             "markers": "python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2'",
             "version": "==1.17.0"
+        },
+        "sme-sidecar-sdk": {
+            "git": "https://github.com/prefeiturasp/SME-Sidecar-SDK.git",
+            "ref": "be548e7ba2d011813f49ad2c79cca3705a0ef879"
         },
         "snowballstemmer": {
             "hashes": [
