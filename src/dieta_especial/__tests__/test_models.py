@@ -1,5 +1,8 @@
+import datetime
+
 import pytest
 import xworkflows
+from model_bakery import baker
 
 from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.dieta_especial.protocolo_padrao.models import (
@@ -9,9 +12,78 @@ from src.dieta_especial.protocolo_padrao.models import (
 pytestmark = pytest.mark.django_db
 
 
+def _criar_log_atualizacao_protocolo(solicitacao, usuario, data):
+    log = baker.make(
+        LogSolicitacoesUsuario,
+        status_evento=LogSolicitacoesUsuario.CODAE_ATUALIZOU_PROTOCOLO,
+        uuid_original=solicitacao.uuid,
+        usuario=usuario,
+    )
+    log.criado_em = data
+    log.save()
+    return log
+
+
 def test_solicitacao_dieta_especial_obj(solicitacao_dieta_especial):
     assert solicitacao_dieta_especial.__str__() == "123456: Roberto Alves da Silva"
     assert solicitacao_dieta_especial.escola == solicitacao_dieta_especial.rastro_escola
+
+
+def test_data_ultima_atualizacao_protocolo_sem_atualizacao(
+    solicitacao_dieta_especial_autorizada,
+):
+    assert (
+        solicitacao_dieta_especial_autorizada.data_ultima_atualizacao_protocolo is None
+    )
+
+
+def test_data_ultima_atualizacao_protocolo(
+    solicitacao_dieta_especial_autorizada, usuario_admin
+):
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial_autorizada,
+        usuario_admin,
+        datetime.date(2026, 5, 15),
+    )
+
+    assert (
+        solicitacao_dieta_especial_autorizada.data_ultima_atualizacao_protocolo
+        == "15/05/2026"
+    )
+
+
+def test_data_ultima_atualizacao_protocolo_retorna_a_mais_recente(
+    solicitacao_dieta_especial_autorizada, usuario_admin
+):
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial_autorizada,
+        usuario_admin,
+        datetime.date(2026, 5, 15),
+    )
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial_autorizada,
+        usuario_admin,
+        datetime.date(2026, 11, 20),
+    )
+
+    assert (
+        solicitacao_dieta_especial_autorizada.data_ultima_atualizacao_protocolo
+        == "20/11/2026"
+    )
+
+
+def test_data_ultima_atualizacao_protocolo_ignora_logs_de_outras_solicitacoes(
+    solicitacao_dieta_especial_autorizada, solicitacao_dieta_especial, usuario_admin
+):
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial,
+        usuario_admin,
+        datetime.date(2026, 11, 20),
+    )
+
+    assert (
+        solicitacao_dieta_especial_autorizada.data_ultima_atualizacao_protocolo is None
+    )
 
 
 def test_termina_dieta_especial_erro_status_invalido(

@@ -65,6 +65,23 @@ def _contem_trecho(texto: str, trecho: str) -> bool:
     return trecho.replace(" ", "") in texto.replace(" ", "")
 
 
+def _criar_log_atualizacao_protocolo(solicitacao, usuario, data):
+    log = baker.make(
+        LogSolicitacoesUsuario,
+        status_evento=LogSolicitacoesUsuario.CODAE_ATUALIZOU_PROTOCOLO,
+        uuid_original=solicitacao.uuid,
+        usuario=usuario,
+    )
+    log.criado_em = data
+    log.save()
+    return log
+
+
+@pytest.fixture
+def usuario_atualizacao_protocolo():
+    return baker.make("Usuario", email="nutri.protocolo@teste.com", is_superuser=True)
+
+
 def test_relatorio_dieta_especial_protocolo(solicitacao_dieta_especial_autorizada):
     html_string = relatorio_dieta_especial_protocolo(
         None, solicitacao_dieta_especial_autorizada
@@ -84,6 +101,37 @@ def test_relatorio_dieta_especial_protocolo(solicitacao_dieta_especial_autorizad
         in html_string
     )
     assert "Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018)" in html_string
+    assert "Data da autorização da Dieta" in html_string
+    assert "Data da última atualização" not in html_string
+
+
+def test_relatorio_dieta_especial_protocolo_com_data_da_ultima_atualizacao(
+    solicitacao_dieta_especial_autorizada, usuario_atualizacao_protocolo
+):
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial_autorizada,
+        usuario_atualizacao_protocolo,
+        datetime.date(2026, 5, 15),
+    )
+    _criar_log_atualizacao_protocolo(
+        solicitacao_dieta_especial_autorizada,
+        usuario_atualizacao_protocolo,
+        datetime.date(2026, 11, 20),
+    )
+
+    html_string = relatorio_dieta_especial_protocolo(
+        None, solicitacao_dieta_especial_autorizada
+    )
+
+    assert "Data da última atualização" in html_string
+    assert "20/11/2026" in html_string
+    assert "15/05/2026" not in html_string
+    assert html_string.index("Data da autorização da Dieta") < html_string.index(
+        "Data da última atualização"
+    )
+    assert html_string.index("Data da última atualização") < html_string.index(
+        "20/11/2026"
+    )
 
 
 def test_relatorio_suspensao_de_alimentacao(grupo_suspensao_alimentacao):
