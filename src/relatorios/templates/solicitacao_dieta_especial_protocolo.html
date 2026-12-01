@@ -97,6 +97,16 @@
         <td>{{ solicitacao.data_termino|date:"SHORT_DATE_FORMAT"|default:'Sem data de término' }}</td>
         <td>{{ solicitacao.classificacao }}</td>
       </tr>
+      {% if data_ultima_atualizacao %}
+      <tr style="height: 2em">
+        <th class="w-30">Data da última atualização</th>
+        <td colspan="2"></td>
+      </tr>
+      <tr style="height: 2em">
+        <td>{{ data_ultima_atualizacao }}</td>
+        <td colspan="2"></td>
+      </tr>
+      {% endif %}
     </table>
   </div>
   <h5>
