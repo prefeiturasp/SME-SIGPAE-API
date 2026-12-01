@@ -1,4 +1,5 @@
 import datetime
+import uuid
 
 import pytest
 import xworkflows
@@ -73,13 +74,16 @@ def test_data_ultima_atualizacao_protocolo_retorna_a_mais_recente(
 
 
 def test_data_ultima_atualizacao_protocolo_ignora_logs_de_outras_solicitacoes(
-    solicitacao_dieta_especial_autorizada, solicitacao_dieta_especial, usuario_admin
+    solicitacao_dieta_especial_autorizada, usuario_admin
 ):
-    _criar_log_atualizacao_protocolo(
-        solicitacao_dieta_especial,
-        usuario_admin,
-        datetime.date(2026, 11, 20),
+    log = baker.make(
+        LogSolicitacoesUsuario,
+        status_evento=LogSolicitacoesUsuario.CODAE_ATUALIZOU_PROTOCOLO,
+        uuid_original=uuid.uuid4(),
+        usuario=usuario_admin,
     )
+    log.criado_em = datetime.date(2026, 11, 20)
+    log.save()
 
     assert (
         solicitacao_dieta_especial_autorizada.data_ultima_atualizacao_protocolo is None
