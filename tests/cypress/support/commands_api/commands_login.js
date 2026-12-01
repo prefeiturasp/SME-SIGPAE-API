@@ -39,7 +39,6 @@ Cypress.Commands.add('autenticar_login', (usuario, senha) => {
 	})
 })
 
-// Requisicao sem exigir sucesso, para validar tambem respostas de erro.
 Cypress.Commands.add('requisitar_login_api', ({ method = 'POST', body } = {}) => {
 	return cy.request({
 		method, url: Cypress.config('baseUrl') + 'api/login/', body,
