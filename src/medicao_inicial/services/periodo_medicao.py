@@ -4,6 +4,7 @@ from typing import Iterable
 from rest_framework import serializers
 
 from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO
+from src.terceirizada.models import Contrato
 
 
 """Regras do período de apontamento de uma Solicitação de Medição Inicial.
@@ -12,6 +13,27 @@ Medições divididas por transferência de lote só aceitam apontamentos e só
 são validadas dentro de [data_inicio_apontamento, data_fim_apontamento].
 Medições não divididas usam o mês inteiro.
 """
+
+
+def numero_contrato_no_periodo(solicitacao) -> str | None:
+    terceirizada = solicitacao.terceirizada_responsavel
+    if not terceirizada:
+        return None
+
+    contratos_vigentes = (
+        Contrato.objects.filter(
+            terceirizada=terceirizada,
+            vigencias__data_inicial__lte=solicitacao.data_fim_apontamento,
+            vigencias__data_final__gte=solicitacao.data_inicio_apontamento,
+        )
+        .distinct()
+        .order_by("numero")
+    )
+    lote = solicitacao.escola.lote
+    contrato = lote and contratos_vigentes.filter(lotes=lote).first()
+    if not contrato and contratos_vigentes.count() == 1:
+        contrato = contratos_vigentes.first()
+    return contrato.numero if contrato else None
 
 
 def filtrar_dias_no_periodo(solicitacao, dias: Iterable) -> list:
