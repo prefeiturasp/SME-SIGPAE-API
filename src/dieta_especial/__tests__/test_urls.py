@@ -1281,6 +1281,12 @@ def test_codae_atualiza_protocolo(
     assert response.status_code == status.HTTP_200_OK
     assert response.json() == {"detail": "Edição realizada com sucesso!"}
 
+    solicitacao_historico_atualizacao_protocolo.refresh_from_db()
+    assert (
+        solicitacao_historico_atualizacao_protocolo.data_ultima_atualizacao_protocolo
+        is not None
+    )
+
     response = client_autenticado_vinculo_codae_dieta.get(
         f"/solicitacoes-dieta-especial/{str(solicitacao_historico_atualizacao_protocolo.uuid)}/",
         content_type="application/json",
@@ -1638,14 +1644,11 @@ def test_exportar_pdf_protocolo_padrao_enfileira_protocolo_selecionado(
 
     with patch(caminho_task) as enfileirar:
         resposta = client_autenticado_protocolo_dieta.get(
-            "/protocolo-padrao-dieta-especial/"
-            f"{selecionado.uuid}/exportar-pdf/"
+            "/protocolo-padrao-dieta-especial/" f"{selecionado.uuid}/exportar-pdf/"
         )
 
     assert resposta.status_code == status.HTTP_200_OK
-    assert resposta.json() == {
-        "detail": constants.MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO
-    }
+    assert resposta.json() == {"detail": constants.MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO}
     enfileirar.assert_called_once_with(
         user=constants.EMAIL_TESTE,
         nome_arquivo="relatorio_protocolo_padrao.pdf",
