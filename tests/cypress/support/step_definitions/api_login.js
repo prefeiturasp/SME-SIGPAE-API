@@ -13,7 +13,7 @@ function credenciais(perfil) {
 		EMEF: 'usuario_emef', CEMEI: 'usuario_cemei', CEI: 'usuario_cei', CCI: 'usuario_cci',
 		DILOG_DIRETORIA: 'usuario_dilog_diretoria', ADMINISTRADOR_EMPRESA: 'usuario_administrador_empresa',
 	}
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	const login = Cypress.env(usuarios[perfil])
 	const password = Cypress.env('senha')
 	expect(Boolean(login && password), 'credenciais configuradas para ' + perfil).to.eq(true)
@@ -30,7 +30,6 @@ When('realizo login da API com perfil {string}', function (perfil) {
 
 Then('o login da API deve retornar status 200 e token de acesso', function () {
 	expect(this.response.status).to.eq(200)
-	// Assercoes booleanas evitam expor tokens em mensagens de falha.
 	for (const campo of ['access', 'refresh']) {
 		const token = this.response.body[campo]
 		expect(typeof token === 'string' && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token), campo + ' JWT valido').to.eq(true)

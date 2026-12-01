@@ -286,12 +286,17 @@ import './step_definitions/log_quantidade_dietas_autorizadas'
 import './commands_api/commands_log_quantidade_dietas_autorizadas_cei'
 import './step_definitions/log_quantidade_dietas_autorizadas_cei'
 
-<<<<<<< HEAD
 import './commands_api/commands_log_quantidade_dietas_autorizadas_recreio_nas_ferias_cei'
 import './step_definitions/log_quantidade_dietas_autorizadas_recreio_nas_ferias_cei'
 
 import './commands_api/commands_log_quantidade_dietas_autorizadas_recreio_nas_ferias'
 import './step_definitions/log_quantidade_dietas_autorizadas_recreio_nas_ferias'
+
+import './commands_api/commands_lotes'
+import './step_definitions/lotes'
+
+import './commands_api/commands_lotes_simples'
+import './step_definitions/lotes_simples'
 
 import './commands_ui/commands_login'
 import './step_definitions/login'
@@ -310,13 +315,3 @@ Cypress.on('uncaught:exception', (err, runnable) => {
 		return false
 	}
 })
-=======
-import './commands_api/commands_lotes'
-import './step_definitions/lotes'
-<<<<<<< HEAD
->>>>>>> sigpae/lotes
-=======
-
-import './commands_api/commands_lotes_simples'
-import './step_definitions/lotes_simples'
->>>>>>> sigpae/lotes-simples
