@@ -17,6 +17,7 @@ from src.dados_comuns.api.paginations import DefaultPagination
 from src.dados_comuns.permissions import (
     PermissaoObjetoFormularioSupervisao,
     PermissaoParaVisualizarRelatorioFiscalizacaoNutri,
+    UsuarioCODAEGestaoAlimentacaoTerceirizada,
     UsuarioCODAENutriSupervisao,
     UsuarioEscolaTercTotal,
 )
@@ -50,6 +51,7 @@ from ..tasks import (
 )
 from .filters import FormularioSupervisaoFilter
 from .serializers.serializers import (
+    ComentarioRelatorioFiscalizacaoSerializer,
     ConsultaOcorrenciaDiretorSerializer,
     ConsultaOcorrenciasDiretorSerializer,
     EquipamentoSerializer,
@@ -407,6 +409,45 @@ class FormularioSupervisaoModelViewSet(
             meses_anos.append({"mes": data.month, "ano": data.year})
 
         return Response({"results": meses_anos})
+
+    @action(
+        detail=True,
+        methods=["GET", "POST"],
+        url_path="comentarios",
+        permission_classes=(PermissaoParaVisualizarRelatorioFiscalizacaoNutri,),
+    )
+    def comentarios(self, request, uuid):
+        if request.method == "POST":
+            self._valida_permissao_comentario(request)
+            return self._criar_comentario(request)
+        return self._listar_comentarios(uuid)
+
+    def _valida_permissao_comentario(self, request):
+        permissao = UsuarioCODAEGestaoAlimentacaoTerceirizada()
+        if not permissao.has_permission(request, self):
+            raise PermissionDenied(
+                "Apenas a CODAE - Gestão de Alimentação pode comentar."
+            )
+
+    def _listar_comentarios(self, uuid):
+        formulario = self.get_object()
+        comentarios = formulario.comentarios.select_related(
+            "tipo_ocorrencia", "usuario"
+        )
+        serializer = ComentarioRelatorioFiscalizacaoSerializer(comentarios, many=True)
+        return Response(serializer.data)
+
+    def _criar_comentario(self, request):
+        formulario = self.get_object()
+        serializer = ComentarioRelatorioFiscalizacaoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comentario = serializer.save(
+            formulario_supervisao=formulario, usuario=request.user
+        )
+        return Response(
+            ComentarioRelatorioFiscalizacaoSerializer(comentario).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(
         detail=True,
