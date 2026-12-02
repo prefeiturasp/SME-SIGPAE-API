@@ -632,6 +632,70 @@ def test_editar_horarios(
     assert resposta.json()[0]["uuid"] == str(horario.uuid)
 
 
+def test_editar_sem_alterar_outros_horarios(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    tipo_alimentacao_lanche,
+    dados_horario_alimentacao,
+):
+    vinculo = VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.get(
+        tipo_unidade_escolar=escola.tipo_unidade,
+        periodo_escolar=periodo_manha,
+        tipos_alimentacao=tipo_alimentacao,
+        ativo=True,
+    )
+    vinculo.tipos_alimentacao.add(tipo_alimentacao_lanche)
+    refeicao = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    lanche = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao_lanche,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(10, 0),
+        hora_final=datetime.time(11, 0),
+    )
+    dados_refeicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    dados_lanche = {
+        **dados_horario_alimentacao,
+        "tipo_alimentacao": str(tipo_alimentacao_lanche.uuid),
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_refeicao, dados_lanche]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    refeicao.refresh_from_db()
+    lanche.refresh_from_db()
+    assert refeicao.hora_inicial == datetime.time(8, 0)
+    assert refeicao.hora_final == datetime.time(9, 0)
+    assert lanche.hora_inicial == datetime.time(10, 0)
+    assert lanche.hora_final == datetime.time(11, 0)
+    assert {horario["uuid"] for horario in resposta.json()} == {
+        str(refeicao.uuid),
+        str(lanche.uuid),
+    }
+
+
 def test_salvar_horarios_repetidos_nao_salva_parcialmente(
     client_autenticado_vinculo_escola_cardapio,
     escola,
