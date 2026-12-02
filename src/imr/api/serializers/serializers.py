@@ -152,9 +152,6 @@ class ComentarioRelatorioFiscalizacaoSerializer(serializers.ModelSerializer):
             "uuid": str(obj.usuario.uuid),
             "nome": obj.usuario.nome,
             "perfil": vinculo.perfil.nome if vinculo else None,
-            "instituicao": (
-                getattr(vinculo.instituicao, "nome", None) if vinculo else None
-            ),
         }
 
     def validate_comentario(self, comentario):
