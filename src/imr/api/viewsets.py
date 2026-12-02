@@ -433,7 +433,7 @@ class FormularioSupervisaoModelViewSet(
         formulario = self.get_object()
         comentarios = formulario.comentarios.select_related(
             "tipo_ocorrencia", "usuario"
-        )
+        ).order_by("-criado_em")
         serializer = ComentarioRelatorioFiscalizacaoSerializer(comentarios, many=True)
         return Response(serializer.data)
 
