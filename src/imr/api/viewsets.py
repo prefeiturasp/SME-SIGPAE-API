@@ -10,6 +10,7 @@ from rest_framework.exceptions import (
     PermissionDenied,
 )
 from rest_framework.exceptions import ValidationError as ErroValidacaoAPI
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from src.dados_comuns.api.paginations import DefaultPagination
@@ -89,7 +90,7 @@ class PeriodoVisitaModelViewSet(
 ):
     lookup_field = "uuid"
     queryset = PeriodoVisita.objects.all().order_by("-criado_em")
-    permission_classes = (UsuarioCODAENutriSupervisao,)
+    permission_classes = (IsAuthenticated,)
     serializer_class = PeriodoVisitaSerializer
     pagination_class = DefaultPagination
 
