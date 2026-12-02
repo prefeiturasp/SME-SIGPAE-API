@@ -88,6 +88,16 @@ class DiaSobremesaDoce(TemData, TemChaveExterna, CriadoEm, CriadoPor):
 
 
 class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
+    MEDICAO_DIVIDIDA = Q(data_inicial__isnull=False) | Q(data_final__isnull=False)
+
+    def divididas(self):
+        return self.filter(self.MEDICAO_DIVIDIDA)
+
+    def nao_divididas_ou_da_terceirizada(self, terceirizada_uuid):
+        return self.filter(
+            ~self.MEDICAO_DIVIDIDA | Q(rastro_terceirizada__uuid=terceirizada_uuid)
+        )
+
     def filtrar_por_terceirizada_responsavel(self, terceirizada):
         """
         Medições divididas por transferência de lote guardam a empresa em
