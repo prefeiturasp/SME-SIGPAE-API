@@ -1,5 +1,6 @@
 import datetime
 import json
+from unittest.mock import patch
 
 import pytest
 from model_bakery import baker
@@ -694,6 +695,43 @@ def test_editar_sem_alterar_outros_horarios(
         str(refeicao.uuid),
         str(lanche.uuid),
     }
+
+
+def test_nao_salvar_horarios_iguais(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    dados_horario_alimentacao,
+):
+    horario = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    with patch.object(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        "save",
+        autospec=True,
+    ) as salvar:
+        resposta = client_autenticado_vinculo_escola_cardapio.post(
+            f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+            data=json.dumps([dados_horario_alimentacao]),
+            content_type="application/json",
+        )
+
+        assert resposta.status_code == status.HTTP_200_OK
+        salvar.assert_not_called()
+
+    horario.refresh_from_db()
+    assert horario.hora_inicial == datetime.time(7, 0)
+    assert horario.hora_final == datetime.time(8, 0)
+    assert len(resposta.json()) == 1
+    assert resposta.json()[0]["uuid"] == str(horario.uuid)
 
 
 def test_salvar_horarios_repetidos_nao_salva_parcialmente(
