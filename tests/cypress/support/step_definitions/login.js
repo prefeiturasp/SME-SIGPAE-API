@@ -64,10 +64,8 @@ Quando(
 		const usuario = obterUsuarioPorPerfil(perfil)
 		const senha = obterSenhaPorPerfil(perfil)
 
-		expect(usuario, `Usuario nao mapeado para o perfil ${perfil}`).to.not.be
-			.undefined
-		expect(senha, `Senha nao mapeada para o perfil ${perfil}`).to.not.be
-			.undefined
+		expect(usuario !== undefined, `Usuario nao mapeado para o perfil ${perfil}`).to.eq(true)
+		expect(senha !== undefined, `Senha nao mapeada para o perfil ${perfil}`).to.eq(true)
 
 		cy.dados_de_login(usuario, senha)
 	},

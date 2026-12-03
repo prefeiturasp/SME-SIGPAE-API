@@ -5,9 +5,9 @@ function autenticar(perfil = 'escola') {
 		escola: 'usuario_diretor_ue', codae: 'usuario_codae', dre: 'usuario_dre',
 		medicao: 'usuario_medicao',
 	}
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	const usuario = Cypress.env(usuarios[perfil])
-	expect(usuario, 'credencial para inclusao CEMEI').to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'credencial para inclusao CEMEI').to.eq(true)
 	return cy.autenticar_login(usuario, Cypress.env('senha'))
 }
 

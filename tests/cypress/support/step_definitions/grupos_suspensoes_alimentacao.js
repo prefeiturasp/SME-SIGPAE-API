@@ -2,7 +2,7 @@
 
 When('consulto grupos de suspensoes de alimentacao na rota {string} com perfil {string}', function (rota, perfil) {
 	const usuarios = { codae: 'usuario_codae', dre: 'usuario_dre', escola: 'usuario_diretor_ue' }
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	return cy.autenticar_login(Cypress.env(usuarios[perfil]), Cypress.env('senha')).then(() =>
 		cy.executar_grupos_suspensoes_alimentacao({ caminho: rota === 'principal' ? '' : rota, qs: { limit: 2 } }),
 	).then((response) => { this.response = response })
