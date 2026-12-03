@@ -29,12 +29,14 @@ from src.cardapio.base.api.serializers_create import (
 from src.cardapio.base.api.serializers_horarios import (
     HorarioAlimentacaoSerializer,
     SalvarHorarioAlimentacaoSerializer,
+    HistoricoHorarioAlimentacaoSerializer
 )
 from src.cardapio.base.models import (
     HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     MotivoDRENaoValida,
     TipoAlimentacao,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
+    HistoricoHorarioAlimentacao,
 )
 from src.cardapio.base.services import salvar_horarios_alimentacao
 from src.cardapio.utils import ordem_periodos
@@ -155,6 +157,20 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolarViewSet(viewsets.ModelVi
             )
             resultado = HorarioAlimentacaoSerializer(horarios, many=True).data
         return Response(resultado, status=status.HTTP_200_OK)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="historico",
+        permission_classes=[UsuarioEscolaTercTotal],
+    )
+    def historico(self, request):
+        escola = request.user.vinculo_atual.instituicao
+        registros = HistoricoHorarioAlimentacao.objects.filter(
+            escola=escola,
+        ).order_by("tipo_acao")
+        serializer = HistoricoHorarioAlimentacaoSerializer(registros, many=True)
+        return Response({"results": serializer.data}, status=status.HTTP_200_OK)
 
     def get_serializer_class(self):
         """Seleciona o serializer de leitura ou escrita conforme a acao.
