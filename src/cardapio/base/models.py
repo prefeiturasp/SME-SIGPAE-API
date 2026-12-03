@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 from src.dados_comuns.behaviors import (
     Ativavel,
@@ -98,6 +99,53 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar(TemChaveExterna):
     def __str__(self):
         alimentacao = self.tipo_alimentacao or self.alimentacao_lancamento_especial
         return f"{alimentacao} DE: {self.hora_inicial} ATE: {self.hora_final}"
+
+
+class HistoricoHorarioAlimentacao(TemChaveExterna):
+    PRIMEIRO_CADASTRO = "PRIMEIRO_CADASTRO"
+    ULTIMA_ALTERACAO = "ULTIMA_ALTERACAO"
+
+    TIPOS_ACAO = (
+        (PRIMEIRO_CADASTRO, "Primeiro cadastro"),
+        (ULTIMA_ALTERACAO, "Última alteração"),
+    )
+
+    escola = models.ForeignKey(
+        StringsCaminhoModelos.MODEL_ESCOLA.value,
+        on_delete=models.PROTECT,
+        related_name="historicos_horarios_alimentacao",
+    )
+    tipo_acao = models.CharField(max_length=20, choices=TIPOS_ACAO)
+    usuario = models.ForeignKey(
+        StringsCaminhoModelos.MODEL_USUARIO.value,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="historicos_horarios_alimentacao",
+    )
+    nome_responsavel = models.CharField(max_length=150, blank=True)
+    perfil_responsavel = models.CharField(max_length=100, blank=True)
+    registro_funcional_responsavel = models.CharField(max_length=7, blank=True)
+    nome_escola = models.CharField(max_length=255)
+    data_acao = models.DateTimeField(
+        default=timezone.now,
+        null=True,
+        blank=True,
+    )
+
+    def __str__(self):
+        return f"{self.nome_escola} - {self.get_tipo_acao_display()}"
+
+    class Meta:
+        verbose_name = "Histórico de horário de alimentação"
+        verbose_name_plural = "Históricos de horários de alimentação"
+        ordering = ["data_acao", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["escola", "tipo_acao"],
+                name="historico_horario_escola_acao_unico",
+            ),
+        ]
 
 
 class VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar(
