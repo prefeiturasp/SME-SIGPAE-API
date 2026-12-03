@@ -439,6 +439,7 @@ class FormularioSupervisaoModelViewSet(
 
     def _criar_comentario(self, request):
         formulario = self.get_object()
+        self._valida_status_para_comentario(formulario)
         serializer = ComentarioRelatorioFiscalizacaoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         comentario = serializer.save(
@@ -448,6 +449,16 @@ class FormularioSupervisaoModelViewSet(
             ComentarioRelatorioFiscalizacaoSerializer(comentario).data,
             status=status.HTTP_201_CREATED,
         )
+
+    def _valida_status_para_comentario(self, formulario):
+        if (
+            formulario.status
+            != FormularioSupervisaoWorkflow.NUTRIMANIFESTACAO_A_VALIDAR
+        ):
+            raise ErroValidacaoAPI(
+                "O relatório só aceita comentários quando está no status "
+                "'Enviado para CODAE'."
+            )
 
     @action(
         detail=True,
