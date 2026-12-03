@@ -149,7 +149,9 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolarViewSet(viewsets.ModelVi
             )
             serializer.is_valid(raise_exception=True)
             horarios = salvar_horarios_alimentacao(
-                escola, serializer.validated_data
+                escola,
+                serializer.validated_data,
+                usuario=request.user,
             )
             resultado = HorarioAlimentacaoSerializer(horarios, many=True).data
         return Response(resultado, status=status.HTTP_200_OK)
