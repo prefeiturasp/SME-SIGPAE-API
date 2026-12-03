@@ -5,11 +5,12 @@ from model_bakery import baker
 from rest_framework import status
 
 from src.dados_comuns import constants
-from src.imr.models import ComentarioRelatorioFiscalizacao
+from src.imr.models import ComentarioRelatorioFiscalizacao, FormularioSupervisao
 
 pytestmark = pytest.mark.django_db
 
 URL_COMENTARIOS = "/imr/formulario-supervisao/{uuid}/comentarios/"
+STATUS_COMENTAVEL = FormularioSupervisao.workflow_class.NUTRIMANIFESTACAO_A_VALIDAR
 
 
 @pytest.fixture
@@ -55,7 +56,7 @@ def test_codae_administrador_cria_comentario(
     tipo_ocorrencia_factory,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
 
     response = client.post(
@@ -77,13 +78,46 @@ def test_codae_administrador_cria_comentario(
     ).exists()
 
 
+@pytest.mark.parametrize(
+    "status_relatorio",
+    [
+        FormularioSupervisao.workflow_class.EM_PREENCHIMENTO,
+        FormularioSupervisao.workflow_class.COM_COMENTARIOS_DE_CODAE,
+        FormularioSupervisao.workflow_class.VALIDADO_POR_CODAE,
+        FormularioSupervisao.workflow_class.APROVADO,
+    ],
+)
+def test_nao_cria_comentario_fora_do_status_permitido(
+    client_autenticado_codae_gestao_alimentacao,
+    formulario_supervisao_factory,
+    tipo_ocorrencia_factory,
+    status_relatorio,
+):
+    client = client_autenticado_codae_gestao_alimentacao
+    formulario = formulario_supervisao_factory.create(status=status_relatorio)
+    tipo_ocorrencia = tipo_ocorrencia_factory.create()
+
+    response = client.post(
+        URL_COMENTARIOS.format(uuid=formulario.uuid),
+        {
+            "tipo_ocorrencia": str(tipo_ocorrencia.uuid),
+            "grupo": 1,
+            "comentario": "Comentário fora do status permitido.",
+        },
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not ComentarioRelatorioFiscalizacao.objects.exists()
+
+
 def test_codae_coordenador_cria_comentario(
     client_autenticado_coordenador_gestao_alimentacao,
     formulario_supervisao_factory,
     tipo_ocorrencia_factory,
 ):
     client, usuario = client_autenticado_coordenador_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
 
     response = client.post(
@@ -125,7 +159,7 @@ def test_outros_perfis_nao_criam_comentario(
     tipo_ocorrencia_factory,
     nome_perfil,
 ):
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
     email = f"{nome_perfil.lower()}@test.com"
     senha = constants.DJANGO_ADMIN_PASSWORD
@@ -171,7 +205,7 @@ def test_nao_cria_comentario_vazio(
     comentario,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
 
     response = client.post(
@@ -194,7 +228,7 @@ def test_nao_cria_comentario_com_mais_de_mil_caracteres(
     tipo_ocorrencia_factory,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
 
     response = client.post(
@@ -217,7 +251,7 @@ def test_lista_comentarios_do_relatorio(
     tipo_ocorrencia_factory,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
     criar_comentario(formulario, tipo_ocorrencia, baker.make("perfil.Usuario"))
     criar_comentario(
@@ -243,7 +277,7 @@ def test_relatorio_sem_comentarios_retorna_lista_vazia(
     formulario_supervisao_factory,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
 
     response = client.get(URL_COMENTARIOS.format(uuid=formulario.uuid))
 
@@ -257,7 +291,7 @@ def test_comentario_nao_altera_status_do_relatorio(
     tipo_ocorrencia_factory,
 ):
     client = client_autenticado_codae_gestao_alimentacao
-    formulario = formulario_supervisao_factory.create()
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
     status_anterior = formulario.status
     tipo_ocorrencia = tipo_ocorrencia_factory.create()
 
