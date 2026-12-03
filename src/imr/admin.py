@@ -13,6 +13,7 @@ from src.imr.api.services import (
 from src.imr.models import (
     AnexosFormularioBase,
     CategoriaOcorrencia,
+    ComentarioRelatorioFiscalizacao,
     EditalEquipamento,
     EditalInsumo,
     EditalMobiliario,
@@ -443,6 +444,12 @@ class FormularioDiretorAdmin(admin.ModelAdmin):
     list_filter = (("formulario_base__data", DateRangeFilter),)
 
 
+class ComentarioRelatorioFiscalizacaoInline(admin.TabularInline):
+    model = ComentarioRelatorioFiscalizacao
+    extra = 0
+    readonly_fields = ("uuid", "criado_em", "alterado_em")
+
+
 @admin.register(FormularioSupervisao)
 class FormularioSupervisaoAdmin(admin.ModelAdmin):
     list_filter = (
@@ -450,6 +457,7 @@ class FormularioSupervisaoAdmin(admin.ModelAdmin):
         "acompanhou_visita",
     )
     readonly_fields = ("uuid", "criado_em", "alterado_em")
+    inlines = (ComentarioRelatorioFiscalizacaoInline,)
 
 
 class FaixaPontuacaoIMRForm(forms.ModelForm):

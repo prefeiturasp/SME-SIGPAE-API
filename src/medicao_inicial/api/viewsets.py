@@ -283,7 +283,7 @@ def _data_ultima_atualizacao(
     solicitacao: SolicitacaoMedicaoInicial, logs_map: dict
 ) -> datetime.datetime:
     logs = logs_map.get(solicitacao.uuid)
-    return logs[0].criado_em if logs else datetime.min
+    return logs[0].criado_em if logs else datetime.datetime.min
 
 
 class CustomPagination(PageNumberPagination):
