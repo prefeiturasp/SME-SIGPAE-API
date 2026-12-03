@@ -92,6 +92,39 @@ def filtrar_valores_medicao_no_periodo(solicitacao, valores_medicao):
     return valores_no_periodo
 
 
+def valida_dias_para_corrigir_no_periodo(solicitacao, dias_para_corrigir) -> None:
+    """Impede pedir correção de dias fora do período da empresa da medição."""
+    if not dias_para_corrigir or not solicitacao.eh_medicao_dividida:
+        return
+
+    dias_fora_do_periodo = sorted(
+        {
+            int(dia_para_corrigir["dia"])
+            for dia_para_corrigir in dias_para_corrigir
+            if not solicitacao.dia_dentro_do_periodo(dia_para_corrigir["dia"])
+        }
+    )
+    if not dias_fora_do_periodo:
+        return
+
+    datas = ", ".join(
+        datetime.date(int(solicitacao.ano), int(solicitacao.mes), dia).strftime(
+            FORMATO_DATA_BRASILEIRO
+        )
+        for dia in dias_fora_do_periodo
+    )
+    terceirizada = solicitacao.terceirizada_responsavel
+    nome = terceirizada.nome_fantasia if terceirizada else ""
+    raise serializers.ValidationError(
+        {
+            "dias_para_corrigir": (
+                f"Não é possível solicitar correção para {datas}: "
+                f"fora do período de atendimento da empresa {nome}."
+            )
+        }
+    )
+
+
 def valida_envio_medicao_dividida(solicitacao, hoje: datetime.date) -> None:
     """A medição da empresa anterior pode ser enviada a partir do dia seguinte
     ao fim do seu período (sem esperar o fim do mês)."""

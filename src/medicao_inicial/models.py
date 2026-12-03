@@ -994,6 +994,11 @@ class DiaParaCorrigir(
     ) -> None:
         if not list_dias_para_corrigir:
             return
+        from .services.periodo_medicao import valida_dias_para_corrigir_no_periodo
+
+        valida_dias_para_corrigir_no_periodo(
+            medicao.solicitacao_medicao_inicial, list_dias_para_corrigir
+        )
         medicao.dias_para_corrigir.all().delete()
         list_dias_para_corrigir_a_criar = []
         for dia_para_corrigir in list_dias_para_corrigir:
