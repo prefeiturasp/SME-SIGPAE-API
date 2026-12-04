@@ -451,14 +451,43 @@ class FormularioSupervisaoModelViewSet(
         )
 
     def _valida_status_para_comentario(self, formulario):
+        self._valida_status_relatorio_em_analise(
+            formulario,
+            "O relatório só aceita comentários quando está no status "
+            "'Enviado para CODAE'.",
+        )
+
+    def _valida_status_relatorio_em_analise(self, formulario, mensagem):
         if (
             formulario.status
             != FormularioSupervisaoWorkflow.NUTRIMANIFESTACAO_A_VALIDAR
         ):
-            raise ErroValidacaoAPI(
-                "O relatório só aceita comentários quando está no status "
-                "'Enviado para CODAE'."
-            )
+            raise ErroValidacaoAPI(mensagem)
+
+    @action(
+        detail=True,
+        methods=["POST"],
+        url_path="finalizar-analise",
+        permission_classes=(UsuarioCODAEGestaoAlimentacaoTerceirizada,),
+    )
+    def finalizar_analise(self, request, uuid):
+        formulario = self.get_object()
+        self._valida_status_relatorio_em_analise(
+            formulario,
+            "O relatório só pode ser finalizado quando está no status "
+            "'Enviado para CODAE'.",
+        )
+
+        with transaction.atomic():
+            if formulario.comentarios.exists():
+                formulario.codae_devolve_com_comentarios(usuario=request.user)
+            else:
+                formulario.codae_valida_relatorio(usuario=request.user)
+
+        return Response(
+            {"uuid": str(formulario.uuid), "status": str(formulario.status)},
+            status=status.HTTP_200_OK,
+        )
 
     @action(
         detail=True,
