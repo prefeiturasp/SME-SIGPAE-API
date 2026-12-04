@@ -307,3 +307,97 @@ class TestEndpointSolicitacoesLancadas:
             virada.replace(day=1).strftime(formato),
             datetime.date(virada.year, virada.month, 17).strftime(formato),
         ) in {p[1:] for p in periodos}
+
+
+class TestMesReferenciaPorTerceirizada:
+    URL = "/medicao-inicial/solicitacao-medicao-inicial/"
+
+    @pytest.fixture
+    def medicoes(self, escola, medicao_junho, empresa_anterior, empresa_nova):
+        dividir_medicoes_por_transferencia_de_lote(
+            escola.lote, empresa_anterior, empresa_nova, VIRADA
+        )
+        medicao_normal = baker.make(
+            SolicitacaoMedicaoInicial,
+            escola=baker.make("Escola", lote=baker.make("Lote")),
+            mes="06",
+            ano="2026",
+            status=EM_PREENCHIMENTO,
+        )
+        for solicitacao in SolicitacaoMedicaoInicial.objects.filter(
+            mes="06", ano="2026"
+        ):
+            baker.make(LogSolicitacoesUsuario, uuid_original=solicitacao.uuid)
+        return medicao_normal
+
+    def _junho(self, response):
+        return [
+            item
+            for item in response.data["results"]
+            if (item["mes"], item["ano"]) == ("06", "2026")
+        ]
+
+    def test_meses_anos_sem_parametro_mantem_uma_opcao_por_mes(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        response = client_autenticado_codae_medicao.get(f"{self.URL}meses-anos/")
+
+        assert response.status_code == status.HTTP_200_OK
+        junho = self._junho(response)
+        assert len(junho) == 1
+        assert "terceirizada" not in junho[0]
+
+    def test_meses_anos_separa_o_mes_por_terceirizada_mais_recente_primeiro(
+        self,
+        client_autenticado_codae_medicao,
+        medicoes,
+        empresa_anterior,
+        empresa_nova,
+    ):
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}meses-anos/?separar_medicoes_divididas=true"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert [item["terceirizada"] for item in self._junho(response)] == [
+            {
+                "uuid": str(empresa_nova.uuid),
+                "nome_fantasia": empresa_nova.nome_fantasia,
+            },
+            {
+                "uuid": str(empresa_anterior.uuid),
+                "nome_fantasia": empresa_anterior.nome_fantasia,
+            },
+        ]
+
+    @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
+    def test_dashboard_traz_a_medicao_da_terceirizada_e_as_nao_divididas(
+        self, request, client_autenticado_codae_medicao, medicoes, empresa
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            f"&mes_ano=06_2026&terceirizada_medicao_dividida={terceirizada.uuid}"
+            "&limit=50"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        uuids = {item["uuid"] for item in response.data["results"]["dados"]}
+        esperadas = SolicitacaoMedicaoInicial.objects.filter(
+            mes="06", ano="2026"
+        ).nao_divididas_ou_da_terceirizada(terceirizada.uuid)
+        assert uuids == {str(solicitacao.uuid) for solicitacao in esperadas}
+        assert str(medicoes.uuid) in uuids
+        assert len(uuids) == 2
+
+    def test_dashboard_sem_terceirizada_traz_todas_as_medicoes_do_mes(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            "&mes_ano=06_2026&limit=50"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["results"]["total"] == 3
