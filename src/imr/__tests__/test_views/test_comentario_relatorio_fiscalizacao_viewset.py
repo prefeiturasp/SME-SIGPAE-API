@@ -5,11 +5,13 @@ from model_bakery import baker
 from rest_framework import status
 
 from src.dados_comuns import constants
+from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.imr.models import ComentarioRelatorioFiscalizacao, FormularioSupervisao
 
 pytestmark = pytest.mark.django_db
 
 URL_COMENTARIOS = "/imr/formulario-supervisao/{uuid}/comentarios/"
+URL_FINALIZAR_ANALISE = "/imr/formulario-supervisao/{uuid}/finalizar-analise/"
 STATUS_COMENTAVEL = FormularioSupervisao.workflow_class.NUTRIMANIFESTACAO_A_VALIDAR
 
 
@@ -323,3 +325,88 @@ def test_nutrisupervisao_consulta_comentarios(
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.json()) == 1
+
+
+def test_finaliza_analise_sem_comentarios(
+    client_autenticado_codae_gestao_alimentacao,
+    formulario_supervisao_factory,
+):
+    client = client_autenticado_codae_gestao_alimentacao
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
+
+    response = client.post(
+        URL_FINALIZAR_ANALISE.format(uuid=formulario.uuid),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    formulario.refresh_from_db()
+    assert formulario.status == FormularioSupervisao.workflow_class.VALIDADO_POR_CODAE
+    assert LogSolicitacoesUsuario.objects.filter(
+        uuid_original=formulario.uuid,
+        status_evento=LogSolicitacoesUsuario.RELATORIO_VALIDADO_PELA_CODAE,
+    ).exists()
+
+
+def test_finaliza_analise_com_comentarios(
+    client_autenticado_codae_gestao_alimentacao,
+    formulario_supervisao_factory,
+    tipo_ocorrencia_factory,
+):
+    client = client_autenticado_codae_gestao_alimentacao
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
+    tipo_ocorrencia = tipo_ocorrencia_factory.create()
+    comentario = criar_comentario(
+        formulario, tipo_ocorrencia, baker.make("perfil.Usuario")
+    )
+
+    response = client.post(
+        URL_FINALIZAR_ANALISE.format(uuid=formulario.uuid),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    formulario.refresh_from_db()
+    assert (
+        formulario.status
+        == FormularioSupervisao.workflow_class.COM_COMENTARIOS_DE_CODAE
+    )
+    assert ComentarioRelatorioFiscalizacao.objects.filter(uuid=comentario.uuid).exists()
+    assert LogSolicitacoesUsuario.objects.filter(
+        uuid_original=formulario.uuid,
+        status_evento=(LogSolicitacoesUsuario.RELATORIO_DEVOLVIDO_COM_COMENTARIOS),
+    ).exists()
+
+
+def test_nao_finaliza_analise_fora_do_status_permitido(
+    client_autenticado_codae_gestao_alimentacao,
+    formulario_supervisao_factory,
+):
+    client = client_autenticado_codae_gestao_alimentacao
+    formulario = formulario_supervisao_factory.create(
+        status=FormularioSupervisao.workflow_class.APROVADO
+    )
+
+    response = client.post(
+        URL_FINALIZAR_ANALISE.format(uuid=formulario.uuid),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    formulario.refresh_from_db()
+    assert formulario.status == FormularioSupervisao.workflow_class.APROVADO
+
+
+def test_outros_perfis_nao_finalizam_analise(
+    client_autenticado_vinculo_coordenador_supervisao_nutricao,
+    formulario_supervisao_factory,
+):
+    client, _usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    formulario = formulario_supervisao_factory.create(status=STATUS_COMENTAVEL)
+
+    response = client.post(
+        URL_FINALIZAR_ANALISE.format(uuid=formulario.uuid),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
