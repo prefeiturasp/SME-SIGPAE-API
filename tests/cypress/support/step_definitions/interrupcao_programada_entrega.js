@@ -18,9 +18,9 @@ function autenticar(perfil = 'cronograma') {
 		MEDICAO: 'usuario_medicao',
 		DISTRIBUIDOR: 'usuario_distribuidor',
 	}
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	const usuario = Cypress.env(usuarios[perfil])
-	expect(usuario, 'credencial de ' + perfil).to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'credencial de ' + perfil).to.eq(true)
 	return cy.autenticar_login(usuario, Cypress.env('senha'))
 }
 
