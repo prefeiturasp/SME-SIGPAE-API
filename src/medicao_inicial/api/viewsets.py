@@ -275,6 +275,17 @@ def _datas_pertencem_ao_mes_referencia(
     )
 
 
+def _chave_periodo(solicitacao: SolicitacaoMedicaoInicial) -> tuple[int, int]:
+    return (int(solicitacao.ano), int(solicitacao.mes))
+
+
+def _data_ultima_atualizacao(
+    solicitacao: SolicitacaoMedicaoInicial, logs_map: dict
+) -> datetime.datetime:
+    logs = logs_map.get(solicitacao.uuid)
+    return logs[0].criado_em if logs else datetime.datetime.min
+
+
 class CustomPagination(PageNumberPagination):
     page = DEFAULT_PAGE
     page_size = DEFAULT_PAGE_SIZE
@@ -517,23 +528,7 @@ class SolicitacaoMedicaoInicialViewSet(
         if somente_pendentes_acao_dre:
             qs = qs.filter(pendente_acao_dre=True)
 
-        logs_map = {}
-        for log in LogSolicitacoesUsuario.objects.filter(
-            uuid_original__in=qs.values_list("uuid", flat=True)
-        ).order_by("uuid_original", "-criado_em"):
-            logs_map.setdefault(log.uuid_original, []).append(log)
-
-        def log_mais_recente(obj):
-            return logs_map[obj.uuid][0] if logs_map[obj.uuid] else None
-
-        qs_ordenado = sorted(
-            qs,
-            key=lambda obj: (
-                log_mais_recente(obj).criado_em
-                if log_mais_recente(obj)
-                else datetime.min
-            ),
-        )
+        qs_ordenado = self._ordenar_resultados(qs)
         total = len(qs_ordenado)
         paginated = qs_ordenado[offset : offset + limit]
         return {
@@ -552,6 +547,29 @@ class SolicitacaoMedicaoInicialViewSet(
         if not terceirizada_uuid:
             return qs
         return qs.nao_divididas_ou_da_terceirizada(terceirizada_uuid)
+
+    def _ordenar_resultados(self, queryset: QuerySet) -> list:
+        """Ordena os resultados do Acompanhamento de Lançamentos.
+
+        Para usuários de Unidade Educacional (escola), os períodos de
+        lançamento são ordenados do mais recente para o mais antigo,
+        considerando o mês e o ano de referência da Medição Inicial.
+        Para os demais perfis, mantém-se a ordenação pela data da última
+        atualização (log mais recente).
+        """
+        if self.request.user.tipo_usuario == constants.TIPO_USUARIO_ESCOLA:
+            return sorted(queryset, key=_chave_periodo, reverse=True)
+
+        logs_map = {}
+        for log in LogSolicitacoesUsuario.objects.filter(
+            uuid_original__in=queryset.values_list("uuid", flat=True)
+        ).order_by("uuid_original", "-criado_em"):
+            logs_map.setdefault(log.uuid_original, []).append(log)
+
+        return sorted(
+            queryset,
+            key=lambda obj: _data_ultima_atualizacao(obj, logs_map),
+        )
 
     def _formatar_filtros(self, query_params):
         kwargs = {}

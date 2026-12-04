@@ -17,6 +17,7 @@ from ..models import (
     TermoRecebimentoProvisorio,
 )
 from ..regras_memorando_ocorrencia import (
+    CATEGORIAS_SEM_LOTE,
     MOTIVOS_POR_CATEGORIA_E_TIPO,
     MOTIVOS_QUE_EXIGEM_DESCRICAO,
     QUANTIDADE_MINIMA_RETIRADA_KG,
@@ -412,5 +413,6 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
                     TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA
                 ),
                 "quantidade_minima_retirada_kg": QUANTIDADE_MINIMA_RETIRADA_KG,
+                "categorias_sem_lote": sorted(CATEGORIAS_SEM_LOTE),
             }
         )

@@ -1,5 +1,6 @@
 import datetime
 import json
+from unittest.mock import patch
 
 import pytest
 from model_bakery import baker
@@ -585,6 +586,263 @@ def test_salvar_horarios_comuns_e_especiais_juntos(
         str(comum.uuid),
         str(especial.uuid),
     }
+
+
+def test_editar_horarios(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    dados_horario_alimentacao,
+):
+    horario = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    dados = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "09:00",
+        "hora_final": "10:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    horario.refresh_from_db()
+    assert horario.hora_inicial == datetime.time(9, 0)
+    assert horario.hora_final == datetime.time(10, 0)
+    assert (
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+            escola=escola,
+            periodo_escolar=periodo_manha,
+            tipo_alimentacao=tipo_alimentacao,
+            alimentacao_lancamento_especial__isnull=True,
+        ).count()
+        == 1
+    )
+    assert len(resposta.json()) == 1
+    assert resposta.json()[0]["uuid"] == str(horario.uuid)
+
+
+def test_editar_sem_alterar_outros_horarios(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    tipo_alimentacao_lanche,
+    dados_horario_alimentacao,
+):
+    vinculo = VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.get(
+        tipo_unidade_escolar=escola.tipo_unidade,
+        periodo_escolar=periodo_manha,
+        tipos_alimentacao=tipo_alimentacao,
+        ativo=True,
+    )
+    vinculo.tipos_alimentacao.add(tipo_alimentacao_lanche)
+    refeicao = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    lanche = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao_lanche,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(10, 0),
+        hora_final=datetime.time(11, 0),
+    )
+    dados_refeicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    dados_lanche = {
+        **dados_horario_alimentacao,
+        "tipo_alimentacao": str(tipo_alimentacao_lanche.uuid),
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_refeicao, dados_lanche]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    refeicao.refresh_from_db()
+    lanche.refresh_from_db()
+    assert refeicao.hora_inicial == datetime.time(8, 0)
+    assert refeicao.hora_final == datetime.time(9, 0)
+    assert lanche.hora_inicial == datetime.time(10, 0)
+    assert lanche.hora_final == datetime.time(11, 0)
+    assert {horario["uuid"] for horario in resposta.json()} == {
+        str(refeicao.uuid),
+        str(lanche.uuid),
+    }
+
+
+def test_nao_salvar_horarios_iguais(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    dados_horario_alimentacao,
+):
+    horario = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    with patch.object(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        "save",
+        autospec=True,
+    ) as salvar:
+        resposta = client_autenticado_vinculo_escola_cardapio.post(
+            f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+            data=json.dumps([dados_horario_alimentacao]),
+            content_type="application/json",
+        )
+
+        assert resposta.status_code == status.HTTP_200_OK
+        salvar.assert_not_called()
+
+    horario.refresh_from_db()
+    assert horario.hora_inicial == datetime.time(7, 0)
+    assert horario.hora_final == datetime.time(8, 0)
+    assert len(resposta.json()) == 1
+    assert resposta.json()[0]["uuid"] == str(horario.uuid)
+
+
+def test_criar_e_editar_horarios_juntos(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    tipo_alimentacao,
+    tipo_alimentacao_lanche,
+    dados_horario_alimentacao,
+):
+    vinculo = VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar.objects.get(
+        tipo_unidade_escolar=escola.tipo_unidade,
+        periodo_escolar=periodo_manha,
+        tipos_alimentacao=tipo_alimentacao,
+        ativo=True,
+    )
+    vinculo.tipos_alimentacao.add(tipo_alimentacao_lanche)
+    refeicao = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=tipo_alimentacao,
+        alimentacao_lancamento_especial=None,
+        hora_inicial=datetime.time(7, 0),
+        hora_final=datetime.time(8, 0),
+    )
+    dados_refeicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    dados_lanche = {
+        **dados_horario_alimentacao,
+        "tipo_alimentacao": str(tipo_alimentacao_lanche.uuid),
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_refeicao, dados_lanche]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    refeicao.refresh_from_db()
+    assert refeicao.hora_inicial == datetime.time(8, 0)
+    assert refeicao.hora_final == datetime.time(9, 0)
+    horarios = HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+        escola=escola,
+        periodo_escolar=periodo_manha,
+    )
+    assert horarios.count() == 2
+    lanche = horarios.get(tipo_alimentacao=tipo_alimentacao_lanche)
+    assert lanche.alimentacao_lancamento_especial is None
+    assert lanche.hora_inicial == datetime.time(10, 0)
+    assert lanche.hora_final == datetime.time(11, 0)
+    assert {horario["uuid"] for horario in resposta.json()} == {
+        str(refeicao.uuid),
+        str(lanche.uuid),
+    }
+
+
+def test_editar_horario_especial(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+    periodo_manha,
+    alimentacao_especial_horario,
+    dados_horario_especial,
+    permissao_alimentacao_especial_horario,
+):
+    horario = baker.make(
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
+        escola=escola,
+        periodo_escolar=periodo_manha,
+        tipo_alimentacao=None,
+        alimentacao_lancamento_especial=alimentacao_especial_horario,
+        hora_inicial=datetime.time(10, 0),
+        hora_final=datetime.time(11, 0),
+    )
+    dados = {
+        **dados_horario_especial,
+        "hora_inicial": "11:00",
+        "hora_final": "12:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    horario.refresh_from_db()
+    assert horario.hora_inicial == datetime.time(11, 0)
+    assert horario.hora_final == datetime.time(12, 0)
+    assert horario.tipo_alimentacao is None
+    assert (
+        horario.alimentacao_lancamento_especial_id
+        == alimentacao_especial_horario.pk
+    )
+    assert (
+        HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+            escola=escola,
+            periodo_escolar=periodo_manha,
+            alimentacao_lancamento_especial=alimentacao_especial_horario,
+        ).count()
+        == 1
+    )
+    assert len(resposta.json()) == 1
+    assert resposta.json()[0]["uuid"] == str(horario.uuid)
 
 
 def test_salvar_horarios_repetidos_nao_salva_parcialmente(
