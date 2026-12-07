@@ -283,7 +283,7 @@ def _data_ultima_atualizacao(
     solicitacao: SolicitacaoMedicaoInicial, logs_map: dict
 ) -> datetime.datetime:
     logs = logs_map.get(solicitacao.uuid)
-    return logs[0].criado_em if logs else datetime.min
+    return logs[0].criado_em if logs else datetime.datetime.min
 
 
 class CustomPagination(PageNumberPagination):
@@ -496,7 +496,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 else query_set
             )
             qs = self._condicao_por_usuario(qs)
-            qs = qs.filter(**kwargs)
+            qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
             total_pendentes_acao_dre = 0
             if workflow == status_corrigido_para_codae:
                 total_pendentes_acao_dre = (
@@ -520,7 +520,7 @@ class SolicitacaoMedicaoInicialViewSet(
         offset = int(request.query_params.get("offset", 0))
         workflow = request.query_params.get("status")
         qs = self._condicao_por_usuario(query_set)
-        qs = qs.filter(**kwargs)
+        qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
         qs = anotar_pendencia_acao_dre(qs)
         somente_pendentes_acao_dre = (
             request.query_params.get("somente_pendentes_acao_dre", "").lower() == "true"
@@ -539,6 +539,14 @@ class SolicitacaoMedicaoInicialViewSet(
                 many=True,
             ).data,
         }
+
+    def _filtrar_medicoes_divididas_por_terceirizada(self, qs: QuerySet) -> QuerySet:
+        terceirizada_uuid = self.request.query_params.get(
+            "terceirizada_medicao_dividida"
+        )
+        if not terceirizada_uuid:
+            return qs
+        return qs.nao_divididas_ou_da_terceirizada(terceirizada_uuid)
 
     def _ordenar_resultados(self, queryset: QuerySet) -> list:
         """Ordena os resultados do Acompanhamento de Lançamentos.
@@ -683,6 +691,9 @@ class SolicitacaoMedicaoInicialViewSet(
                 status=status.HTTP_200_OK,
             )
         qs_solicitacao_medicao = self._montar_queryset_meses_anos(request)
+        separar_por_terceirizada = (
+            request.query_params.get("separar_medicoes_divididas", "").lower() == "true"
+        )
 
         meses_anos = qs_solicitacao_medicao.values_list(
             "mes", "ano", "recreio_nas_ferias__titulo", "recreio_nas_ferias__uuid"
@@ -707,7 +718,14 @@ class SolicitacaoMedicaoInicialViewSet(
                 ),
                 "status": status_,
             }
-            meses_anos_unicos.append(mes_ano_obj)
+            if separar_por_terceirizada and not mes_ano_obj["recreio_nas_ferias"]:
+                meses_anos_unicos.extend(
+                    self._separar_mes_ano_por_terceirizada(
+                        qs_solicitacao_medicao, mes_ano_obj
+                    )
+                )
+            else:
+                meses_anos_unicos.append(mes_ano_obj)
         return Response(
             {
                 "results": sorted(
@@ -722,6 +740,41 @@ class SolicitacaoMedicaoInicialViewSet(
             },
             status=status.HTTP_200_OK,
         )
+
+    def _separar_mes_ano_por_terceirizada(self, qs_solicitacao_medicao, mes_ano_obj):
+        qs_mes = qs_solicitacao_medicao.filter(
+            mes=mes_ano_obj["mes"],
+            ano=mes_ano_obj["ano"],
+            recreio_nas_ferias__isnull=True,
+        )
+        divididas = sorted(
+            qs_mes.divididas().select_related("rastro_terceirizada"),
+            key=lambda solicitacao: solicitacao.data_inicio_apontamento,
+            reverse=True,
+        )
+        terceirizadas = list(
+            dict.fromkeys(
+                solicitacao.rastro_terceirizada
+                for solicitacao in divididas
+                if solicitacao.rastro_terceirizada
+            )
+        )
+        if not terceirizadas:
+            return [mes_ano_obj]
+
+        return [
+            {
+                **mes_ano_obj,
+                "terceirizada": {
+                    "uuid": str(terceirizada.uuid),
+                    "nome_fantasia": terceirizada.nome_fantasia,
+                },
+                "status": qs_mes.nao_divididas_ou_da_terceirizada(terceirizada.uuid)
+                .values_list("status", flat=True)
+                .distinct(),
+            }
+            for terceirizada in terceirizadas
+        ]
 
     def _montar_queryset_meses_anos(self, request):
         qs_solicitacao_medicao = SolicitacaoMedicaoInicial.objects.all()

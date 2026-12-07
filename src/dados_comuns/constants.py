@@ -1356,6 +1356,7 @@ class StringsVerboseNameModels(Enum):
     CODIGO_EOL_ESCOLA_ORIGEM = "Código EOL escola origem"
     CODIGO_PAPA = "Código papa"
     CODIGO_SUPRIMENTO = "Código suprimento"
+    COMENTARIO = "Comentário"
     COMPLEMENTO = "Complemento"
     COMPLEMENTO_DO_STATUS = "Complemento do status"
     COMPONENTES_DO_PRODUTO = "Componentes do Produto"
@@ -1458,6 +1459,7 @@ class StringsVerboseNameModels(Enum):
     FOI_VISTO = "Foi visto?"
     FORMULARIO_DE_OCORRENCIAS = "Formulário de Ocorrências"
     GERA_NOTIFICACAO = "Gera Notificação?"
+    GRUPO_DE_RESPOSTAS = "Grupo de respostas"
     HABILITACAO = "Habilitação"
     HORA = "Hora"
     HORA_DA_TENTATIVA_DE_ENTREGA = "Hora da tentativa de entrega"
@@ -1608,6 +1610,7 @@ class StringsVerboseNameModels(Enum):
     )
     RELACAO = "Relação"
     REPAROS_E_ADAPTACOES = "Reparos e Adaptações"
+    RELATORIO_DE_FISCALIZACAO = "Relatório de Fiscalização"
     REPRESENTANTE_CONTATO_EMAIL = "Representante contato (email)"
     REPRESENTANTE_CONTATO_TELEFONE = "Representante contato (telefone)"
     REPRESENTANTE_LEGAL = "Representante legal"

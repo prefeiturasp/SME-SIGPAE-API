@@ -465,6 +465,13 @@ def test_opcoes_retorna_estrutura(client_diretor_ue):
         MemorandoOcorrencia.TIPO_RETIRADA_ALIMENTO_IMPROPRIO
     ]
     assert data["quantidade_minima_retirada_kg"] == 10
+    assert data["tipos_por_categoria"]["FLV"] == [
+        MemorandoOcorrencia.TIPO_RECLAMACAO_QUALIDADE
+    ]
+    assert data["motivos_por_categoria_e_tipo"]["FLV"][
+        MemorandoOcorrencia.TIPO_RECLAMACAO_QUALIDADE
+    ] == [MemorandoOcorrencia.MOTIVO_CARACTERISTICAS_ALTERADAS]
+    assert data["categorias_sem_lote"] == [MemorandoOcorrencia.CATEGORIA_FLV]
 
 
 def _payload_quantidade_devolucao_kg(unidade_medida, quantidade_total):
@@ -525,3 +532,152 @@ def test_quantidade_devolucao_em_outra_unidade_nao_valida_minimo(client_diretor_
     )
 
     assert response.status_code == status.HTTP_201_CREATED
+
+
+def _payload_memorando_flv(unidade_medida):
+    return {
+        "categoria": MemorandoOcorrencia.CATEGORIA_FLV,
+        "produto": "BANANA NANICA",
+        "tipo_ocorrencia": MemorandoOcorrencia.TIPO_RECLAMACAO_QUALIDADE,
+        "motivo": MemorandoOcorrencia.MOTIVO_CARACTERISTICAS_ALTERADAS,
+        "descricao_detalhada": "Frutas muito maduras e amassadas.",
+        "unidade_medida": str(unidade_medida.uuid),
+        "lotes": [{"quantidade_problema_devolucao": "15.50"}],
+        "anexos": [{"nome": "foto.png", "arquivo": ANEXO_BASE64_PNG}],
+    }
+
+
+def test_registrar_memorando_ocorrencia_flv_201(client_diretor_ue, unidade_medida):
+    client, (usuario, escola) = client_diretor_ue
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        _payload_memorando_flv(unidade_medida),
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    body = response.json()
+    memorando = MemorandoOcorrencia.objects.get(uuid=body["uuid"])
+    assert memorando.escola == escola
+    assert memorando.criado_por == usuario
+    assert memorando.categoria == MemorandoOcorrencia.CATEGORIA_FLV
+    assert memorando.lotes.count() == 1
+    item = memorando.lotes.first()
+    assert item.lote == ""
+    assert item.marca == ""
+    assert item.data_fabricacao is None
+    assert item.data_validade is None
+    assert str(item.quantidade_problema_devolucao) == "15.50"
+    assert str(item) == f"Item do Memorando {memorando.uuid}"
+    assert body["quantidade_total_problema_devolucao"] == "15.50"
+
+
+@pytest.mark.parametrize(
+    "tipo_ocorrencia",
+    [
+        MemorandoOcorrencia.TIPO_RETIRADA_ALIMENTO_IMPROPRIO,
+        MemorandoOcorrencia.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO,
+    ],
+)
+def test_registrar_memorando_ocorrencia_flv_rejeita_outros_tipos(
+    client_diretor_ue, unidade_medida, tipo_ocorrencia
+):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando_flv(unidade_medida)
+    payload["tipo_ocorrencia"] = tipo_ocorrencia
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "tipo_ocorrencia" in response.json()
+
+
+def test_registrar_memorando_ocorrencia_flv_exige_descricao_detalhada(
+    client_diretor_ue, unidade_medida
+):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando_flv(unidade_medida)
+    payload["descricao_detalhada"] = "   "
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "descricao_detalhada" in response.json()
+
+
+def test_registrar_memorando_ocorrencia_flv_rejeita_multiplos_lotes(
+    client_diretor_ue, unidade_medida
+):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando_flv(unidade_medida)
+    payload["lotes"].append({"quantidade_problema_devolucao": "5.00"})
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "lotes" in response.json()
+
+
+def test_registrar_memorando_ocorrencia_flv_descarta_residuos_lote(
+    client_diretor_ue, unidade_medida
+):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando_flv(unidade_medida)
+    payload["lotes"] = [
+        {
+            "lote": "LOTE-RESIDUO",
+            "marca": "MARCA RESIDUO",
+            "data_fabricacao": "01/01/2026",
+            "data_validade": "01/01/2027",
+            "quantidade_problema_devolucao": "8.00",
+        }
+    ]
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    memorando = MemorandoOcorrencia.objects.get(uuid=response.json()["uuid"])
+    item = memorando.lotes.first()
+    assert item.lote == ""
+    assert item.marca == ""
+    assert item.data_fabricacao is None
+    assert item.data_validade is None
+    assert str(item.quantidade_problema_devolucao) == "8.00"
+
+
+@pytest.mark.parametrize(
+    "campo_faltante",
+    ["lote", "marca", "data_fabricacao", "data_validade"],
+)
+def test_registrar_memorando_ocorrencia_nao_flv_exige_dados_lote(
+    client_diretor_ue, unidade_medida, campo_faltante
+):
+    client, _ = client_diretor_ue
+    payload = _payload_memorando(unidade_medida)
+    payload["lotes"][0].pop(campo_faltante)
+
+    response = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        payload,
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "lotes" in response.json()

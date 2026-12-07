@@ -200,9 +200,10 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
     """Ocorrência registrada pela Unidade Educacional no Pós-Recebimento.
 
     Registra a categoria, o produto e o tipo de ocorrência informados pela
-    escola. Os lotes envolvidos ficam em ``LoteMemorandoOcorrencia``. Nesta
-    história são contempladas as categorias Não Perecíveis, Perecíveis -
-    Resfriados e Congelados, FLV e Leve Leite, todas com os mesmos campos.
+    escola. Os itens/lotes envolvidos ficam em ``LoteMemorandoOcorrencia``.
+    A categoria FLV possui formulário específico sem campos de lote, marca e
+    datas, persistindo um único item em ``LoteMemorandoOcorrencia`` apenas
+    com a quantidade informada.
     """
 
     CATEGORIA_NAO_PERECIVEIS = "NAO_PERECIVEIS"
@@ -357,16 +358,24 @@ class LoteMemorandoOcorrencia(ModeloBase):
     lote = models.CharField(
         StringsVerboseNameModels.LOTE.value,
         max_length=100,
+        blank=True,
+        default="",
     )
     marca = models.CharField(
         StringsVerboseNameModels.MARCA.value,
         max_length=100,
+        blank=True,
+        default="",
     )
     data_fabricacao = models.DateField(
         StringsVerboseNameModels.DATA_DE_FABRICACAO.value,
+        null=True,
+        blank=True,
     )
     data_validade = models.DateField(
         StringsVerboseNameModels.DATA_DE_VALIDADE.value,
+        null=True,
+        blank=True,
     )
     quantidade_problema_devolucao = models.DecimalField(
         StringsVerboseNameModels.QUANTIDADE_COM_PROBLEMA_DEVOLUCAO.value,
@@ -377,7 +386,9 @@ class LoteMemorandoOcorrencia(ModeloBase):
     ordem = models.PositiveIntegerField("Ordem", default=1)
 
     def __str__(self):
-        return f"Lote {self.lote} do Memorando {self.memorando.uuid}"
+        if self.lote:
+            return f"Lote {self.lote} do Memorando {self.memorando.uuid}"
+        return f"Item do Memorando {self.memorando.uuid}"
 
     class Meta:
         verbose_name = "Lote do Memorando de Ocorrência"
