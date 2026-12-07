@@ -23,6 +23,7 @@ from workalendar.america import BrazilSaoPauloCity
 from xworkflows import InvalidTransitionError
 
 from src.cardapio.utils import ordem_periodos
+from src.imr.api.services import excluir_ocorrencias_diretor_da_solicitacao
 from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
@@ -1563,6 +1564,21 @@ class SolicitacaoMedicaoInicialViewSet(
                 dict(detail=f"Erro de transição de estado: {e}"),
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=True,
+        methods=["DELETE"],
+        url_path="excluir-ocorrencias",
+        permission_classes=[
+            UsuarioDiretorEscolaTercTotal
+            | UsuarioEscolaTercTotalSemAlunosRegulares
+            | UsuarioEscolaTercTotalPFOM
+        ],
+    )
+    def excluir_ocorrencias(self, request, uuid=None):
+        solicitacao_medicao_inicial = self.get_object()
+        excluir_ocorrencias_diretor_da_solicitacao(solicitacao_medicao_inicial)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
         detail=False,

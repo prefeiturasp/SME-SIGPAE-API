@@ -13,6 +13,7 @@ from src.dados_comuns.helper_planilha_modelo import (
 from src.imr.models import (
     CategoriaOcorrencia,
     FormularioDiretor,
+    FormularioOcorrenciasBase,
     OcorrenciaNaoSeAplica,
     TipoGravidade,
     TipoPenalidade,
@@ -356,6 +357,20 @@ def solicitacao_possui_ocorrencias(solicitacao_medicao_inicial):
         solicitacao_medicao_inicial=solicitacao_medicao_inicial
     )
     return bool(listar_ocorrencias_diretor(formularios))
+
+
+def excluir_ocorrencias_diretor_da_solicitacao(solicitacao_medicao_inicial):
+    formularios = FormularioDiretor.objects.filter(
+        solicitacao_medicao_inicial=solicitacao_medicao_inicial
+    )
+    formularios_base_ids = list(
+        formularios.values_list("formulario_base_id", flat=True)
+    )
+    formularios.delete()
+    FormularioOcorrenciasBase.objects.filter(pk__in=formularios_base_ids).delete()
+
+    solicitacao_medicao_inicial.com_ocorrencias = False
+    solicitacao_medicao_inicial.save(update_fields=["com_ocorrencias"])
 
 
 def excluir_ocorrencia_diretor(formulario, tipo_ocorrencia, grupo):
