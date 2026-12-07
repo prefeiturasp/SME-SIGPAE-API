@@ -1422,3 +1422,24 @@ def test_delete_ocorrencia_diretor_rejeita_perfil_sem_permissao(
     resposta = cliente.delete(montar_url_ocorrencia(formulario, contexto.tipo))
 
     assert resposta.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_excluir_ocorrencias_da_solicitacao_remove_registros(
+    contexto_listagem_diretor, criar_ocorrencia_diretor
+):
+    contexto = contexto_listagem_diretor
+    criar_ocorrencia_diretor()
+    contexto.medicao.com_ocorrencias = True
+    contexto.medicao.save(update_fields=["com_ocorrencias"])
+
+    response = contexto.cliente.delete(
+        f"/medicao-inicial/solicitacao-medicao-inicial/{contexto.medicao.uuid}/excluir-ocorrencias/"
+    )
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    contexto.medicao.refresh_from_db()
+    assert contexto.medicao.com_ocorrencias is False
+    assert not FormularioDiretor.objects.filter(
+        solicitacao_medicao_inicial=contexto.medicao
+    ).exists()
