@@ -623,6 +623,46 @@ def test_registrar_primeiro_cadastro_no_historico(
     assert antes_do_cadastro <= cadastro.data_acao <= depois_do_cadastro
 
 
+def test_editar_preserva_primeiro_cadastro(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    cadastro_inicial = HistoricoHorarioAlimentacao.objects.filter(
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+    )
+    dados_originais = cadastro_inicial.values().get()
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    dados_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "09:00",
+        "hora_final": "10:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_edicao]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    assert cadastro_inicial.count() == 1
+    assert cadastro_inicial.values().get() == dados_originais
+    assert HistoricoHorarioAlimentacao.objects.filter(escola=escola).count() == 2
+
+
 def test_editar_horarios(
     client_autenticado_vinculo_escola_cardapio,
     escola,
