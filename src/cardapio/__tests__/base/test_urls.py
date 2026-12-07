@@ -826,6 +826,62 @@ def test_consultar_historico_de_horarios(
     }
 
 
+def test_historico_mostra_apenas_escola_do_usuario(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+):
+    outra_escola = baker.make(
+        StringsCaminhoModelos.MODEL_ESCOLA.value,
+        nome="EMEF OUTRA ESCOLA",
+    )
+    cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        nome_escola=escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+    outro_cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=outra_escola,
+        nome_escola=outra_escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+
+    resposta = client_autenticado_vinculo_escola_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/",
+        {"escola_uuid": str(outra_escola.uuid)},
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    registros = resposta.json()["results"]
+    assert [registro["uuid"] for registro in registros] == [str(cadastro.uuid)]
+    assert registros[0]["nome_escola"] == escola.nome
+    assert str(outro_cadastro.uuid) not in {
+        registro["uuid"] for registro in registros
+    }
+
+
+def test_historico_bloqueia_usuario_sem_permissao(
+    client_autenticado_vinculo_dre_cardapio,
+    escola,
+):
+    baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        nome_escola=escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+
+    resposta = client_autenticado_vinculo_dre_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/"
+    )
+
+    assert resposta.status_code == status.HTTP_403_FORBIDDEN
+
+
 def test_editar_horarios(
     client_autenticado_vinculo_escola_cardapio,
     escola,
