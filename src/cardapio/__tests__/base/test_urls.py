@@ -663,6 +663,70 @@ def test_editar_preserva_primeiro_cadastro(
     assert HistoricoHorarioAlimentacao.objects.filter(escola=escola).count() == 2
 
 
+def test_substituir_ultima_alteracao_no_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    url = f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/"
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    primeira_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    resposta_edicao = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([primeira_edicao]),
+        content_type="application/json",
+    )
+    assert resposta_edicao.status_code == status.HTTP_200_OK
+    alteracao = HistoricoHorarioAlimentacao.objects.get(
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO,
+    )
+    uuid_alteracao = alteracao.uuid
+    assert alteracao.nome_responsavel == "Maria da Silva"
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    segunda_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+    antes_da_edicao = timezone.now()
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([segunda_edicao]),
+        content_type="application/json",
+    )
+
+    depois_da_edicao = timezone.now()
+    assert resposta.status_code == status.HTTP_200_OK
+    alteracao.refresh_from_db()
+    assert alteracao.uuid == uuid_alteracao
+    assert alteracao.usuario_id == usuario.pk
+    assert alteracao.nome_responsavel == "João Santos"
+    assert alteracao.perfil_responsavel == usuario.vinculo_atual.perfil.nome
+    assert alteracao.registro_funcional_responsavel == usuario.registro_funcional
+    assert antes_da_edicao <= alteracao.data_acao <= depois_da_edicao
+    registros = HistoricoHorarioAlimentacao.objects.filter(escola=escola)
+    assert registros.count() == 2
+    assert registros.filter(
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO
+    ).count() == 1
+
+
 def test_editar_horarios(
     client_autenticado_vinculo_escola_cardapio,
     escola,
