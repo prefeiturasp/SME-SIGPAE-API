@@ -772,6 +772,60 @@ def test_horarios_iguais_preservam_historico(
     assert list(registros.values()) == dados_originais
 
 
+def test_consultar_historico_de_horarios(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+):
+    data_alteracao = timezone.now()
+    if timezone.is_aware(data_alteracao):
+        data_alteracao = timezone.localtime(data_alteracao)
+    data_cadastro = data_alteracao - datetime.timedelta(days=1)
+    dados_responsavel = {
+        "nome_escola": escola.nome,
+        "nome_responsavel": "Maria da Silva",
+        "perfil_responsavel": "DIRETOR_UE",
+        "registro_funcional_responsavel": "1234567",
+    }
+    alteracao = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO,
+        data_acao=data_alteracao,
+        **dados_responsavel,
+    )
+    cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=data_cadastro,
+        **dados_responsavel,
+    )
+
+    resposta = client_autenticado_vinculo_escola_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/"
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    assert resposta.json() == {
+        "results": [
+            {
+                **dados_responsavel,
+                "uuid": str(cadastro.uuid),
+                "tipo_acao": "PRIMEIRO_CADASTRO",
+                "tipo_acao_descricao": "Primeiro cadastro",
+                "data_acao": data_cadastro.strftime("%d/%m/%Y %H:%M"),
+            },
+            {
+                **dados_responsavel,
+                "uuid": str(alteracao.uuid),
+                "tipo_acao": "ULTIMA_ALTERACAO",
+                "tipo_acao_descricao": "Última alteração",
+                "data_acao": data_alteracao.strftime("%d/%m/%Y %H:%M"),
+            },
+        ]
+    }
+
+
 def test_editar_horarios(
     client_autenticado_vinculo_escola_cardapio,
     escola,
