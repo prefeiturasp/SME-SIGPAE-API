@@ -351,7 +351,7 @@ def obter_ocorrencia_diretor(formulario, tipo_ocorrencia, grupo):
     }
 
 
-def _solicitacao_possui_ocorrencias(solicitacao_medicao_inicial):
+def solicitacao_possui_ocorrencias(solicitacao_medicao_inicial):
     formularios = FormularioDiretor.objects.filter(
         solicitacao_medicao_inicial=solicitacao_medicao_inicial
     )
@@ -382,7 +382,7 @@ def excluir_ocorrencia_diretor(formulario, tipo_ocorrencia, grupo):
 
     solicitacao_medicao_inicial = formulario.solicitacao_medicao_inicial
 
-    if not _solicitacao_possui_ocorrencias(solicitacao_medicao_inicial):
+    if not solicitacao_possui_ocorrencias(solicitacao_medicao_inicial):
         solicitacao_medicao_inicial.com_ocorrencias = False
         solicitacao_medicao_inicial.save(update_fields=["com_ocorrencias"])
 

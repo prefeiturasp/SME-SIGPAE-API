@@ -1069,6 +1069,9 @@ class StringsValidationErrors(Enum):
         "Já existe uma ocorrência registrada para esta data com a mesma "
         "categoria e tipo de ocorrência."
     )
+    OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS = (
+        "Registre ao menos uma ocorrência para finalizar a medição com ocorrências."
+    )
     USUARIO_OU_SENHA_INVALIDOS = "Usuário ou senha inválidos"
     USUARIO_NAO_ENCONTRADO = "Usuário não encontrado"
     SEM_AUTORIZACAO_ACESSO = (
