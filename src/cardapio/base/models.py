@@ -103,7 +103,7 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar(TemChaveExterna):
 
 class HistoricoHorarioAlimentacao(TemChaveExterna):
     """ Armazena o histórico de alterações nos horários de alimentação das escolas."""
-    
+
     PRIMEIRO_CADASTRO = "PRIMEIRO_CADASTRO"
     ULTIMA_ALTERACAO = "ULTIMA_ALTERACAO"
 
