@@ -14,6 +14,7 @@ from src.core.fixtures.factories.escola_factory import (
 from src.dados_comuns.constants import (
     TIPOS_GESTAO,
     TIPOS_UNIDADE_ESCOLAR,
+    StringsValidationErrors,
 )
 from src.dieta_especial.logs_models.models import (
     LogQuantidadeDietasAutorizadasCEI,
@@ -766,3 +767,76 @@ def test_autosave_da_medicao_nao_sobrescreve_status():
 
     medicao.refresh_from_db()
     assert medicao.status == novo_status
+
+
+def _cria_contrato_imr(escola):
+    edital = baker.make("Edital", eh_imr=True)
+    contrato = baker.make(
+        "Contrato",
+        numero="EDITAL IMR TESTE",
+        edital=edital,
+        encerrado=False,
+    )
+    contrato.lotes.add(escola.lote)
+    return contrato
+
+
+def _serializer_finalizacao_context(finaliza_medicao=True):
+    class FakeRequest:
+        data = {"finaliza_medicao": finaliza_medicao}
+
+    return {"request": FakeRequest()}
+
+
+def test_valida_ocorrencia_obrigatoria_erro_quando_imr_sem_ocorrencia(escola):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context()
+    )
+
+    with pytest.raises(serializers.ValidationError) as excinfo:
+        serializer._valida_ocorrencia_obrigatoria(
+            solicitacao, {"com_ocorrencias": True}
+        )
+
+    assert excinfo.value.detail == [
+        {
+            "periodo_escolar": "OCORRENCIAS",
+            "erro": StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value,
+        }
+    ]
+
+
+def test_valida_ocorrencia_obrigatoria_permite_quando_ha_ocorrencia(escola):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context()
+    )
+
+    with patch(
+        "src.imr.api.services.solicitacao_possui_ocorrencias", return_value=True
+    ):
+        serializer._valida_ocorrencia_obrigatoria(
+            solicitacao, {"com_ocorrencias": True}
+        )
+
+
+def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context()
+    )
+
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
+
+
+def test_valida_ocorrencia_obrigatoria_ignora_sem_finalizacao(escola):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context(finaliza_medicao=False)
+    )
+
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
