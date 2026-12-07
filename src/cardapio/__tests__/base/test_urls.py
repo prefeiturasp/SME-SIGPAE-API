@@ -6,6 +6,7 @@ import pytest
 from django.utils import timezone
 from model_bakery import baker
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 
 from src.cardapio.base.models import (
     HistoricoHorarioAlimentacao,
@@ -880,6 +881,67 @@ def test_historico_bloqueia_usuario_sem_permissao(
     )
 
     assert resposta.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_erro_ao_salvar_preserva_horarios_e_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    url = f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/"
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    primeira_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    resposta_edicao = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([primeira_edicao]),
+        content_type="application/json",
+    )
+    assert resposta_edicao.status_code == status.HTTP_200_OK
+    horarios = HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+        escola=escola
+    ).order_by("id")
+    registros = HistoricoHorarioAlimentacao.objects.filter(
+        escola=escola
+    ).order_by("id")
+    assert registros.count() == 2
+    horarios_originais = list(horarios.values())
+    historico_original = list(registros.values())
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    segunda_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+    with patch(
+        "src.cardapio.base.api.viewsets."
+        "HorarioAlimentacaoSerializer.to_representation",
+        side_effect=ValidationError("Falha ao gerar a resposta."),
+    ):
+        resposta = client_autenticado_vinculo_escola_cardapio.post(
+            url,
+            data=json.dumps([segunda_edicao]),
+            content_type="application/json",
+        )
+
+    assert resposta.status_code == status.HTTP_400_BAD_REQUEST
+    assert resposta.json() == ["Falha ao gerar a resposta."]
+    assert list(horarios.values()) == horarios_originais
+    assert list(registros.values()) == historico_original
 
 
 def test_editar_horarios(
