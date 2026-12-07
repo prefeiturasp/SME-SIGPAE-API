@@ -3,10 +3,12 @@ import json
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 from model_bakery import baker
 from rest_framework import status
 
 from src.cardapio.base.models import (
+    HistoricoHorarioAlimentacao,
     HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
 )
@@ -586,6 +588,39 @@ def test_salvar_horarios_comuns_e_especiais_juntos(
         str(comum.uuid),
         str(especial.uuid),
     }
+
+
+def test_registrar_primeiro_cadastro_no_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    antes_do_cadastro = timezone.now()
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+
+    depois_do_cadastro = timezone.now()
+    assert resposta.status_code == status.HTTP_200_OK
+    registros = HistoricoHorarioAlimentacao.objects.filter(escola=escola)
+    assert registros.count() == 1
+    cadastro = registros.get(
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO
+    )
+    assert cadastro.usuario_id == usuario.pk
+    assert cadastro.nome_escola == escola.nome
+    assert cadastro.nome_responsavel == "Maria da Silva"
+    assert cadastro.perfil_responsavel == usuario.vinculo_atual.perfil.nome
+    assert cadastro.registro_funcional_responsavel == usuario.registro_funcional
+    assert cadastro.data_acao is not None
+    assert antes_do_cadastro <= cadastro.data_acao <= depois_do_cadastro
 
 
 def test_editar_horarios(
