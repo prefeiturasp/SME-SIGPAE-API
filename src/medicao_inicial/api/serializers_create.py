@@ -101,16 +101,16 @@ from ..recreio_nas_ferias.models import (
     RecreioNasFerias,
     RecreioNasFeriasUnidadeParticipante,
 )
-from ..utils import (
-    atualiza_alunos_periodo_parcial,
-    log_alteracoes_escola_corrige_periodo,
-    substitui_criador_system_por_usuario_real,
-)
 from ..services.periodo_medicao import (
     data_no_periodo,
     filtrar_dias_no_periodo,
     filtrar_valores_medicao_no_periodo,
     valida_envio_medicao_dividida,
+)
+from ..utils import (
+    atualiza_alunos_periodo_parcial,
+    log_alteracoes_escola_corrige_periodo,
+    substitui_criador_system_por_usuario_real,
 )
 from ..validators import (
     get_filtro_inclusao_continua_ativa,
@@ -1790,9 +1790,9 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
             token = definir_data_simulada(self._obter_data_simulada_requisicao())
             try:
                 valida_envio_medicao_dividida(instance, date.today())
+                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.cria_valores_medicao_logs_emef_emei(instance)
                 self.cria_valores_medicao_logs_cei(instance)
-                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.valida_finalizar_medicao_emef_emei(instance)
                 self.valida_finalizar_medicao_cemei(instance)
                 self.valida_finalizar_medicao_cei(instance)
