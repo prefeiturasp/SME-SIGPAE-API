@@ -27,7 +27,7 @@ django-coverage-plugin="==3.1.0"  # https://github.com/nedbat/django_coverage_pl
 flower = "==2.0.1"
 notebook = "==7.6.3"
 pre-commit = "==4.2.0"
-filelock = "==4.2.4"  # transitiva de pre-commit/virtualenv (GHSA)
+filelock = "==4.3.3"  # transitiva de pre-commit/virtualenv (GHSA)
 virtualenv = "==21.15.1"  # transitiva de pre-commit (GHSA)
 black = "==26.10.1"
 isort = "==6.0.1"
