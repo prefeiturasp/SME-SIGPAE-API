@@ -12,9 +12,10 @@ from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.terceirizada.models import Contrato, Terceirizada
 
 from ...models import (
-    AnexoMemorandoOcorrencia,
-    LoteMemorandoOcorrencia,
+    AnexoOcorrenciaMemorando,
+    LoteOcorrenciaMemorando,
     MemorandoOcorrencia,
+    OcorrenciaMemorando,
     TermoRecebimentoProvisorio,
 )
 from ...regras_memorando_ocorrencia import (
@@ -203,8 +204,8 @@ class TermoRecebimentoProvisorioCreateSerializer(serializers.ModelSerializer):
         return value
 
 
-class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
-    """Lote informado no cadastro do Memorando de Ocorrência."""
+class LoteOcorrenciaMemorandoCreateSerializer(serializers.ModelSerializer):
+    """Lote informado no cadastro de uma Ocorrência do Memorando."""
 
     quantidade_problema_devolucao = serializers.DecimalField(
         max_digits=15,
@@ -213,7 +214,7 @@ class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = LoteMemorandoOcorrencia
+        model = LoteOcorrenciaMemorando
         fields = (
             "lote",
             "marca",
@@ -229,8 +230,8 @@ class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
         }
 
 
-class AnexoMemorandoOcorrenciaCreateSerializer(serializers.Serializer):
-    """Anexo do Memorando de Ocorrência (base64 + nome)."""
+class AnexoOcorrenciaMemorandoCreateSerializer(serializers.Serializer):
+    """Anexo da Ocorrência do Memorando (base64 + nome)."""
 
     nome = serializers.CharField(max_length=200)
     arquivo = serializers.CharField()
@@ -251,28 +252,24 @@ class AnexoMemorandoOcorrenciaCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
-    """Serializador de criação do Memorando de Ocorrência.
-
-    A escola é derivada do vínculo do usuário autenticado e os lotes são
-    persistidos na ordem em que foram informados.
-    """
+class OcorrenciaMemorandoCreateSerializer(serializers.ModelSerializer):
+    """Serializador de criação de um Produto/Ocorrência do Memorando."""
 
     unidade_medida = serializers.SlugRelatedField(
         slug_field="uuid",
         queryset=UnidadeMedida.objects.all(),
     )
-    lotes = LoteMemorandoOcorrenciaCreateSerializer(
+    lotes = LoteOcorrenciaMemorandoCreateSerializer(
         many=True,
         allow_empty=False,
     )
-    anexos = AnexoMemorandoOcorrenciaCreateSerializer(
+    anexos = AnexoOcorrenciaMemorandoCreateSerializer(
         many=True,
         allow_empty=False,
     )
 
     class Meta:
-        model = MemorandoOcorrencia
+        model = OcorrenciaMemorando
         fields = (
             "categoria",
             "produto",
@@ -350,7 +347,7 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
         return erros
 
     def _validar_lotes_com_dados(self, lotes):
-        """Valida campos obrigatórios e impede lotes duplicados."""
+        """Valida campos obrigatórios e impede lotes duplicados na ocorrência."""
         erros_lotes = [self._validar_campos_obrigatorios_lote(lote) for lote in lotes]
         if any(erros_lotes):
             raise serializers.ValidationError({"lotes": erros_lotes})
@@ -368,7 +365,7 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
                     {
                         "lotes": [
                             "Não é permitido cadastrar lotes duplicados no "
-                            "mesmo memorando."
+                            "mesmo produto/ocorrência."
                         ]
                     }
                 )
@@ -412,30 +409,56 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
         )
         return attrs
 
+
+class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
+    """Serializador de criação do Memorando de Ocorrência.
+
+    A escola é derivada do vínculo do usuário autenticado e as ocorrências
+    e seus respectivos lotes são persistidos na ordem em que foram informados.
+    """
+
+    ocorrencias = OcorrenciaMemorandoCreateSerializer(
+        many=True,
+        allow_empty=False,
+    )
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = ("ocorrencias",)
+
+    def _criar_ocorrencia(self, memorando, ordem, ocorrencia_data):
+        lotes = ocorrencia_data.pop("lotes")
+        anexos = ocorrencia_data.pop("anexos")
+        ocorrencia = OcorrenciaMemorando.objects.create(
+            memorando=memorando,
+            ordem=ordem,
+            **ocorrencia_data,
+        )
+        LoteOcorrenciaMemorando.objects.bulk_create(
+            [
+                LoteOcorrenciaMemorando(
+                    ocorrencia=ocorrencia,
+                    ordem=ordem_lote,
+                    **lote,
+                )
+                for ordem_lote, lote in enumerate(lotes, start=1)
+            ]
+        )
+        for anexo in anexos:
+            AnexoOcorrenciaMemorando.objects.create(
+                ocorrencia=ocorrencia,
+                nome=anexo["nome"],
+                arquivo=convert_base64_to_contentfile(anexo["arquivo"]),
+            )
+
     @transaction.atomic
     def create(self, validated_data):
-        lotes = validated_data.pop("lotes")
-        anexos = validated_data.pop("anexos")
+        ocorrencias = validated_data.pop("ocorrencias")
         usuario = self.context["request"].user
         memorando = MemorandoOcorrencia.objects.create(
             escola=usuario.vinculo_atual.instituicao,
             criado_por=usuario,
-            **validated_data,
         )
-        LoteMemorandoOcorrencia.objects.bulk_create(
-            [
-                LoteMemorandoOcorrencia(
-                    memorando=memorando,
-                    ordem=ordem,
-                    **lote,
-                )
-                for ordem, lote in enumerate(lotes, start=1)
-            ]
-        )
-        for anexo in anexos:
-            AnexoMemorandoOcorrencia.objects.create(
-                memorando=memorando,
-                nome=anexo["nome"],
-                arquivo=convert_base64_to_contentfile(anexo["arquivo"]),
-            )
+        for ordem, ocorrencia_data in enumerate(ocorrencias, start=1):
+            self._criar_ocorrencia(memorando, ordem, ocorrencia_data)
         return memorando

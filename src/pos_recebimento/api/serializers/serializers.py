@@ -15,10 +15,11 @@ from src.terceirizada.api.serializers.serializers import (
 )
 
 from ...models import (
-    AnexoMemorandoOcorrencia,
+    AnexoOcorrenciaMemorando,
     CronogramaTermoRecebimentoProvisorio,
-    LoteMemorandoOcorrencia,
+    LoteOcorrenciaMemorando,
     MemorandoOcorrencia,
+    OcorrenciaMemorando,
     TermoRecebimentoProvisorio,
 )
 
@@ -195,11 +196,11 @@ class TermoRecebimentoProvisorioSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class LoteMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Lote do Memorando de Ocorrência para leitura."""
+class LoteOcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Lote da Ocorrência do Memorando para leitura."""
 
     class Meta:
-        model = LoteMemorandoOcorrencia
+        model = LoteOcorrenciaMemorando
         fields = (
             "uuid",
             "lote",
@@ -212,19 +213,19 @@ class LoteMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AnexoMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Anexo do Memorando de Ocorrência para leitura."""
+class AnexoOcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Anexo da Ocorrência do Memorando para leitura."""
 
     arquivo = serializers.FileField(read_only=True, use_url=True)
 
     class Meta:
-        model = AnexoMemorandoOcorrencia
+        model = AnexoOcorrenciaMemorando
         fields = ("uuid", "nome", "arquivo")
         read_only_fields = fields
 
 
-class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Memorando de Ocorrência para leitura."""
+class OcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Ocorrência do Memorando para leitura."""
 
     categoria_display = serializers.CharField(
         source="get_categoria_display",
@@ -244,13 +245,14 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     unidade_medida = UnidadeMedidaSimplesSerializer(read_only=True)
-    lotes = LoteMemorandoOcorrenciaSerializer(many=True, read_only=True)
-    anexos = AnexoMemorandoOcorrenciaSerializer(many=True, read_only=True)
+    lotes = LoteOcorrenciaMemorandoSerializer(many=True, read_only=True)
+    anexos = AnexoOcorrenciaMemorandoSerializer(many=True, read_only=True)
 
     class Meta:
-        model = MemorandoOcorrencia
+        model = OcorrenciaMemorando
         fields = (
             "uuid",
+            "ordem",
             "categoria",
             "categoria_display",
             "produto",
@@ -263,5 +265,20 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
             "quantidade_total_problema_devolucao",
             "lotes",
             "anexos",
+        )
+        read_only_fields = fields
+
+
+class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
+    """Memorando de Ocorrência para leitura."""
+
+    ocorrencias = OcorrenciaMemorandoSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = (
+            "uuid",
+            "criado_em",
+            "ocorrencias",
         )
         read_only_fields = fields
