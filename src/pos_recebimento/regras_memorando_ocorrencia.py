@@ -1,8 +1,8 @@
 """Regras de dependência do Memorando de Ocorrência.
 
 Fora de ``models.py`` para não inflar a classe. As strings aqui
-espelham os valores dos ``MemorandoOcorrencia.MOTIVO_*``,
-``MemorandoOcorrencia.TIPO_*`` e ``MemorandoOcorrencia.CATEGORIA_*``.
+espelham os valores dos ``OcorrenciaMemorando.MOTIVO_*``,
+``OcorrenciaMemorando.TIPO_*`` e ``OcorrenciaMemorando.CATEGORIA_*``.
 """
 
 from decimal import Decimal

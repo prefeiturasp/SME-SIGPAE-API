@@ -14,6 +14,7 @@ from ..models import (
     AssinaturaTermoRecebimentoProvisorio,
     CronogramaTermoRecebimentoProvisorio,
     MemorandoOcorrencia,
+    OcorrenciaMemorando,
     TermoRecebimentoProvisorio,
 )
 from ..regras_memorando_ocorrencia import (
@@ -378,7 +379,7 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
     permission_classes = (PermissaoParaRegistrarMemorandoOcorrencia,)
 
     def create(self, request, *args, **kwargs):
-        """Cria o memorando, persiste os lotes e retorna 201."""
+        """Cria o memorando, persiste suas ocorrências, lotes e anexos e retorna 201."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         instance = serializer.save()
@@ -399,11 +400,11 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
 
         return Response(
             {
-                "categorias": to_list(MemorandoOcorrencia.CATEGORIA_CHOICES),
+                "categorias": to_list(OcorrenciaMemorando.CATEGORIA_CHOICES),
                 "tipos_ocorrencia": to_list(
-                    MemorandoOcorrencia.TIPO_OCORRENCIA_CHOICES
+                    OcorrenciaMemorando.TIPO_OCORRENCIA_CHOICES
                 ),
-                "motivos": to_list(MemorandoOcorrencia.MOTIVO_CHOICES),
+                "motivos": to_list(OcorrenciaMemorando.MOTIVO_CHOICES),
                 "tipos_por_categoria": {
                     c: list(ts) for c, ts in TIPOS_POR_CATEGORIA.items()
                 },
