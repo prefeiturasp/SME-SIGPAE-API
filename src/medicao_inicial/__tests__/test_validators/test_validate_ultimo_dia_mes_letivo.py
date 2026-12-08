@@ -132,8 +132,8 @@ class TestValidateUltimoDiaMesLetivo:
 
         assert len(result) == 1
         assert (
-            f"O último dia do mês ({_dia_str(ultimo)}/{mes:02d}) é letivo"
-            in result[0]["erro"]
+            f"O último dia letivo da unidade ({_dia_str(ultimo)}/{mes:02d}) não foi preenchido."
+            == result[0]["erro"]
         )
 
     def test_ultimo_dia_letivo_com_preenchimento(
@@ -503,8 +503,8 @@ class TestValidateUltimoDiaMesLetivo:
         assert len(result) == 2
         for erro in result:
             assert (
-                f"O último dia do mês ({_dia_str(ultimo)}/{mes:02d}) é letivo"
-                in erro["erro"]
+                f"O último dia letivo da unidade ({_dia_str(ultimo)}/{mes:02d}) não foi preenchido."
+                == erro["erro"]
             )
 
     def test_ultimo_dia_fim_de_semana_nao_valida(
@@ -922,8 +922,8 @@ class TestValidateUltimoDiaMesLetivo:
                 {
                     "periodo_escolar": medicao_regular.nome_periodo_grupo,
                     "erro": (
-                        f"O último dia do mês ({_dia_str(ultimo_dia)}/{mes:02d}) "
-                        "é letivo e não foi preenchido."
+                        f"O último dia letivo da unidade ({_dia_str(ultimo_dia)}/{mes:02d})"
+                        " não foi preenchido."
                     ),
                 }
             ]
@@ -963,8 +963,8 @@ class TestValidateUltimoDiaMesLetivo:
             {
                 "periodo_escolar": medicao.nome_periodo_grupo,
                 "erro": (
-                    f"O último dia do mês ({_dia_str(ultimo_dia)}/{mes:02d}) "
-                    "é letivo e não foi preenchido."
+                    f"O último dia letivo da unidade ({_dia_str(ultimo_dia)}/{mes:02d})"
+                    " não foi preenchido."
                 ),
             }
         ]
@@ -997,6 +997,116 @@ class TestValidateUltimoDiaMesLetivo:
 
         assert erros == []
         assert ultimo_dia == 31
+
+    def test_calendario_noite_nao_afeta_outros_periodos(
+        self,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+        escola,
+    ):
+        mes, ano = _get_mes_ano()
+        ultimo = _ultimo_dia(mes, ano)
+        solicitacao = _setup_solicitacao(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            mes,
+            ano,
+            ultimo_dia_eh_letivo=False,
+        )
+        periodo_noite = periodo_escolar_factory.create(nome="NOITE")
+        dia_calendario_factory.create(
+            escola=escola,
+            data=datetime.date(ano, mes, ultimo),
+            dia_letivo=True,
+            periodo_escolar=periodo_noite,
+        )
+        _cria_medicao_e_valores(
+            solicitacao, periodo_escolar_factory, dia=None, escola=escola
+        )
+
+        erros = validate_ultimo_dia_mes_letivo(solicitacao, [])
+
+        assert erros == []
+
+    def test_noite_usa_calendario_proprio(
+        self,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+        escola,
+    ):
+        mes, ano = _get_mes_ano()
+        ultimo = _ultimo_dia(mes, ano)
+        solicitacao = _setup_solicitacao(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            mes,
+            ano,
+            ultimo_dia_eh_letivo=None,
+        )
+        periodo_noite = periodo_escolar_factory.create(nome="NOITE")
+        _tornar_escola_com_alunos_regulares(escola, periodo_noite, mes, ano)
+        dia_calendario_factory.create(
+            escola=escola,
+            data=datetime.date(ano, mes, ultimo),
+            dia_letivo=True,
+            periodo_escolar=periodo_noite,
+        )
+        Medicao.objects.create(
+            solicitacao_medicao_inicial=solicitacao,
+            periodo_escolar=periodo_noite,
+        )
+
+        erros = validate_ultimo_dia_mes_letivo(solicitacao, [])
+
+        assert erros == [
+            {
+                "periodo_escolar": "NOITE",
+                "erro": (
+                    f"O último dia letivo da unidade ({_dia_str(ultimo)}/{mes:02d})"
+                    " não foi preenchido."
+                ),
+            }
+        ]
+
+    def test_matriculados_zero_eh_considerado_preenchido(
+        self,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+        escola,
+    ):
+        mes, ano = _get_mes_ano()
+        ultimo = _ultimo_dia(mes, ano)
+        solicitacao = _setup_solicitacao(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            mes,
+            ano,
+            ultimo_dia_eh_letivo=True,
+        )
+        periodo = periodo_escolar_factory.create(nome="MANHA")
+        _tornar_escola_com_alunos_regulares(escola, periodo, mes, ano)
+        medicao = Medicao.objects.create(
+            solicitacao_medicao_inicial=solicitacao,
+            periodo_escolar=periodo,
+        )
+        categoria = CategoriaMedicao.objects.create(nome=CategoriaMedicao.ALIMENTACAO)
+        ValorMedicao.objects.create(
+            medicao=medicao,
+            categoria_medicao=categoria,
+            dia=_dia_str(ultimo),
+            nome_campo="matriculados",
+            valor="0",
+        )
+
+        erros = validate_ultimo_dia_mes_letivo(solicitacao, [])
+
+        assert erros == []
 
 
 @freeze_time("2025-12-15")
