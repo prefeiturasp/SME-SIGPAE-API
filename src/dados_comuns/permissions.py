@@ -1,3 +1,4 @@
+import environ
 from rest_framework.permissions import BasePermission
 
 from ..core.models import Codae, DiretoriaRegional, Escola
@@ -44,6 +45,8 @@ from .constants import (
     StringsModelosGestaoAlimentacao,
 )
 
+
+env = environ.Env()
 
 def usuario_eh_nutricodae(user):
     return user.vinculo_atual.perfil.nome in [
@@ -317,7 +320,11 @@ class PermissaoParaVisualizarRelatorioFiscalizacaoNutri(BasePermission):
         perfil = usuario.vinculo_atual.perfil.nome
 
         if isinstance(instituicao, DiretoriaRegional):
-            return False
+            ambiente = env("DJANGO_ENV", default="production")
+            if ambiente != "production":
+                return False
+
+            return perfil == COGESTOR_DRE
 
         if isinstance(instituicao, Terceirizada):
             return instituicao.tipo_servico == Terceirizada.TERCEIRIZADA
