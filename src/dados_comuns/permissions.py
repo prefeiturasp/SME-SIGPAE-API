@@ -317,7 +317,7 @@ class PermissaoParaVisualizarRelatorioFiscalizacaoNutri(BasePermission):
         perfil = usuario.vinculo_atual.perfil.nome
 
         if isinstance(instituicao, DiretoriaRegional):
-            return perfil == COGESTOR_DRE
+            return False
 
         if isinstance(instituicao, Terceirizada):
             return instituicao.tipo_servico == Terceirizada.TERCEIRIZADA
