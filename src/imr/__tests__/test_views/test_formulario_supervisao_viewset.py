@@ -311,6 +311,40 @@ def test_cogestor_dre_nao_pode_listar_relatorios_com_filtro(
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
+@pytest.mark.parametrize(
+    "ambiente, status_esperado",
+    [
+        ("development", status.HTTP_403_FORBIDDEN),
+        ("testes", status.HTTP_403_FORBIDDEN),
+        ("homolog", status.HTTP_403_FORBIDDEN),
+        ("production", status.HTTP_200_OK),
+    ],
+)
+def test_acesso_dre_aos_relatorios_por_ambiente(
+    monkeypatch,
+    client_autenticado_cogestor_dre,
+    diretoria_regional_factory,
+    escola_factory,
+    formulario_supervisao_factory,
+    ambiente,
+    status_esperado,
+):
+    monkeypatch.setenv("DJANGO_ENV", ambiente)
+    client, diretoria_regional = client_autenticado_cogestor_dre
+    escola = escola_factory.create(diretoria_regional=diretoria_regional)
+    relatorio = formulario_supervisao_factory.create(escola=escola)
+    outra_diretoria = diretoria_regional_factory.create()
+    outra_escola = escola_factory.create(diretoria_regional=outra_diretoria)
+    formulario_supervisao_factory.create(escola=outra_escola)
+
+    response = client.get("/imr/formulario-supervisao/")
+
+    assert response.status_code == status_esperado
+    if ambiente == "production":
+        assert response.json()["count"] == 1
+        assert response.json()["results"][0]["uuid"] == str(relatorio.uuid)
+
+
 def test_terceirizada_lista_apenas_relatorios_dos_proprios_lotes(
     client_autenticado_terceirizada,
     lote_factory,
