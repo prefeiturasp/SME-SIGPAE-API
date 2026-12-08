@@ -1821,9 +1821,9 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
             token = definir_data_simulada(self._obter_data_simulada_requisicao())
             try:
                 valida_envio_medicao_dividida(instance, date.today())
+                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.cria_valores_medicao_logs_emef_emei(instance)
                 self.cria_valores_medicao_logs_cei(instance)
-                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.valida_finalizar_medicao_emef_emei(instance)
                 self.valida_finalizar_medicao_cemei(instance)
                 self.valida_finalizar_medicao_cei(instance)
