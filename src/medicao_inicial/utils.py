@@ -92,6 +92,7 @@ from src.medicao_inicial.services.relatorio_consolidado_emei_emef import (
     _total_pagamento_emef,
     _total_pagamento_emei,
 )
+from src.medicao_inicial.services.periodo_medicao import filtro_data_no_periodo
 from src.medicao_inicial.services.utils import (
     get_categorias_dietas,
 )
@@ -2802,10 +2803,8 @@ def popula_campos_cei(  # noqa C901
 
 def get_alteracoes_lanche_emergencial(solicitacao):
     escola_uuid = solicitacao.escola.uuid
-    mes = solicitacao.mes
-    ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
-    query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
+    query_set = query_set.filter(**filtro_data_no_periodo(solicitacao, "data_evento"))
     query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(motivo__icontains="Emergencial")
     aux = []
@@ -2865,10 +2864,8 @@ def _get_numero_alunos_kit_lanche(kit_lanche, eh_cemei):
 
 def get_kit_lanche(solicitacao):
     escola_uuid = solicitacao.escola.uuid
-    mes = solicitacao.mes
-    ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
-    query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
+    query_set = query_set.filter(**filtro_data_no_periodo(solicitacao, "data_evento"))
     query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(desc_doc__icontains="Kit Lanche")
     query_set = remover_duplicados(query_set)

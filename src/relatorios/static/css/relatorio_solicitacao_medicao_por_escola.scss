@@ -262,6 +262,19 @@
   }
 }
 
+.primeira-pagina {
+  position: relative;
+  height: 200mm;
+  overflow: hidden;
+}
+
+.rodape-primeira-pagina {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+
 .titulo-assinatura {
   padding: 0;
   font-family: "Roboto", sans-serif;
