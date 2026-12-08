@@ -3,10 +3,13 @@ import json
 from unittest.mock import patch
 
 import pytest
+from django.utils import timezone
 from model_bakery import baker
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 
 from src.cardapio.base.models import (
+    HistoricoHorarioAlimentacao,
     HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
 )
@@ -586,6 +589,359 @@ def test_salvar_horarios_comuns_e_especiais_juntos(
         str(comum.uuid),
         str(especial.uuid),
     }
+
+
+def test_registrar_primeiro_cadastro_no_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    antes_do_cadastro = timezone.now()
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+
+    depois_do_cadastro = timezone.now()
+    assert resposta.status_code == status.HTTP_200_OK
+    registros = HistoricoHorarioAlimentacao.objects.filter(escola=escola)
+    assert registros.count() == 1
+    cadastro = registros.get(
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO
+    )
+    assert cadastro.usuario_id == usuario.pk
+    assert cadastro.nome_escola == escola.nome
+    assert cadastro.nome_responsavel == "Maria da Silva"
+    assert cadastro.perfil_responsavel == usuario.vinculo_atual.perfil.nome
+    assert cadastro.registro_funcional_responsavel == usuario.registro_funcional
+    assert cadastro.data_acao is not None
+    assert antes_do_cadastro <= cadastro.data_acao <= depois_do_cadastro
+
+
+def test_editar_preserva_primeiro_cadastro(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    cadastro_inicial = HistoricoHorarioAlimentacao.objects.filter(
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+    )
+    dados_originais = cadastro_inicial.values().get()
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    dados_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "09:00",
+        "hora_final": "10:00",
+    }
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/",
+        data=json.dumps([dados_edicao]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    assert cadastro_inicial.count() == 1
+    assert cadastro_inicial.values().get() == dados_originais
+    assert HistoricoHorarioAlimentacao.objects.filter(escola=escola).count() == 2
+
+
+def test_substituir_ultima_alteracao_no_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    url = f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/"
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    primeira_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    resposta_edicao = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([primeira_edicao]),
+        content_type="application/json",
+    )
+    assert resposta_edicao.status_code == status.HTTP_200_OK
+    alteracao = HistoricoHorarioAlimentacao.objects.get(
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO,
+    )
+    uuid_alteracao = alteracao.uuid
+    assert alteracao.nome_responsavel == "Maria da Silva"
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    segunda_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+    antes_da_edicao = timezone.now()
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([segunda_edicao]),
+        content_type="application/json",
+    )
+
+    depois_da_edicao = timezone.now()
+    assert resposta.status_code == status.HTTP_200_OK
+    alteracao.refresh_from_db()
+    assert alteracao.uuid == uuid_alteracao
+    assert alteracao.usuario_id == usuario.pk
+    assert alteracao.nome_responsavel == "João Santos"
+    assert alteracao.perfil_responsavel == usuario.vinculo_atual.perfil.nome
+    assert alteracao.registro_funcional_responsavel == usuario.registro_funcional
+    assert antes_da_edicao <= alteracao.data_acao <= depois_da_edicao
+    registros = HistoricoHorarioAlimentacao.objects.filter(escola=escola)
+    assert registros.count() == 2
+    assert registros.filter(
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO
+    ).count() == 1
+
+
+def test_horarios_iguais_preservam_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    url = f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/"
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    dados_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "09:00",
+        "hora_final": "10:00",
+    }
+    resposta_edicao = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_edicao]),
+        content_type="application/json",
+    )
+    assert resposta_edicao.status_code == status.HTTP_200_OK
+    registros = HistoricoHorarioAlimentacao.objects.filter(
+        escola=escola
+    ).order_by("tipo_acao")
+    assert registros.count() == 2
+    dados_originais = list(registros.values())
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+
+    resposta = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_edicao]),
+        content_type="application/json",
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    assert list(registros.values()) == dados_originais
+
+
+def test_consultar_historico_de_horarios(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+):
+    data_alteracao = timezone.now()
+    if timezone.is_aware(data_alteracao):
+        data_alteracao = timezone.localtime(data_alteracao)
+    data_cadastro = data_alteracao - datetime.timedelta(days=1)
+    dados_responsavel = {
+        "nome_escola": escola.nome,
+        "nome_responsavel": "Maria da Silva",
+        "perfil_responsavel": "DIRETOR_UE",
+        "registro_funcional_responsavel": "1234567",
+    }
+    alteracao = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.ULTIMA_ALTERACAO,
+        data_acao=data_alteracao,
+        **dados_responsavel,
+    )
+    cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=data_cadastro,
+        **dados_responsavel,
+    )
+
+    resposta = client_autenticado_vinculo_escola_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/"
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    assert resposta.json() == {
+        "results": [
+            {
+                **dados_responsavel,
+                "uuid": str(cadastro.uuid),
+                "tipo_acao": "PRIMEIRO_CADASTRO",
+                "tipo_acao_descricao": "Primeiro cadastro",
+                "data_acao": data_cadastro.strftime("%d/%m/%Y %H:%M"),
+            },
+            {
+                **dados_responsavel,
+                "uuid": str(alteracao.uuid),
+                "tipo_acao": "ULTIMA_ALTERACAO",
+                "tipo_acao_descricao": "Última alteração",
+                "data_acao": data_alteracao.strftime("%d/%m/%Y %H:%M"),
+            },
+        ]
+    }
+
+
+def test_historico_mostra_apenas_escola_do_usuario(
+    client_autenticado_vinculo_escola_cardapio,
+    escola,
+):
+    outra_escola = baker.make(
+        StringsCaminhoModelos.MODEL_ESCOLA.value,
+        nome="EMEF OUTRA ESCOLA",
+    )
+    cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        nome_escola=escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+    outro_cadastro = baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=outra_escola,
+        nome_escola=outra_escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+
+    resposta = client_autenticado_vinculo_escola_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/",
+        {"escola_uuid": str(outra_escola.uuid)},
+    )
+
+    assert resposta.status_code == status.HTTP_200_OK
+    registros = resposta.json()["results"]
+    assert [registro["uuid"] for registro in registros] == [str(cadastro.uuid)]
+    assert registros[0]["nome_escola"] == escola.nome
+    assert str(outro_cadastro.uuid) not in {
+        registro["uuid"] for registro in registros
+    }
+
+
+def test_historico_bloqueia_usuario_sem_permissao(
+    client_autenticado_vinculo_dre_cardapio,
+    escola,
+):
+    baker.make(
+        HistoricoHorarioAlimentacao,
+        escola=escola,
+        nome_escola=escola.nome,
+        tipo_acao=HistoricoHorarioAlimentacao.PRIMEIRO_CADASTRO,
+        data_acao=None,
+    )
+
+    resposta = client_autenticado_vinculo_dre_cardapio.get(
+        f"/{ENDPOINT_HORARIO_DO_COMBO}/historico/"
+    )
+
+    assert resposta.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_erro_ao_salvar_preserva_horarios_e_historico(
+    client_autenticado_vinculo_escola_cardapio,
+    usuario_vinculo_escola_cardapio,
+    escola,
+    dados_horario_alimentacao,
+):
+    usuario = usuario_vinculo_escola_cardapio[0]
+    usuario.nome = "Maria da Silva"
+    usuario.save(update_fields=["nome"])
+    url = f"/{ENDPOINT_HORARIO_DO_COMBO}/salvar-horarios/"
+    resposta_cadastro = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([dados_horario_alimentacao]),
+        content_type="application/json",
+    )
+    assert resposta_cadastro.status_code == status.HTTP_200_OK
+    primeira_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "08:00",
+        "hora_final": "09:00",
+    }
+    resposta_edicao = client_autenticado_vinculo_escola_cardapio.post(
+        url,
+        data=json.dumps([primeira_edicao]),
+        content_type="application/json",
+    )
+    assert resposta_edicao.status_code == status.HTTP_200_OK
+    horarios = HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.filter(
+        escola=escola
+    ).order_by("id")
+    registros = HistoricoHorarioAlimentacao.objects.filter(
+        escola=escola
+    ).order_by("id")
+    assert registros.count() == 2
+    horarios_originais = list(horarios.values())
+    historico_original = list(registros.values())
+    usuario.nome = "João Santos"
+    usuario.save(update_fields=["nome"])
+    segunda_edicao = {
+        **dados_horario_alimentacao,
+        "hora_inicial": "10:00",
+        "hora_final": "11:00",
+    }
+
+    with patch(
+        "src.cardapio.base.api.viewsets."
+        "HorarioAlimentacaoSerializer.to_representation",
+        side_effect=ValidationError("Falha ao gerar a resposta."),
+    ):
+        resposta = client_autenticado_vinculo_escola_cardapio.post(
+            url,
+            data=json.dumps([segunda_edicao]),
+            content_type="application/json",
+        )
+
+    assert resposta.status_code == status.HTTP_400_BAD_REQUEST
+    assert resposta.json() == ["Falha ao gerar a resposta."]
+    assert list(horarios.values()) == horarios_originais
+    assert list(registros.values()) == historico_original
 
 
 def test_editar_horarios(
