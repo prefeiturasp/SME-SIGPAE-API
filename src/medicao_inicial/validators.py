@@ -243,8 +243,9 @@ def validate_ultimo_dia_mes_letivo(
         medicoes = medicoes.filter(periodo_escolar__in=periodos_regulares)
 
     for medicao in medicoes:
-        dias_letivos_uteis = _dias_letivos_uteis_da_medicao(
-            instance.escola, medicao, mes, ano
+        dias_letivos_uteis = filtrar_dias_no_periodo(
+            instance,
+            _dias_letivos_uteis_da_medicao(instance.escola, medicao, mes, ano),
         )
         if not dias_letivos_uteis:
             continue
