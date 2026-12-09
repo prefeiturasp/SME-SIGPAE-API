@@ -837,6 +837,39 @@ def test_url_endpoint_relatorio_pdf(
     assert response.json() == {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO}
 
 
+@pytest.mark.parametrize(
+    "dividida, sufixo_esperado",
+    [
+        (True, " (EMPRESA ANTERIOR LTDA) - 4/2023.pdf"),
+        (False, "EMEF TESTE - 4/2023.pdf"),
+    ],
+)
+def test_url_endpoint_relatorio_pdf_nome_arquivo_medicao_dividida(
+    client_autenticado_da_escola,
+    solicitacao_medicao_inicial_com_valores_repeticao,
+    dividida,
+    sufixo_esperado,
+):
+    solicitacao = solicitacao_medicao_inicial_com_valores_repeticao
+    solicitacao.rastro_terceirizada = baker.make(
+        "Terceirizada", razao_social="EMPRESA ANTERIOR LTDA"
+    )
+    solicitacao.data_final = datetime.date(2023, 4, 17) if dividida else None
+    solicitacao.save()
+
+    with patch(
+        "src.medicao_inicial.api.viewsets."
+        "gera_pdf_relatorio_solicitacao_medicao_por_escola_async.delay"
+    ) as mock_delay:
+        response = client_autenticado_da_escola.get(
+            "/medicao-inicial/solicitacao-medicao-inicial/relatorio-pdf/"
+            f"?uuid={solicitacao.uuid}",
+        )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert mock_delay.call_args.kwargs["nome_arquivo"].endswith(sufixo_esperado)
+
+
 def test_url_endpoint_relatorio_unificado_pdf_sem_mes_referencia(
     client_autenticado_diretoria_regional,
     grupo_escolar,

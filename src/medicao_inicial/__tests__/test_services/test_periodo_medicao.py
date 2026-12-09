@@ -1,4 +1,5 @@
 import datetime
+from unittest import mock
 
 import pytest
 from model_bakery import baker
@@ -379,3 +380,44 @@ class TestGetListaDiasLetivosNoPeriodo:
         dias = get_lista_dias_letivos(solicitacao, escola, periodo_manha)
 
         assert sorted(dias) == esperado
+
+
+class TestSolicitadoNoPeriodoDaMedicao:
+    """Kit lanche e lanche emergencial (coluna "solicitado" do PDF) só
+    entram nos dias do período de atendimento da empresa da medição."""
+
+    @pytest.mark.parametrize(
+        "funcao", ["get_kit_lanche", "get_alteracoes_lanche_emergencial"]
+    )
+    @pytest.mark.parametrize(
+        "medicao, inicio, fim",
+        [
+            ("medicao_normal", datetime.date(2026, 6, 1), datetime.date(2026, 6, 30)),
+            (
+                "medicao_empresa_x",
+                datetime.date(2026, 6, 1),
+                datetime.date(2026, 6, 17),
+            ),
+            (
+                "medicao_empresa_y",
+                datetime.date(2026, 6, 18),
+                datetime.date(2026, 6, 30),
+            ),
+        ],
+    )
+    def test_filtra_pelo_periodo_da_medicao(
+        self, request, funcao, medicao, inicio, fim
+    ):
+        from src.medicao_inicial import utils
+
+        solicitacao = request.getfixturevalue(medicao)
+        query_set = mock.MagicMock()
+        query_set.filter.return_value = query_set
+        query_set.__iter__.return_value = iter([])
+
+        with mock.patch.object(
+            utils.SolicitacoesEscola, "get_autorizados", return_value=query_set
+        ):
+            assert getattr(utils, funcao)(solicitacao) == []
+
+        query_set.filter.assert_any_call(data_evento__gte=inicio, data_evento__lte=fim)
