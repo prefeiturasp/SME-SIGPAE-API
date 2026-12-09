@@ -1125,3 +1125,109 @@ def test_filtrar_dias_anteriores_nao_altera_outros_meses():
         15,
         22,
     ]
+
+
+class TestValidateUltimoDiaMedicaoDividida:
+    """Medição dividida por transferência de lote: o último dia letivo exigido
+    é o último dia letivo dentro do período de apontamento da empresa."""
+
+    # abril/2025: 10/04 (quinta) e 30/04 (quarta) são dias úteis
+    MES, ANO = 4, 2025
+    FIM_EMPRESA_X = datetime.date(2025, 4, 10)
+    INICIO_EMPRESA_Y = datetime.date(2025, 4, 11)
+
+    def _cria_solicitacao_dividida(
+        self,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        escola,
+        **periodo,
+    ):
+        solicitacao = solicitacao_medicao_inicial_factory.create(
+            escola=escola,
+            mes=f"{self.MES:02d}",
+            ano=str(self.ANO),
+            rastro_terceirizada=escola.lote.terceirizada,
+            **periodo,
+        )
+        for dia in (self.FIM_EMPRESA_X.day, _ultimo_dia(self.MES, self.ANO)):
+            dia_calendario_factory.create(
+                escola=escola,
+                data=datetime.date(self.ANO, self.MES, dia),
+                dia_letivo=True,
+            )
+        return solicitacao
+
+    @pytest.mark.parametrize("escola_fixture", ["escola", "escola_cei"])
+    def test_empresa_anterior_nao_exige_ultimo_dia_do_mes_fora_do_periodo(
+        self,
+        request,
+        escola_fixture,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+    ):
+        escola = request.getfixturevalue(escola_fixture)
+        solicitacao = self._cria_solicitacao_dividida(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            data_final=self.FIM_EMPRESA_X,
+        )
+        _cria_medicao_e_valores(
+            solicitacao,
+            periodo_escolar_factory,
+            dia=self.FIM_EMPRESA_X.day,
+            escola=escola,
+        )
+
+        assert validate_ultimo_dia_mes_letivo(solicitacao, []) == []
+
+    @pytest.mark.parametrize("escola_fixture", ["escola", "escola_cei"])
+    def test_empresa_anterior_exige_ultimo_dia_letivo_do_periodo(
+        self,
+        request,
+        escola_fixture,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+    ):
+        escola = request.getfixturevalue(escola_fixture)
+        solicitacao = self._cria_solicitacao_dividida(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            data_final=self.FIM_EMPRESA_X,
+        )
+        _cria_medicao_e_valores(
+            solicitacao, periodo_escolar_factory, dia=None, escola=escola
+        )
+
+        result = validate_ultimo_dia_mes_letivo(solicitacao, [])
+
+        assert len(result) == 1
+        assert result[0]["erro"] == (
+            "O último dia letivo da unidade (10/04) não foi preenchido."
+        )
+
+    @pytest.mark.parametrize("escola_fixture", ["escola", "escola_cei"])
+    def test_empresa_anterior_sem_dia_letivo_no_periodo_nao_gera_erro(
+        self,
+        request,
+        escola_fixture,
+        solicitacao_medicao_inicial_factory,
+        dia_calendario_factory,
+        periodo_escolar_factory,
+    ):
+        escola = request.getfixturevalue(escola_fixture)
+        solicitacao = self._cria_solicitacao_dividida(
+            solicitacao_medicao_inicial_factory,
+            dia_calendario_factory,
+            escola,
+            data_final=datetime.date(self.ANO, self.MES, 1),
+        )
+        _cria_medicao_e_valores(
+            solicitacao, periodo_escolar_factory, dia=None, escola=escola
+        )
+
+        assert validate_ultimo_dia_mes_letivo(solicitacao, []) == []
