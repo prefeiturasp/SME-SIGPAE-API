@@ -55,7 +55,11 @@ from .models import (
     ValorMedicao,
 )
 from .recreio_nas_ferias.models import RecreioNasFeriasUnidadeParticipante
-from .services.periodo_medicao import filtrar_dias_no_periodo, filtro_data_no_periodo
+from .services.periodo_medicao import (
+    data_no_periodo,
+    filtrar_dias_no_periodo,
+    filtro_data_no_periodo,
+)
 from .utils import (
     agrupa_permissoes_especiais_por_dia,
     get_linhas_da_tabela,
@@ -1481,7 +1485,11 @@ def _get_dias_kit_lanche_passeio_cei(solicitacao):
             if data < hoje
         }
 
-    return dias_kit_lanche
+    return {
+        data: faixas_etarias
+        for data, faixas_etarias in dias_kit_lanche.items()
+        if data_no_periodo(solicitacao, data)
+    }
 
 
 def _possui_dia_kit_lanche_sem_frequencia(medicao, categoria, dias_kit_lanche):
@@ -2609,6 +2617,7 @@ def validate_lancamento_inclusoes_cei(solicitacao, lista_erros):
             periodo_escolar__isnull=True,
         ).values_list("data__day", flat=True)
     )
+    dias_nao_letivos = filtrar_dias_no_periodo(solicitacao, dias_nao_letivos)
 
     lista_erros = get_lista_erros_inclusoes_cei(
         dias_nao_letivos,
@@ -2727,6 +2736,7 @@ def validate_lancamento_inclusoes_dietas_cei(solicitacao, lista_erros):
             periodo_escolar__isnull=True,
         ).values_list("data__day", flat=True)
     )
+    dias_nao_letivos = filtrar_dias_no_periodo(solicitacao, dias_nao_letivos)
     categorias = CategoriaMedicao.objects.exclude(
         nome__icontains=CategoriaMedicao.ALIMENTACAO
     ).exclude(nome__icontains="ENTERAL")
@@ -3000,6 +3010,7 @@ def validate_lancamento_dietas_cei(solicitacao, lista_erros):
     dias_letivos_uteis = filtrar_dias_anteriores_dezembro(
         solicitacao, dias_letivos_uteis
     )
+    dias_letivos_uteis = filtrar_dias_no_periodo(solicitacao, dias_letivos_uteis)
     for categoria in categorias:
         classificacoes = get_classificacoes_dietas_cei(categoria)
         for dia in dias_letivos_uteis:
