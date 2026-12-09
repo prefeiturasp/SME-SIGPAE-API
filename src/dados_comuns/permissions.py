@@ -48,6 +48,7 @@ from .constants import (
 
 env = environ.Env()
 
+
 def usuario_eh_nutricodae(user):
     return user.vinculo_atual.perfil.nome in [
         COORDENADOR_DIETA_ESPECIAL,
