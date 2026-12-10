@@ -106,14 +106,18 @@ class MemorandoOcorrenciaAdmin(admin.ModelAdmin):
     """Admin do Memorando de Ocorrência com inline das ocorrências."""
 
     list_display = (
+        "numero",
         "uuid",
         "escola",
+        "status",
         "criado_por",
         "criado_em",
     )
+    list_filter = ("status",)
     inlines = (OcorrenciaMemorandoInline,)
-    readonly_fields = ("uuid", "criado_em", "alterado_em", "criado_por")
+    readonly_fields = ("numero", "uuid", "criado_em", "alterado_em", "criado_por")
     search_fields = (
+        "numero",
         "escola__nome",
         "escola__codigo_eol",
         "uuid",

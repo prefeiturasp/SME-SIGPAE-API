@@ -269,15 +269,79 @@ class OcorrenciaMemorandoSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def _valores_unicos_ordenados(itens):
+    """Retorna os valores não vazios sem duplicatas preservando a ordem."""
+    vistos = set()
+    resultado = []
+    for item in itens:
+        if item and item not in vistos:
+            vistos.add(item)
+            resultado.append(item)
+    return resultado
+
+
+class MemorandoOcorrenciaListagemSerializer(serializers.ModelSerializer):
+    """Serializador para a listagem de Memorandos de Ocorrências."""
+
+    categorias = serializers.SerializerMethodField()
+    produtos = serializers.SerializerMethodField()
+    tipos_ocorrencia = serializers.SerializerMethodField()
+    data_registro = serializers.SerializerMethodField()
+    status_display = serializers.CharField(
+        source="get_status_display",
+        read_only=True,
+    )
+
+    def get_categorias(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.get_categoria_display() for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_produtos(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.produto for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_tipos_ocorrencia(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.get_tipo_ocorrencia_display()
+            for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_data_registro(self, obj):
+        return obj.criado_em.strftime(FORMATO_DATA_BRASILEIRO)
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = (
+            "uuid",
+            "numero",
+            "categorias",
+            "produtos",
+            "tipos_ocorrencia",
+            "data_registro",
+            "status",
+            "status_display",
+        )
+        read_only_fields = fields
+
+
 class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
     """Memorando de Ocorrência para leitura."""
 
+    status_display = serializers.CharField(
+        source="get_status_display",
+        read_only=True,
+    )
     ocorrencias = OcorrenciaMemorandoSerializer(many=True, read_only=True)
 
     class Meta:
         model = MemorandoOcorrencia
         fields = (
             "uuid",
+            "numero",
+            "status",
+            "status_display",
             "criado_em",
             "ocorrencias",
         )

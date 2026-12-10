@@ -25,16 +25,18 @@ from ..regras_memorando_ocorrencia import (
     TIPOS_POR_CATEGORIA,
     TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA,
 )
-from .filters import TermoRecebimentoProvisorioFilter
+from .filters import MemorandoOcorrenciaFilter, TermoRecebimentoProvisorioFilter
 from .permissions import (
     PermissaoParaAcessarPainelAssinaturas,
     PermissaoParaAssinarTermoRecebimentoProvisorio,
     PermissaoParaCadastrarTermoRecebimentoProvisorio,
     PermissaoParaGerarPdfTermoRecebimentoProvisorio,
     PermissaoParaRegistrarMemorandoOcorrencia,
+    PermissaoParaVisualizarMemorandoOcorrencia,
     PermissaoParaVisualizarTermoRecebimentoProvisorio,
 )
 from .serializers.serializers import (
+    MemorandoOcorrenciaListagemSerializer,
     MemorandoOcorrenciaSerializer,
     TermoRecebimentoProvisorioListagemSerializer,
     TermoRecebimentoProvisorioPainelAssinaturaSerializer,
@@ -370,13 +372,59 @@ class TermoRecebimentoProvisorioViewSet(
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)
 
 
-class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
-    """Cadastro de ocorrências do Memorando de Ocorrências."""
+class MemorandoOcorrenciaViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Cadastro e listagem de ocorrências do Memorando de Ocorrências."""
 
     lookup_field = "uuid"
     queryset = MemorandoOcorrencia.objects.all()
     serializer_class = MemorandoOcorrenciaCreateSerializer
     permission_classes = (PermissaoParaRegistrarMemorandoOcorrencia,)
+    filter_backends = (filters.DjangoFilterBackend,)
+    filterset_class = MemorandoOcorrenciaFilter
+    pagination_class = DefaultPagination
+
+    def get_permissions(self):
+        """Usa mensagem adequada para ações de leitura e escrita."""
+        if self.action in ("list", "opcoes"):
+            return [PermissaoParaVisualizarMemorandoOcorrencia()]
+        return [PermissaoParaRegistrarMemorandoOcorrencia()]
+
+    def get_queryset(self):
+        """Retorna apenas os memorandos da escola do vínculo atual do usuário."""
+        vinculo = getattr(self.request.user, "vinculo_atual", None)
+        if not vinculo:
+            return MemorandoOcorrencia.objects.none()
+        queryset = MemorandoOcorrencia.objects.filter(
+            escola=vinculo.instituicao
+        ).order_by("-criado_em", "-id")
+        if self.action == "list":
+            return queryset.prefetch_related("ocorrencias")
+        return queryset
+
+    def get_serializer_class(self):
+        """Retorna o serializer adequado conforme a ação."""
+        if self.action == "list":
+            return MemorandoOcorrenciaListagemSerializer
+        return MemorandoOcorrenciaCreateSerializer
+
+    def list(self, request, *args, **kwargs):
+        """Lista os memorandos de ocorrências da escola (paginado e filtrável)."""
+        queryset = (
+            self.filter_queryset(self.get_queryset())
+            .order_by("-criado_em", "-id")
+            .distinct()
+        )
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     def create(self, request, *args, **kwargs):
         """Cria o memorando, persiste suas ocorrências, lotes e anexos e retorna 201."""
@@ -389,7 +437,7 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
 
     @action(detail=False, methods=["get"], url_path="opcoes")
     def opcoes(self, request):
-        """Opções e regras de dependência para popular o formulário."""
+        """Opções e regras de dependência para popular formulário e filtros."""
 
         def to_list(choices):
             return [{"valor": v, "label": label} for v, label in choices]
@@ -405,6 +453,7 @@ class MemorandoOcorrenciaViewSet(mixins.CreateModelMixin, viewsets.GenericViewSe
                     OcorrenciaMemorando.TIPO_OCORRENCIA_CHOICES
                 ),
                 "motivos": to_list(OcorrenciaMemorando.MOTIVO_CHOICES),
+                "status": to_list(MemorandoOcorrencia.STATUS_CHOICES),
                 "tipos_por_categoria": {
                     c: list(ts) for c, ts in TIPOS_POR_CATEGORIA.items()
                 },

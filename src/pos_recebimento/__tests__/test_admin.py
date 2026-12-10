@@ -24,19 +24,24 @@ def test_memorando_ocorrencia_admin_configurado():
     )
 
     assert admin_instance.list_display == (
+        "numero",
         "uuid",
         "escola",
+        "status",
         "criado_por",
         "criado_em",
     )
+    assert admin_instance.list_filter == ("status",)
     assert admin_instance.inlines == (OcorrenciaMemorandoInline,)
     assert admin_instance.readonly_fields == (
+        "numero",
         "uuid",
         "criado_em",
         "alterado_em",
         "criado_por",
     )
     assert admin_instance.search_fields == (
+        "numero",
         "escola__nome",
         "escola__codigo_eol",
         "uuid",

@@ -6482,3 +6482,37 @@ class FluxoTermoRecebimentoProvisorio(xwf_models.WorkflowEnabled, models.Model):
 
     class Meta:
         abstract = True
+
+
+class MemorandoOcorrenciaWorkflow(xwf_models.Workflow):
+    """Workflow do Memorando de Ocorrências (módulo Pós-Recebimento)."""
+
+    log_model = ""  # Disable logging to database
+
+    AGUARDANDO_ANALISE = "AGUARDANDO_ANALISE"
+    APROVADO = "APROVADO"
+    PENDENTE_CORRECAO = "PENDENTE_CORRECAO"
+    REPROVADO = "REPROVADO"
+    APROVADO_PARCIALMENTE = "APROVADO_PARCIALMENTE"
+
+    states = (
+        (AGUARDANDO_ANALISE, "Aguardando Análise"),
+        (APROVADO, "Aprovado"),
+        (PENDENTE_CORRECAO, "Pendente de Correção"),
+        (REPROVADO, "Reprovado"),
+        (APROVADO_PARCIALMENTE, "Aprovado Parcialmente"),
+    )
+
+    transitions = ()
+
+    initial_state = AGUARDANDO_ANALISE
+
+
+class FluxoMemorandoOcorrencia(xwf_models.WorkflowEnabled, models.Model):
+    """Classe abstrata que adiciona o workflow do Memorando de Ocorrências."""
+
+    workflow_class = MemorandoOcorrenciaWorkflow
+    status = xwf_models.StateField(workflow_class, max_length=30)
+
+    class Meta:
+        abstract = True
