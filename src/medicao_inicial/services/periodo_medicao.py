@@ -16,6 +16,11 @@ Medições não divididas usam o mês inteiro.
 
 
 def numero_contrato_no_periodo(solicitacao) -> str | None:
+    contrato = contrato_no_periodo(solicitacao)
+    return contrato.numero if contrato else None
+
+
+def contrato_no_periodo(solicitacao) -> Contrato | None:
     terceirizada = solicitacao.terceirizada_responsavel
     if not terceirizada:
         return None
@@ -33,7 +38,7 @@ def numero_contrato_no_periodo(solicitacao) -> str | None:
     contrato = lote and contratos_vigentes.filter(lotes=lote).first()
     if not contrato and contratos_vigentes.count() == 1:
         contrato = contratos_vigentes.first()
-    return contrato.numero if contrato else None
+    return contrato or None
 
 
 def filtrar_dias_no_periodo(solicitacao, dias: Iterable) -> list:

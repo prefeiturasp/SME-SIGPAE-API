@@ -50,7 +50,7 @@ from src.medicao_inicial.models import (
 from src.medicao_inicial.recreio_nas_ferias.api.serializers import (
     RecreioNasFeriasSerializer,
 )
-from src.medicao_inicial.services.periodo_medicao import numero_contrato_no_periodo
+from src.medicao_inicial.services.periodo_medicao import contrato_no_periodo
 from src.terceirizada.api.serializers.serializers import (
     EditalSimplesSerializer,
     LoteSimplesSerializer,
@@ -161,7 +161,11 @@ class PeriodoAtendimentoTerceirizadaMixin(serializers.Serializer):
             "nome_fantasia": terceirizada.nome_fantasia,
         }
         if obj.eh_medicao_dividida:
-            dados["numero_contrato"] = numero_contrato_no_periodo(obj)
+            contrato = contrato_no_periodo(obj)
+            edital = contrato.edital if contrato else None
+            dados["numero_contrato"] = contrato.numero if contrato else None
+            dados["edital_uuid"] = str(edital.uuid) if edital else None
+            dados["eh_imr"] = bool(edital and edital.eh_imr)
         return dados
 
 
