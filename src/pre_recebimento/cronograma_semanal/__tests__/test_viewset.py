@@ -97,6 +97,25 @@ class TestCronogramaSemanalViewSet:
             }
         ]
 
+    def test_dilog_visualizacao_pode_consultar_relatorio_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronograma_semanal_para_relatorio
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        cronograma = cronograma_semanal_para_relatorio
+
+        resposta = cliente.get("/cronogramas-semanais/listagem-relatorio/")
+
+        assert resposta.status_code == status.HTTP_200_OK
+        dados = resposta.json()
+        assert dados["count"] == 1
+        assert len(dados["results"]) == 1
+        registro = dados["results"][0]
+        assert registro["uuid"] == str(cronograma.uuid)
+        assert registro["numero"] == cronograma.numero
+        assert registro["status"] == cronograma.get_status_display()
+
     def test_post_rascunho_sucesso(
         self,
         client_autenticado_vinculo_dilog_cronograma,
