@@ -349,6 +349,25 @@ class TestCronogramaSemanalViewSet:
         assert resposta.status_code == status.HTTP_403_FORBIDDEN
         assert CronogramaSemanal.objects.count() == quantidade_anterior
 
+    def test_dilog_visualizacao_nao_pode_editar_cronograma_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronograma_semanal_rascunho
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        cronograma = cronograma_semanal_rascunho
+        observacoes_anteriores = cronograma.observacoes
+
+        resposta = cliente.patch(
+            f"/cronogramas-semanais/{cronograma.uuid}/",
+            {"observacoes": "Observação alterada sem permissão"},
+            content_type="application/json"
+        )
+
+        assert resposta.status_code == status.HTTP_403_FORBIDDEN
+        cronograma.refresh_from_db()
+        assert cronograma.observacoes == observacoes_anteriores
+
     def test_permissao_negada_nao_autenticado(
         self, payload_cronograma_semanal_rascunho
     ):
