@@ -116,6 +116,26 @@ class TestCronogramaSemanalViewSet:
         assert registro["numero"] == cronograma.numero
         assert registro["status"] == cronograma.get_status_display()
 
+    def test_dilog_visualizacao_pode_filtrar_relatorio_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronogramas_semanais_relatorio
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        primeiro, segundo = cronogramas_semanais_relatorio
+
+        resposta = cliente.get(
+            "/cronogramas-semanais/listagem-relatorio/",
+            {"numero_cronograma_semanal": primeiro.numero}
+        )
+
+        assert resposta.status_code == status.HTTP_200_OK
+        dados = resposta.json()
+        assert dados["count"] == 1
+        uuids_retornados = [registro["uuid"] for registro in dados["results"]]
+        assert uuids_retornados == [str(primeiro.uuid)]
+        assert str(segundo.uuid) not in uuids_retornados
+
     def test_post_rascunho_sucesso(
         self,
         client_autenticado_vinculo_dilog_cronograma,
