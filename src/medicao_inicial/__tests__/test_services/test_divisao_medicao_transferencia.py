@@ -16,7 +16,9 @@ from src.medicao_inicial.tasks import buscar_solicitacao_mes_anterior
 
 pytestmark = pytest.mark.django_db
 
-EM_PREENCHIMENTO = SolicitacaoMedicaoInicialWorkflow.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
+EM_PREENCHIMENTO = (
+    SolicitacaoMedicaoInicialWorkflow.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
+)
 VIRADA = datetime.date(2026, 6, 18)
 
 
@@ -120,7 +122,9 @@ class TestDividirMedicoes:
         "cenario",
         ["virada_no_dia_1", "sem_empresa_anterior", "mesma_empresa"],
     )
-    def test_nao_divide(self, escola, medicao_junho, empresa_anterior, empresa_nova, cenario):
+    def test_nao_divide(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova, cenario
+    ):
         anterior, nova, virada = empresa_anterior, empresa_nova, VIRADA
         if cenario == "virada_no_dia_1":
             virada = datetime.date(2026, 6, 1)
@@ -129,30 +133,57 @@ class TestDividirMedicoes:
         else:
             nova = empresa_anterior
 
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, anterior, nova, virada
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, anterior, nova, virada
+            )
+            == []
+        )
         medicao_junho.refresh_from_db()
         assert medicao_junho.data_final is None
         assert _medicoes_de_junho(escola).count() == 1
 
-    def test_nao_divide_escola_que_nao_e_emef(
+    def test_nao_divide_escola_fora_do_escopo(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova
+    ):
+        escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais="CEMEI")
+        escola.save()
+
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
+        assert _medicoes_de_junho(escola).count() == 1
+
+    def test_divide_escola_cei(
         self, escola, medicao_junho, empresa_anterior, empresa_nova
     ):
         escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais="CEI DIRET")
         escola.save()
 
-        assert dividir_medicoes_por_transferencia_de_lote(
+        novas = dividir_medicoes_por_transferencia_de_lote(
             escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
-        assert _medicoes_de_junho(escola).count() == 1
+        )
+
+        assert len(novas) == 1
+        medicao_junho.refresh_from_db()
+        assert medicao_junho.rastro_terceirizada == empresa_anterior
+        assert medicao_junho.data_final == datetime.date(2026, 6, 17)
+        assert novas[0].rastro_terceirizada == empresa_nova
+        assert novas[0].data_inicial == VIRADA
+        assert _medicoes_de_junho(escola).count() == 2
 
     def test_sem_medicao_no_mes_nao_faz_nada(
         self, escola, empresa_anterior, empresa_nova, usuario_admin
     ):
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
         assert not _medicoes_de_junho(escola).exists()
 
     def test_nao_divide_medicao_de_recreio(
@@ -166,9 +197,12 @@ class TestDividirMedicoes:
             recreio_nas_ferias=baker.make("RecreioNasFerias"),
         )
 
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
 
 
 class TestTransferirLote:

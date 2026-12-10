@@ -178,6 +178,8 @@ class TestTerceirizadaResponsavelSerializada:
             "uuid": str(empresa_y.uuid),
             "nome_fantasia": "EMPRESA Y",
             "numero_contrato": "ABCD1234/2026",
+            "edital_uuid": None,
+            "eh_imr": False,
         }
 
     def test_medicao_normal_mantem_o_formato_anterior(self, medicao_normal):

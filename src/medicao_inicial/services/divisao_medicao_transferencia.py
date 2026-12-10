@@ -23,7 +23,7 @@ escola do lote é dividida em duas:
 - uma nova é criada para a empresa que assume o lote, com apontamentos a
   partir do dia da virada (``data_inicial``).
 
-Nesta etapa apenas escolas EMEF/EMEI/CIEJA são divididas.
+Nesta etapa apenas escolas EMEF/EMEI/CIEJA e CEI são divididas.
 """
 
 
@@ -50,7 +50,7 @@ def dividir_medicoes_por_transferencia_de_lote(
 
     novas = []
     for escola in lote.escolas.all():
-        if not escola.eh_emef_emei_cieja:
+        if not (escola.eh_emef_emei_cieja or escola.eh_cei):
             continue
         nova = _dividir_medicao_da_escola(
             escola, terceirizada_anterior, terceirizada_nova, data_virada
