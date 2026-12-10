@@ -7,7 +7,11 @@ from django.db import models
 from src.core.models import Escola
 from src.dados_comuns.behaviors import CriadoPor, ModeloBase, TemLogs
 from src.dados_comuns.constants import StringsVerboseNameModels
-from src.dados_comuns.fluxo_status import FluxoTermoRecebimentoProvisorio
+from src.dados_comuns.fluxo_status import (
+    FluxoMemorandoOcorrencia,
+    FluxoTermoRecebimentoProvisorio,
+    MemorandoOcorrenciaWorkflow,
+)
 from src.dados_comuns.validators import validate_file_size_10mb
 from src.pre_recebimento.base.models import UnidadeMedida
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
@@ -196,13 +200,34 @@ class AssinaturaTermoRecebimentoProvisorio(ModeloBase):
         unique_together = [("termo", "usuario")]
 
 
-class MemorandoOcorrencia(ModeloBase, CriadoPor):
+class MemorandoOcorrencia(ModeloBase, CriadoPor, FluxoMemorandoOcorrencia):
     """Memorando de Ocorrências registrado pela Unidade Educacional.
 
     Agrupa uma ou mais ocorrências (``OcorrenciaMemorando``) registradas
     em conjunto pela escola no Pós-Recebimento.
     """
 
+    AGUARDANDO_ANALISE = MemorandoOcorrenciaWorkflow.AGUARDANDO_ANALISE
+    APROVADO = MemorandoOcorrenciaWorkflow.APROVADO
+    PENDENTE_CORRECAO = MemorandoOcorrenciaWorkflow.PENDENTE_CORRECAO
+    REPROVADO = MemorandoOcorrenciaWorkflow.REPROVADO
+    APROVADO_PARCIALMENTE = MemorandoOcorrenciaWorkflow.APROVADO_PARCIALMENTE
+
+    STATUS_CHOICES = (
+        (AGUARDANDO_ANALISE, "Aguardando Análise"),
+        (APROVADO, "Aprovado"),
+        (PENDENTE_CORRECAO, "Pendente de Correção"),
+        (REPROVADO, "Reprovado"),
+        (APROVADO_PARCIALMENTE, "Aprovado Parcialmente"),
+    )
+
+    numero = models.CharField(
+        "Nº da Ocorrência",
+        max_length=20,
+        null=True,
+        blank=True,
+        unique=True,
+    )
     escola = models.ForeignKey(
         Escola,
         on_delete=models.PROTECT,
@@ -210,8 +235,19 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
         related_name="memorandos_ocorrencia",
     )
 
+    def gerar_numero(self):
+        """Gera a identificação sequencial do memorando (ex.: MEM/0001)."""
+        return f"MEM/{self.pk:04d}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.numero:
+            self.numero = self.gerar_numero()
+            MemorandoOcorrencia.objects.filter(pk=self.pk).update(numero=self.numero)
+
     def __str__(self):
-        return f"Memorando de Ocorrência - {self.escola.nome} ({self.uuid})"
+        identificacao = self.numero or self.uuid
+        return f"Memorando de Ocorrência - {self.escola.nome} ({identificacao})"
 
     class Meta:
         verbose_name = StringsVerboseNameModels.MEMORANDO_DE_OCORRENCIA.value

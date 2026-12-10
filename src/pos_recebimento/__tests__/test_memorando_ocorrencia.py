@@ -30,13 +30,15 @@ def _post_json(client, url, payload):
     )
 
 
-def _cria_usuario_escola(django_user_model, nome_perfil, email):
+def _cria_usuario_escola(
+    django_user_model, nome_perfil, email, registro_funcional="1234567"
+):
     """Cria usuário com vínculo ativo em uma Escola e perfil informado."""
     usuario = django_user_model.objects.create_user(
         username=email,
         password=constants.DJANGO_ADMIN_PASSWORD,
         email=email,
-        registro_funcional="1234567",
+        registro_funcional=registro_funcional,
         nome="Usuário da Unidade Educacional",
     )
     escola = baker.make("Escola")
@@ -860,3 +862,352 @@ def test_erro_segunda_ocorrencia_desfaz_toda_transacao(
     assert OcorrenciaMemorando.objects.count() == 0
     assert LoteOcorrenciaMemorando.objects.count() == 0
     assert AnexoOcorrenciaMemorando.objects.count() == 0
+
+
+def _cria_memorando_com_ocorrencias(
+    escola,
+    usuario,
+    unidade_medida,
+    ocorrencias_dados,
+    status_memorando=MemorandoOcorrencia.AGUARDANDO_ANALISE,
+    criado_em=None,
+):
+    """Cria MemorandoOcorrencia com uma ou mais ocorrências para testes de listagem."""
+    memorando = MemorandoOcorrencia.objects.create(
+        escola=escola,
+        criado_por=usuario,
+    )
+    if status_memorando != MemorandoOcorrencia.AGUARDANDO_ANALISE:
+        MemorandoOcorrencia.objects.filter(pk=memorando.pk).update(
+            status=status_memorando
+        )
+        memorando.refresh_from_db()
+    if criado_em is not None:
+        MemorandoOcorrencia.objects.filter(pk=memorando.pk).update(criado_em=criado_em)
+        memorando.refresh_from_db()
+
+    for ordem, dados in enumerate(ocorrencias_dados, start=1):
+        OcorrenciaMemorando.objects.create(
+            memorando=memorando,
+            ordem=ordem,
+            categoria=dados.get(
+                "categoria", OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS
+            ),
+            produto=dados.get("produto", "ARROZ TIPO 1"),
+            tipo_ocorrencia=dados.get(
+                "tipo_ocorrencia", OcorrenciaMemorando.TIPO_RECLAMACAO_QUALIDADE
+            ),
+            motivo=dados.get("motivo", OcorrenciaMemorando.MOTIVO_ALTERACAO_TEXTURA),
+            descricao_detalhada=dados.get("descricao_detalhada", ""),
+            unidade_medida=unidade_medida,
+        )
+    return memorando
+
+
+def test_numero_sequencial_e_status_inicial_memorando(
+    client_diretor_ue, unidade_medida
+):
+    client, _ = client_diretor_ue
+
+    r1 = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        _payload_memorando(unidade_medida),
+    )
+    r2 = _post_json(
+        client,
+        "/pos-recebimento/memorandos-ocorrencia/",
+        _payload_memorando(unidade_medida),
+    )
+
+    assert r1.status_code == status.HTTP_201_CREATED
+    assert r2.status_code == status.HTTP_201_CREATED
+    m1 = MemorandoOcorrencia.objects.get(uuid=r1.json()["uuid"])
+    m2 = MemorandoOcorrencia.objects.get(uuid=r2.json()["uuid"])
+
+    assert m1.numero == f"MEM/{m1.pk:04d}"
+    assert m2.numero == f"MEM/{m2.pk:04d}"
+    assert m1.numero != m2.numero
+    assert str(m1.status) == MemorandoOcorrencia.AGUARDANDO_ANALISE
+    assert r1.json()["numero"] == m1.numero
+    assert r1.json()["status"] == MemorandoOcorrencia.AGUARDANDO_ANALISE
+    assert r1.json()["status_display"] == "Aguardando Análise"
+
+
+def test_opcoes_retorna_todos_os_cinco_status(client_diretor_ue):
+    client, _ = client_diretor_ue
+
+    response = client.get("/pos-recebimento/memorandos-ocorrencia/opcoes/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["status"] == [
+        {"valor": "AGUARDANDO_ANALISE", "label": "Aguardando Análise"},
+        {"valor": "APROVADO", "label": "Aprovado"},
+        {"valor": "PENDENTE_CORRECAO", "label": "Pendente de Correção"},
+        {"valor": "REPROVADO", "label": "Reprovado"},
+        {"valor": "APROVADO_PARCIALMENTE", "label": "Aprovado Parcialmente"},
+    ]
+
+
+def test_listar_memorandos_isola_escola_e_concatena_multiplas_ocorrencias(
+    client_diretor_ue, django_user_model, unidade_medida
+):
+    client, (usuario, escola) = client_diretor_ue
+    outro_usuario, outra_escola = _cria_usuario_escola(
+        django_user_model,
+        constants.DIRETOR_UE,
+        "outro.diretor@test.com",
+        registro_funcional="7654322",
+    )
+
+    memorando_escola = _cria_memorando_com_ocorrencias(
+        escola,
+        usuario,
+        unidade_medida,
+        [
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
+                "produto": "ARROZ BRANCO TIPO 1",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RETIRADA_ALIMENTO_IMPROPRIO,
+            },
+            {
+                "categoria": (
+                    OcorrenciaMemorando.CATEGORIA_PERECIVEIS_RESFRIADOS_CONGELADOS
+                ),
+                "produto": "FILE DE TILAPIA",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RECLAMACAO_QUALIDADE,
+            },
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
+                "produto": "ARROZ BRANCO TIPO 1",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RETIRADA_ALIMENTO_IMPROPRIO,
+            },
+        ],
+    )
+    _cria_memorando_com_ocorrencias(
+        outra_escola,
+        outro_usuario,
+        unidade_medida,
+        [{"produto": "PRODUTO DE OUTRA ESCOLA"}],
+    )
+
+    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["count"] == 1
+    assert len(body["results"]) == 1
+    item = body["results"][0]
+    assert item["uuid"] == str(memorando_escola.uuid)
+    assert item["numero"] == memorando_escola.numero
+    assert item["categorias"] == [
+        "Não Perecíveis",
+        "Perecíveis - Resfriados e Congelados",
+    ]
+    assert item["produtos"] == ["ARROZ BRANCO TIPO 1", "FILE DE TILAPIA"]
+    assert item["tipos_ocorrencia"] == [
+        "Retirada de Alimento Impróprio para o Consumo",
+        "Reclamação de Qualidade",
+    ]
+    assert item["data_registro"] == memorando_escola.criado_em.strftime("%d/%m/%Y")
+    assert item["status"] == MemorandoOcorrencia.AGUARDANDO_ANALISE
+    assert item["status_display"] == "Aguardando Análise"
+
+
+def test_listar_memorandos_administrador_ue_permitido(
+    client, django_user_model, unidade_medida
+):
+    usuario, escola = _cria_usuario_escola(
+        django_user_model,
+        constants.ADMINISTRADOR_UE,
+        "admin.listagem@test.com",
+    )
+    _cria_memorando_com_ocorrencias(
+        escola, usuario, unidade_medida, [{"produto": "FEIJAO PRETO"}]
+    )
+    client.login(
+        username=usuario.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["count"] == 1
+
+
+def test_listar_memorandos_sem_permissao_e_anonimo(client, django_user_model):
+    response_anon = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    assert response_anon.status_code in (
+        status.HTTP_401_UNAUTHORIZED,
+        status.HTTP_403_FORBIDDEN,
+    )
+
+    usuario = django_user_model.objects.create_user(
+        username="codae.listagem@test.com",
+        password=constants.DJANGO_ADMIN_PASSWORD,
+        email="codae.listagem@test.com",
+        registro_funcional="9988776",
+        nome="Usuário CODAE",
+    )
+    perfil = baker.make("Perfil", nome=constants.DILOG_CRONOGRAMA, ativo=True)
+    baker.make(
+        "Vinculo",
+        usuario=usuario,
+        instituicao=baker.make("Codae"),
+        perfil=perfil,
+        data_inicial=datetime.date.today(),
+        ativo=True,
+    )
+    client.login(
+        username=usuario.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert (
+        response.json()["detail"]
+        == "O seu perfil não tem permissão para consultar ocorrências."
+    )
+
+
+def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
+    client_diretor_ue, unidade_medida
+):
+    client, (usuario, escola) = client_diretor_ue
+
+    m1 = _cria_memorando_com_ocorrencias(
+        escola,
+        usuario,
+        unidade_medida,
+        [
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
+                "produto": "FEIJAO CARIOCA",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RETIRADA_ALIMENTO_IMPROPRIO,
+            },
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
+                "produto": "FEIJAO PRETO",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RETIRADA_ALIMENTO_IMPROPRIO,
+            },
+        ],
+        status_memorando=MemorandoOcorrencia.AGUARDANDO_ANALISE,
+        criado_em=datetime.datetime(2026, 10, 1, 10, 0),
+    )
+    m2 = _cria_memorando_com_ocorrencias(
+        escola,
+        usuario,
+        unidade_medida,
+        [
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_FLV,
+                "produto": "BANANA PRATA",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_RECLAMACAO_QUALIDADE,
+            }
+        ],
+        status_memorando=MemorandoOcorrencia.APROVADO,
+        criado_em=datetime.datetime(2026, 10, 15, 14, 0),
+    )
+    m3 = _cria_memorando_com_ocorrencias(
+        escola,
+        usuario,
+        unidade_medida,
+        [
+            {
+                "categoria": OcorrenciaMemorando.CATEGORIA_LEVE_LEITE,
+                "produto": "LEITE EM PO INTEGRAL",
+                "tipo_ocorrencia": OcorrenciaMemorando.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO,
+            }
+        ],
+        status_memorando=MemorandoOcorrencia.APROVADO_PARCIALMENTE,
+        criado_em=datetime.datetime(2026, 10, 30, 9, 0),
+    )
+
+    # Filtro por categoria múltipla sem duplicidade
+    resp_cat = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {
+            "categoria": [
+                OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
+                OcorrenciaMemorando.CATEGORIA_FLV,
+            ]
+        },
+    )
+    assert resp_cat.status_code == status.HTTP_200_OK
+    assert resp_cat.json()["count"] == 2
+    assert {item["uuid"] for item in resp_cat.json()["results"]} == {
+        str(m1.uuid),
+        str(m2.uuid),
+    }
+
+    # Filtro por produto com acento (busca "feijão" encontra "FEIJAO") sem duplicar m1
+    resp_prod = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/", {"produto": "feijão"}
+    )
+    assert resp_prod.status_code == status.HTTP_200_OK
+    assert resp_prod.json()["count"] == 1
+    assert resp_prod.json()["results"][0]["uuid"] == str(m1.uuid)
+
+    # Filtro por tipo de ocorrência múltiplo
+    resp_tipo = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {
+            "tipo_ocorrencia": [
+                OcorrenciaMemorando.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO,
+                OcorrenciaMemorando.TIPO_RECLAMACAO_QUALIDADE,
+            ]
+        },
+    )
+    assert {item["uuid"] for item in resp_tipo.json()["results"]} == {
+        str(m2.uuid),
+        str(m3.uuid),
+    }
+
+    # Filtro por status múltiplo
+    resp_status = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {
+            "status": [
+                MemorandoOcorrencia.APROVADO,
+                MemorandoOcorrencia.APROVADO_PARCIALMENTE,
+            ]
+        },
+    )
+    assert {item["uuid"] for item in resp_status.json()["results"]} == {
+        str(m2.uuid),
+        str(m3.uuid),
+    }
+
+    # Período apenas com De (inclusivo, sem limitar data final)
+    resp_de = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {"data_inicial": "15/10/2026"},
+    )
+    assert {item["uuid"] for item in resp_de.json()["results"]} == {
+        str(m2.uuid),
+        str(m3.uuid),
+    }
+
+    # Período com De e Até (inclusivo nas duas pontas)
+    resp_periodo = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {"data_inicial": "01/10/2026", "data_final": "15/10/2026"},
+    )
+    assert {item["uuid"] for item in resp_periodo.json()["results"]} == {
+        str(m1.uuid),
+        str(m2.uuid),
+    }
+
+    # Combinação de múltiplos filtros sem correspondência
+    resp_vazio = client.get(
+        "/pos-recebimento/memorandos-ocorrencia/",
+        {
+            "categoria": [OcorrenciaMemorando.CATEGORIA_FLV],
+            "produto": "LEITE",
+        },
+    )
+    assert resp_vazio.status_code == status.HTTP_200_OK
+    assert resp_vazio.json()["count"] == 0
+    assert resp_vazio.json()["results"] == []
