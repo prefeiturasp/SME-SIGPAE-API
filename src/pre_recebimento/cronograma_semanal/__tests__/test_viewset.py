@@ -332,6 +332,23 @@ class TestCronogramaSemanalViewSet:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
+    def test_dilog_visualizacao_nao_pode_cadastrar_cronograma_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        payload_cronograma_semanal_rascunho
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        quantidade_anterior = CronogramaSemanal.objects.count()
+
+        resposta = cliente.post(
+            "/cronogramas-semanais/rascunho/",
+            payload_cronograma_semanal_rascunho,
+            content_type="application/json"
+        )
+
+        assert resposta.status_code == status.HTTP_403_FORBIDDEN
+        assert CronogramaSemanal.objects.count() == quantidade_anterior
+
     def test_permissao_negada_nao_autenticado(
         self, payload_cronograma_semanal_rascunho
     ):
