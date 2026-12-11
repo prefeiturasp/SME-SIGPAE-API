@@ -509,7 +509,7 @@ class SubstitutosSerializer(serializers.Serializer):
         if produto_obj:
             return produto_obj
         else:
-            raise Exception("Substituto não encontrado.")
+            raise ValueError("Substituto não encontrado.")
 
     def to_representation(self, instance):
         serializer = self.get_serializer(instance.__class__)

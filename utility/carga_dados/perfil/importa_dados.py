@@ -499,7 +499,7 @@ class ProcessadorPlanilhaUsuarioPerfilEscola:
     def consulta_escola(self, codigo_eol_escola):
         escola = Escola.objects.filter(codigo_eol=codigo_eol_escola).first()
         if not escola:
-            raise Exception(
+            raise ValueError(
                 f"Escola não encontrada para o código: {codigo_eol_escola}."
             )
         return escola

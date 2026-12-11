@@ -48,7 +48,18 @@ class SolicitacaoKitLancheBaseForm(forms.ModelForm):
 
     class Meta:
         model = SolicitacaoKitLancheAvulsa
-        fields = "__all__"
+        fields = (
+            "criado_por",
+            "foi_solicitado_fora_do_prazo",
+            "terceirizada_conferiu_gestao",
+            "status",
+            "local",
+            "evento",
+            "solicitacao_kit_lanche",
+            "quantidade_alunos",
+            "escola",
+            "alunos_com_dieta_especial_participantes",
+        )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -165,15 +176,15 @@ class SolicitacaoKitLancheAvulsaAdminBase(admin.ModelAdmin):
 
     def get_fieldsets(self, request, obj=None):
         if not obj:
-            return ((None, {"fields": self.campos_cadastro}),)
-        return (
+            return [(None, {"fields": self.campos_cadastro})]
+        return [
             ("Identificação", {"fields": self.campos_identificacao}),
             ("Solicitação", {"fields": self.campos_solicitacao}),
             (
                 "Solicitação base de kit lanche",
                 {"fields": self.campos_base},
             ),
-        )
+        ]
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

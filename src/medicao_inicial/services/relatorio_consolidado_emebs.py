@@ -497,6 +497,14 @@ def _total_pagamento_infantil(medicao, nome_campo, valor_padrao, query_params=No
     return total if total is not None else valor_padrao
 
 
+def _obter_valor_comparativo(matriculados, numero_de_alunos):
+    if matriculados:
+        return matriculados.valor
+    if numero_de_alunos:
+        return numero_de_alunos.valor
+    return 0
+
+
 def calcula_totais_pagamento_emebs_fundamental(
     primeira_oferta, repeticao_primeira, segunda_oferta, repeticao_segunda, medicao, dia
 ):
@@ -511,11 +519,7 @@ def calcula_totais_pagamento_emebs_fundamental(
         infantil_ou_fundamental="FUNDAMENTAL",
     ).first()
 
-    valor_comparativo = (
-        matriculados.valor
-        if matriculados
-        else numero_de_alunos.valor if numero_de_alunos else 0
-    )
+    valor_comparativo = _obter_valor_comparativo(matriculados, numero_de_alunos)
 
     refeicao = medicao.valores_medicao.filter(
         nome_campo=primeira_oferta,

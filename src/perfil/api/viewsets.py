@@ -377,7 +377,7 @@ class VinculoViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(response, status=status.HTTP_200_OK)
 
 
-def exportar_planilha_importacao_usuarios_perfil_codae(request, **kwargs):
+def exportar_planilha_importacao_usuarios_perfil_codae():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_CODAE.xlsx"
@@ -424,7 +424,7 @@ def exportar_planilha_importacao_usuarios_perfil_codae(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_perfil_escola(request, **kwargs):
+def exportar_planilha_importacao_usuarios_perfil_escola():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_ESCOLA.xlsx"
@@ -464,7 +464,7 @@ def exportar_planilha_importacao_usuarios_perfil_escola(request, **kwargs):
     return response
 
 
-def exportar_planilha_importacao_usuarios_perfil_dre(request, **kwargs):
+def exportar_planilha_importacao_usuarios_perfil_dre():
     response = HttpResponse(content_type=ContentTypesParaRequests.XLSX.value)
     response["Content-Disposition"] = (
         "attachment; filename=planilha_importacao_usuarios_perfil_DRE.xlsx"

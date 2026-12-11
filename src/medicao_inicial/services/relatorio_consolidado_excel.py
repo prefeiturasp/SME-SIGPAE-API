@@ -116,7 +116,7 @@ def _obter_modulo_da_unidade(tipos_de_unidade: list[str]) -> tuple:
         {
             "unidades": ORDEM_UNIDADES_GRUPO_CEI,
             "modulo": relatorio_consolidado_cei,
-            "parametros": [tipos_de_unidade],
+            "parametros": [],
         },
         {
             "unidades": ORDEM_UNIDADES_GRUPO_CEMEI,

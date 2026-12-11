@@ -154,7 +154,22 @@ class TipoOcorrenciaForm(forms.ModelForm):
 
     class Meta:
         model = TipoOcorrencia
-        fields = "__all__"
+        fields = (
+            "status",
+            "criado_por",
+            "posicao",
+            "perfis",
+            "edital",
+            "categoria",
+            "titulo",
+            "descricao",
+            "penalidade",
+            "eh_imr",
+            "pontuacao",
+            "tolerancia",
+            "porcentagem_desconto",
+            "aceita_multiplas_respostas",
+        )
 
 
 @admin.register(TipoOcorrencia)
@@ -216,7 +231,7 @@ class ImportacaoPlanilhaTipoOcorrenciaAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_tipos_ocorrencia(request)
+        return exportar_planilha_importacao_tipos_ocorrencia()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()
@@ -482,7 +497,7 @@ class FaixaPontuacaoIMRAdmin(admin.ModelAdmin):
 class UtensilioMesaAdminForm(forms.ModelForm):
     class Meta:
         model = UtensilioMesa
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Utensílio de Mesa"}
 
 
@@ -518,7 +533,7 @@ class EditalUtensilioMesaAdmin(admin.ModelAdmin):
 class UtensilioCozinhaAdminForm(forms.ModelForm):
     class Meta:
         model = UtensilioCozinha
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Utensílio de Cozinha"}
 
 
@@ -555,7 +570,7 @@ class EditalUtensilioCozinhaAdmin(admin.ModelAdmin):
 class EquipamentoAdminForm(forms.ModelForm):
     class Meta:
         model = Equipamento
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Equipamento"}
 
 
@@ -625,7 +640,7 @@ class EditalMobiliarioAdmin(admin.ModelAdmin):
 class ReparoEAdaptacaoAdminForm(forms.ModelForm):
     class Meta:
         model = ReparoEAdaptacao
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Reparo e Adaptação"}
 
 
@@ -662,7 +677,7 @@ class EditalReparoEAdaptacaoAdmin(admin.ModelAdmin):
 class InsumoAdminForm(forms.ModelForm):
     class Meta:
         model = Insumo
-        fields = "__all__"
+        fields = ("nome", "status")
         labels = {"nome": "Nome do Insumo"}
 
 

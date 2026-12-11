@@ -1270,7 +1270,7 @@ class ItemCadastro(TemChaveExterna, CriadoEm):
         nome_upper = nome.upper()
 
         if not cls.eh_tipo_permitido(tipo):
-            raise Exception(f"Tipo não permitido: {tipo}")
+            raise ValueError(f"Tipo não permitido: {tipo}")
 
         modelo = cls.CLASSES[tipo].objects.create(nome=nome_upper)
 
@@ -1283,7 +1283,7 @@ class ItemCadastro(TemChaveExterna, CriadoEm):
         nome_upper = nome.upper()
 
         if not cls.eh_tipo_permitido(tipo):
-            raise Exception(f"Tipo não permitido: {tipo}")
+            raise ValueError(f"Tipo não permitido: {tipo}")
 
         modelo = cls.CLASSES[tipo].objects.create(nome=nome_upper)
         return modelo

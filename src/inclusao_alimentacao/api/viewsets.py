@@ -39,6 +39,8 @@ from src.relatorios.relatorios import (
 
 from .serializers import serializers, serializers_create
 
+MSG_SOLICITACAO_JA_CANCELADA = "Solicitação já está cancelada"
+
 
 # TODO: Mover as proximas classes para o devido lugar e injetar nos outros
 # tipos de solicitação
@@ -105,7 +107,7 @@ class EscolaIniciaCancela:
                 obj = self.get_queryset().select_for_update(of=("self",)).get(pk=obj.pk)
                 assert (  # nosec
                     obj.status != obj.workflow_class.ESCOLA_CANCELOU
-                ), "Solicitação já está cancelada"
+                ), MSG_SOLICITACAO_JA_CANCELADA
                 self.valida_datas(obj, datas)
                 self._cancelar_ou_notificar_inclusoes(
                     obj, datas, justificativa, request.user
@@ -475,7 +477,7 @@ class InclusaoAlimentacaoContinuaViewSet(
     ):
         """Encerra períodos de inclusão contínua evitando duplicidade de log."""
         if obj.status == obj.workflow_class.ESCOLA_CANCELOU:
-            raise InvalidTransitionError("Solicitação já está cancelada")
+            raise InvalidTransitionError(MSG_SOLICITACAO_JA_CANCELADA)
         encerrado_a_partir_de = datetime.datetime.strptime(
             encerrado_a_partir_de_str, FORMATO_DATA_BRASILEIRO
         ).date()
@@ -506,7 +508,7 @@ class InclusaoAlimentacaoContinuaViewSet(
     ):
         """Cancela total ou parcialmente períodos de inclusão contínua sem duplicidade."""
         if obj.status == obj.workflow_class.ESCOLA_CANCELOU:
-            raise InvalidTransitionError("Solicitação já está cancelada")
+            raise InvalidTransitionError(MSG_SOLICITACAO_JA_CANCELADA)
         total = obj.quantidades_periodo.count()
         cancelados = obj.quantidades_periodo.filter(cancelado=True).count()
         novos = obj.quantidades_periodo.filter(

@@ -85,7 +85,7 @@ def exportar_planilha_importacao_tipos_penalidade():
     return response
 
 
-def exportar_planilha_importacao_tipos_ocorrencia(request, **kwargs):
+def exportar_planilha_importacao_tipos_ocorrencia():
     response = HttpResponse(
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )

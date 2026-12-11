@@ -787,6 +787,21 @@ def _buscar_tipos_alunos_dietas(escola, ano, mes, medicao):
     return list(set(tipos_alunos))
 
 
+_IDX_LOG_DIETA_TIPO_ALUNO = {
+    "data": 0,
+    "periodo": 1,
+    "quantidade": 2,
+    "classificacao": 3,
+    "infantil": 4,
+}
+_IDX_VALOR_MEDICAO_TIPO_ALUNO = {
+    "nome_campo": 0,
+    "categoria": 1,
+    "dia": 2,
+    "infantil": 3,
+}
+
+
 def _valida_campos_tipo_aluno(
     tipo_aluno,
     nomes_campos,
@@ -799,15 +814,18 @@ def _valida_campos_tipo_aluno(
     valores_medicao_,
     categoria,
     dia,
-    idx_log,
-    idx_valor,
     periodo_com_erro,
 ):
     for nome_campo in nomes_campos:
         if lista_erros_com_periodo(lista_erros, medicao, "dietas"):
             continue
         quantidade = _soma_quantidade_dietas(
-            logs_, data, periodo_escolar_id, classificacoes, tipo_aluno, idx_log
+            logs_,
+            data,
+            periodo_escolar_id,
+            classificacoes,
+            tipo_aluno,
+            _IDX_LOG_DIETA_TIPO_ALUNO,
         )
         if quantidade == 0:
             continue
@@ -817,7 +835,7 @@ def _valida_campos_tipo_aluno(
             categoria.id,
             f"{dia:02d}",
             tipo_aluno,
-            idx_valor,
+            _IDX_VALOR_MEDICAO_TIPO_ALUNO,
         )
         periodo_com_erro = checa_valor_medicao(valor_medicao, periodo_com_erro)
     return periodo_com_erro
@@ -837,14 +855,6 @@ def validate_lancamento_alimentacoes_inclusoes_emebs_dietas(
     escola,
     periodo_com_erro,
 ):
-    idx_log = {
-        "data": 0,
-        "periodo": 1,
-        "quantidade": 2,
-        "classificacao": 3,
-        "infantil": 4,
-    }
-    idx_valor = {"nome_campo": 0, "categoria": 1, "dia": 2, "infantil": 3}
     data = datetime.date(int(ano), int(mes), int(dia))
     periodo_escolar_id = medicao.periodo_escolar.id if medicao.periodo_escolar else None
 
@@ -863,8 +873,6 @@ def validate_lancamento_alimentacoes_inclusoes_emebs_dietas(
             valores_medicao_,
             categoria,
             dia,
-            idx_log,
-            idx_valor,
             periodo_com_erro,
         )
     return periodo_com_erro
@@ -5194,14 +5202,6 @@ def validate_lancamento_alimentacoes_medicao_emebs_dietas(
     nomes_campos = get_nomes_campos_emef_emebs_dietas(
         inclusoes, escola, categoria, medicao
     )
-    idx_log = {
-        "data": 0,
-        "periodo": 1,
-        "quantidade": 2,
-        "classificacao": 3,
-        "infantil": 4,
-    }
-    idx_valor = {"nome_campo": 0, "categoria": 1, "dia": 2, "infantil": 3}
     data = datetime.date(int(ano), int(mes), int(dia))
     periodo_escolar_id = medicao.periodo_escolar.id if medicao.periodo_escolar else None
     tipos_alunos = _buscar_tipos_alunos_dietas(escola, ano, mes, medicao)
@@ -5219,8 +5219,6 @@ def validate_lancamento_alimentacoes_medicao_emebs_dietas(
             valores_medicao_,
             categoria,
             dia,
-            idx_log,
-            idx_valor,
             periodo_com_erro,
         )
     return periodo_com_erro

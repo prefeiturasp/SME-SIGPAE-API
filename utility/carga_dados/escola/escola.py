@@ -50,8 +50,6 @@ def retira_espacos_entre_strings(palavra):
         for iteravel in palavra:
             if iteravel != " ":
                 sem_espaco += iteravel
-            else:
-                pass
     else:
         for iteravel in palavra:
             sem_espaco += iteravel

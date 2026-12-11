@@ -17,6 +17,8 @@ from src.pre_recebimento.base.models import UnidadeMedida
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.terceirizada.models import Contrato, Terceirizada
 
+VERBOSE_OCORRENCIA_MEMORANDO = "Ocorrência do Memorando"
+
 
 class TermoRecebimentoProvisorio(
     ModeloBase, CriadoPor, TemLogs, FluxoTermoRecebimentoProvisorio
@@ -405,7 +407,7 @@ class OcorrenciaMemorando(ModeloBase):
         )
 
     class Meta:
-        verbose_name = "Ocorrência do Memorando"
+        verbose_name = VERBOSE_OCORRENCIA_MEMORANDO
         verbose_name_plural = "Ocorrências do Memorando"
         ordering = ["ordem", "id"]
 
@@ -416,7 +418,7 @@ class LoteOcorrenciaMemorando(ModeloBase):
     ocorrencia = models.ForeignKey(
         OcorrenciaMemorando,
         on_delete=models.CASCADE,
-        verbose_name="Ocorrência do Memorando",
+        verbose_name=VERBOSE_OCORRENCIA_MEMORANDO,
         related_name="lotes",
     )
     lote = models.CharField(
@@ -466,7 +468,7 @@ class AnexoOcorrenciaMemorando(ModeloBase):
     ocorrencia = models.ForeignKey(
         OcorrenciaMemorando,
         on_delete=models.CASCADE,
-        verbose_name="Ocorrência do Memorando",
+        verbose_name=VERBOSE_OCORRENCIA_MEMORANDO,
         related_name="anexos",
     )
     nome = models.CharField("Nome do Arquivo", max_length=200)

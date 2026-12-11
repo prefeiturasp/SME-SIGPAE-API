@@ -49,9 +49,13 @@ class NovoSGPServico:
             resultado = response.json()
             return resultado
         else:
-            raise Exception(
+            raise NovoSGPServicoException(
                 f"Erro: {str(response.text)}, Status: {response.status_code}"
             )
+
+
+class NovoSGPServicoException(RuntimeError):
+    pass
 
 
 class NovoSGPServicoLogadoException(Exception):

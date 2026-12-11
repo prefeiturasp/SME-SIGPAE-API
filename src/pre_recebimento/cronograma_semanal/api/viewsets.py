@@ -479,4 +479,4 @@ class CronogramaSemanalViewSet(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return get_pdf_cronograma_semanal(request, cronograma)
+        return get_pdf_cronograma_semanal(cronograma)
