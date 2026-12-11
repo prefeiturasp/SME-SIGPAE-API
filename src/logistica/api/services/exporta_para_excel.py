@@ -1264,12 +1264,10 @@ class RequisicoesExcelService(object):
         else:
             cls.cria_aba_conferencia_dilog(ws_conferencia, requisicoes)
 
-        if tem_conferencia and not tem_insucesso:
-            pass
-        elif tem_insucesso and not tem_conferencia:
+        if tem_insucesso and not tem_conferencia:
             ws_insucesso = wb.active
             cls.cria_aba_insucesso(ws_insucesso, requisicoes_insucesso, perfil)
-        else:
+        elif tem_insucesso or not tem_conferencia:
             ws_insucesso = wb.create_sheet("Relatório de Insucesso")
             cls.cria_aba_insucesso(ws_insucesso, requisicoes_insucesso, perfil)
 

@@ -24,6 +24,31 @@ pytestmark = pytest.mark.django_db
 PROGRAMAS_E_PROJETOS = GrupoMedicao.PROGRAMAS_E_PROJETOS
 
 
+@pytest.fixture
+def factories_core_escola_medicao(
+    escola_factory,
+    lote_factory,
+    diretoria_regional_factory,
+    periodo_escolar_factory,
+    classificacao_dieta_factory,
+    categoria_medicao_factory,
+    tipo_alimentacao_factory,
+    usuario_factory,
+    vinculo_factory,
+):
+    return {
+        "escola": escola_factory,
+        "lote": lote_factory,
+        "diretoria_regional": diretoria_regional_factory,
+        "periodo_escolar": periodo_escolar_factory,
+        "classificacao_dieta": classificacao_dieta_factory,
+        "categoria_medicao": categoria_medicao_factory,
+        "tipo_alimentacao": tipo_alimentacao_factory,
+        "usuario": usuario_factory,
+        "vinculo": vinculo_factory,
+    }
+
+
 @freeze_time("2025-09-01")
 class TestUseCaseFinalizaMedicaoEscolaSemAlunosRegulares:
     def _setup_core(
@@ -206,34 +231,31 @@ class TestUseCaseFinalizaMedicaoEscolaSemAlunosRegulares:
     @freeze_time("2025-09-01")
     def test_validate_lancamento_dietas_inclusoes_escola_sem_alunos_regulares(
         self,
-        escola_factory,
-        lote_factory,
-        diretoria_regional_factory,
+        factories_core_escola_medicao,
         solicitacao_medicao_inicial_factory,
-        classificacao_dieta_factory,
-        periodo_escolar_factory,
         log_quantidade_dietas_autorizadas_factory,
         valor_medicao_factory,
         medicao_factory,
-        categoria_medicao_factory,
         grupo_inclusao_alimentacao_normal_factory,
         quantidade_por_periodo_factory,
         inclusao_alimentacao_normal_factory,
         log_solicitacoes_usuario_factory,
-        usuario_factory,
-        vinculo_factory,
-        tipo_alimentacao_factory,
     ):
         self._setup_core(
-            periodo_escolar_factory,
-            classificacao_dieta_factory,
-            categoria_medicao_factory,
-            tipo_alimentacao_factory,
+            factories_core_escola_medicao["periodo_escolar"],
+            factories_core_escola_medicao["classificacao_dieta"],
+            factories_core_escola_medicao["categoria_medicao"],
+            factories_core_escola_medicao["tipo_alimentacao"],
         )
         self._setup_escola_cmct(
-            diretoria_regional_factory, lote_factory, escola_factory
+            factories_core_escola_medicao["diretoria_regional"],
+            factories_core_escola_medicao["lote"],
+            factories_core_escola_medicao["escola"],
         )
-        self._setup_usuario_escola(usuario_factory, vinculo_factory)
+        self._setup_usuario_escola(
+            factories_core_escola_medicao["usuario"],
+            factories_core_escola_medicao["vinculo"],
+        )
         self._setup_inclusao_normal(
             grupo_inclusao_alimentacao_normal_factory,
             inclusao_alimentacao_normal_factory,
@@ -260,34 +282,31 @@ class TestUseCaseFinalizaMedicaoEscolaSemAlunosRegulares:
     @freeze_time("2025-09-01")
     def test_validate_solicitacoes_programas_e_projetos_escola_sem_alunos_regulares(
         self,
-        escola_factory,
-        lote_factory,
-        diretoria_regional_factory,
+        factories_core_escola_medicao,
         solicitacao_medicao_inicial_factory,
-        classificacao_dieta_factory,
-        periodo_escolar_factory,
         valor_medicao_factory,
         medicao_factory,
-        categoria_medicao_factory,
         motivo_inclusao_continua_factory,
         quantidade_por_periodo_factory,
         inclusao_alimentacao_continua_factory,
-        usuario_factory,
-        vinculo_factory,
         log_solicitacoes_usuario_factory,
         dia_calendario_factory,
-        tipo_alimentacao_factory,
     ):
         self._setup_core(
-            periodo_escolar_factory,
-            classificacao_dieta_factory,
-            categoria_medicao_factory,
-            tipo_alimentacao_factory,
+            factories_core_escola_medicao["periodo_escolar"],
+            factories_core_escola_medicao["classificacao_dieta"],
+            factories_core_escola_medicao["categoria_medicao"],
+            factories_core_escola_medicao["tipo_alimentacao"],
         )
         self._setup_escola_cmct(
-            diretoria_regional_factory, lote_factory, escola_factory
+            factories_core_escola_medicao["diretoria_regional"],
+            factories_core_escola_medicao["lote"],
+            factories_core_escola_medicao["escola"],
         )
-        self._setup_usuario_escola(usuario_factory, vinculo_factory)
+        self._setup_usuario_escola(
+            factories_core_escola_medicao["usuario"],
+            factories_core_escola_medicao["vinculo"],
+        )
         self._setup_inclusao_continua(
             motivo_inclusao_continua_factory,
             inclusao_alimentacao_continua_factory,

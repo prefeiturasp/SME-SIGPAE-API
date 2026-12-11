@@ -1,9 +1,16 @@
 import datetime
 
 import pytest
+from django.contrib.admin.sites import AdminSite
 from freezegun import freeze_time
 from model_bakery import baker
 from xworkflows import InvalidTransitionError
+
+from src.kit_lanche.admin import (
+    SolicitacaoKitLancheAvulsaAdmin,
+    SolicitacaoKitLancheBaseForm,
+)
+from src.kit_lanche.models import SolicitacaoKitLancheAvulsa
 
 from ...dados_comuns.behaviors import TempoPasseio
 from ...dados_comuns.constants import StringsCaminhoModelos
@@ -337,3 +344,49 @@ def test_kit_lanche_cemei(kit_lanche_cemei):
     assert solicitacao_emei.nomes_kits == "KIT 1, KIT 2, KIT 3"
     assert solicitacao_emei.quantidade_alimentacoes == 30
     assert solicitacao_emei.tem_alunos_com_dieta is False
+
+
+def test_solicitacao_kit_lanche_base_form_campos_explicitos(solicitacao_avulsa):
+    aluno = baker.make(StringsCaminhoModelos.MODEL_ALUNO.value)
+    form = SolicitacaoKitLancheBaseForm(
+        instance=solicitacao_avulsa,
+        data={
+            "criado_por": solicitacao_avulsa.criado_por_id or "",
+            "foi_solicitado_fora_do_prazo": False,
+            "terceirizada_conferiu_gestao": False,
+            "status": solicitacao_avulsa.status,
+            "local": solicitacao_avulsa.local,
+            "evento": solicitacao_avulsa.evento or "",
+            "solicitacao_kit_lanche": solicitacao_avulsa.solicitacao_kit_lanche_id,
+            "quantidade_alunos": solicitacao_avulsa.quantidade_alunos,
+            "escola": solicitacao_avulsa.escola_id,
+            "alunos_com_dieta_especial_participantes": [aluno.pk],
+            "data": "2026-01-10",
+            "motivo": "Passeio pedagógico",
+            "descricao": "Descrição teste",
+            "tempo_passeio": TempoPasseio.CINCO_A_SETE,
+        },
+    )
+    assert list(form.fields.keys()) == [
+        "criado_por",
+        "foi_solicitado_fora_do_prazo",
+        "terceirizada_conferiu_gestao",
+        "status",
+        "local",
+        "evento",
+        "solicitacao_kit_lanche",
+        "quantidade_alunos",
+        "escola",
+        "alunos_com_dieta_especial_participantes",
+        "data",
+        "motivo",
+        "descricao",
+        "tempo_passeio",
+    ]
+    assert form.is_valid(), form.errors
+
+    model_admin = SolicitacaoKitLancheAvulsaAdmin(
+        model=SolicitacaoKitLancheAvulsa, admin_site=AdminSite()
+    )
+    assert isinstance(model_admin.get_fieldsets(None, obj=None), list)
+    assert isinstance(model_admin.get_fieldsets(None, obj=solicitacao_avulsa), list)

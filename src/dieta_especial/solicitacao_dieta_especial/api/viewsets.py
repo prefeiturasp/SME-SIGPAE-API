@@ -607,9 +607,7 @@ class SolicitacaoDietaEspecialViewSet(
         permission_classes=(IsAuthenticated,),
     )
     def relatorio_historico(self, request, uuid=None):
-        return relatorio_dieta_especial_historico(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_dieta_especial_historico(solicitacao=self.get_object())
 
     @action(
         detail=True,

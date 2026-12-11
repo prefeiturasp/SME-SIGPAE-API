@@ -91,7 +91,7 @@ def atualiza_alunos_escolas(self):
     management.call_command("atualiza_alunos_escolas", verbosity=0)
 
 
-def task_on_failure(self, exc, task_id, args, kwargs, _einfo):
+def task_on_failure(self, exc, task_id, _args, _kwargs, _einfo):
     assunto = "[CRÍTICO] Falha na task de atualização de alunos"
 
     html_message = render_to_string(
@@ -416,7 +416,7 @@ def gera_xlsx_relatorio_alunos_matriculados_async(user, nome_arquivo, uuids):
             "usuario": Usuario.objects.get(username=user).nome,
         }
         output = io.BytesIO()
-        build_xlsx_alunos_matriculados(dados, nome_arquivo, output)
+        build_xlsx_alunos_matriculados(dados, output)
         atualiza_central_download(obj_central_download, nome_arquivo, output.read())
     except Exception as e:
         atualiza_central_download_com_erro(obj_central_download, str(e))

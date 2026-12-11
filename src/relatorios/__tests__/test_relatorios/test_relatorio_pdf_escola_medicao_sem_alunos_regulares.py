@@ -22,6 +22,33 @@ from src.relatorios.relatorios import get_total_por_periodo
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture
+def factories_base_relatorio_sem_alunos(
+    escola_factory,
+    lote_factory,
+    diretoria_regional_factory,
+    periodo_escolar_factory,
+    classificacao_dieta_factory,
+    categoria_medicao_factory,
+    tipo_alimentacao_factory,
+    usuario_factory,
+    vinculo_factory,
+    solicitacao_medicao_inicial_factory,
+):
+    return {
+        "escola": escola_factory,
+        "lote": lote_factory,
+        "diretoria_regional": diretoria_regional_factory,
+        "periodo_escolar": periodo_escolar_factory,
+        "classificacao_dieta": classificacao_dieta_factory,
+        "categoria_medicao": categoria_medicao_factory,
+        "tipo_alimentacao": tipo_alimentacao_factory,
+        "usuario": usuario_factory,
+        "vinculo": vinculo_factory,
+        "solicitacao_medicao_inicial": solicitacao_medicao_inicial_factory,
+    }
+
+
 @freeze_time("2025-09-01")
 class TestUseCaseRelatorioPDFMedicaoEscolaSemAlunosRegulares:
     def _setup_periodos_escolares(self, periodo_escolar_factory):
@@ -283,37 +310,33 @@ class TestUseCaseRelatorioPDFMedicaoEscolaSemAlunosRegulares:
     @freeze_time("2025-09-01")
     def test_relatorio_solicitacao_medicao_por_escola_sem_alunos_regulares(
         self,
-        escola_factory,
-        lote_factory,
-        diretoria_regional_factory,
-        solicitacao_medicao_inicial_factory,
-        classificacao_dieta_factory,
-        periodo_escolar_factory,
+        factories_base_relatorio_sem_alunos,
         log_quantidade_dietas_autorizadas_factory,
         valor_medicao_factory,
         medicao_factory,
-        categoria_medicao_factory,
         grupo_inclusao_alimentacao_normal_factory,
         quantidade_por_periodo_factory,
         inclusao_alimentacao_normal_factory,
         log_solicitacoes_usuario_factory,
-        usuario_factory,
-        vinculo_factory,
-        tipo_alimentacao_factory,
         motivo_inclusao_continua_factory,
         inclusao_alimentacao_continua_factory,
         dia_calendario_factory,
     ):
         self._setup_core(
-            periodo_escolar_factory,
-            classificacao_dieta_factory,
-            categoria_medicao_factory,
-            tipo_alimentacao_factory,
+            factories_base_relatorio_sem_alunos["periodo_escolar"],
+            factories_base_relatorio_sem_alunos["classificacao_dieta"],
+            factories_base_relatorio_sem_alunos["categoria_medicao"],
+            factories_base_relatorio_sem_alunos["tipo_alimentacao"],
         )
         self._setup_escola_cmct(
-            diretoria_regional_factory, lote_factory, escola_factory
+            factories_base_relatorio_sem_alunos["diretoria_regional"],
+            factories_base_relatorio_sem_alunos["lote"],
+            factories_base_relatorio_sem_alunos["escola"],
         )
-        self._setup_usuario_escola(usuario_factory, vinculo_factory)
+        self._setup_usuario_escola(
+            factories_base_relatorio_sem_alunos["usuario"],
+            factories_base_relatorio_sem_alunos["vinculo"],
+        )
         self._setup_inclusao_normal(
             grupo_inclusao_alimentacao_normal_factory,
             inclusao_alimentacao_normal_factory,
@@ -321,7 +344,9 @@ class TestUseCaseRelatorioPDFMedicaoEscolaSemAlunosRegulares:
             log_solicitacoes_usuario_factory,
         )
 
-        self._setup_solicitacao_medicao_inicial(solicitacao_medicao_inicial_factory)
+        self._setup_solicitacao_medicao_inicial(
+            factories_base_relatorio_sem_alunos["solicitacao_medicao_inicial"]
+        )
 
         self._setup_medicao_tarde(medicao_factory)
         self._setup_logs_medicao_tarde_alimentacao(valor_medicao_factory)

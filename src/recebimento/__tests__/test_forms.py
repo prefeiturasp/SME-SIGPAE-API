@@ -8,6 +8,13 @@ pytestmark = pytest.mark.django_db
 def test_questao_conferencia_wedget_attrs_form_validation():
     # testa o widget attrs
     questao_form = QuestaoForm()
+    assert list(questao_form.fields.keys()) == [
+        "questao",
+        "tipo_questao",
+        "pergunta_obrigatoria",
+        "posicao",
+        "status",
+    ]
     questao_widget = questao_form.fields["questao"].widget
     assert (
         questao_widget.attrs.get("oninput") == "this.value = this.value.toUpperCase();"

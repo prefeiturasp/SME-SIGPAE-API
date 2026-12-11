@@ -550,7 +550,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
         cronograma = self.get_object()
 
         if cronograma.ponto_a_ponto:
-            return get_pdf_cronograma_ponto_a_ponto_flv(request, cronograma)
+            return get_pdf_cronograma_ponto_a_ponto_flv(cronograma)
 
         return get_pdf_cronograma(request, cronograma)
 

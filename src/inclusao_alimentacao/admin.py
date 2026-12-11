@@ -157,7 +157,7 @@ class InclusaoAlimentacaoContinuaAdmin(SolicitacaoInclusaoAlimentacaoAdmin):
 
     def get_fields(self, request, obj=None):
         if obj:
-            return (
+            return [
                 "uuid",
                 "status",
                 "escola",
@@ -170,8 +170,8 @@ class InclusaoAlimentacaoContinuaAdmin(SolicitacaoInclusaoAlimentacaoAdmin):
                 "terceirizada_conferiu_gestao",
                 "data_inicial",
                 "data_final",
-            )
-        return (
+            ]
+        return [
             "escola",
             "motivo",
             "outro_motivo",
@@ -179,7 +179,7 @@ class InclusaoAlimentacaoContinuaAdmin(SolicitacaoInclusaoAlimentacaoAdmin):
             "data_inicial",
             "data_final",
             "criado_por",
-        )
+        ]
 
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = list(super().get_readonly_fields(request, obj))
@@ -218,7 +218,7 @@ class GrupoInclusaoAlimentacaoNormalAdmin(SolicitacaoInclusaoAlimentacaoAdmin):
 
     def get_fields(self, request, obj=None):
         if obj:
-            return (
+            return [
                 "uuid",
                 "status",
                 "escola",
@@ -227,8 +227,8 @@ class GrupoInclusaoAlimentacaoNormalAdmin(SolicitacaoInclusaoAlimentacaoAdmin):
                 "criado_em",
                 "foi_solicitado_fora_do_prazo",
                 "terceirizada_conferiu_gestao",
-            )
-        return ("escola", "descricao", "criado_por")
+            ]
+        return ["escola", "descricao", "criado_por"]
 
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = list(super().get_readonly_fields(request, obj))

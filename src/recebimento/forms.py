@@ -20,7 +20,13 @@ class QuestaoForm(forms.ModelForm):
 
     class Meta:
         model = QuestaoConferencia
-        fields = "__all__"
+        fields = (
+            "questao",
+            "tipo_questao",
+            "pergunta_obrigatoria",
+            "posicao",
+            "status",
+        )
         widgets = {
             "questao": forms.TextInput(
                 attrs={

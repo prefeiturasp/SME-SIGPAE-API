@@ -88,9 +88,9 @@
     {% endif %}
     <table style="margin-top: 0">
       <tr style="height: 2em">
-        <th class="w-30">Data da autorização da Dieta</th>
-        <th class="w-30">Data de término da dieta</th>
-        <th class="w-30">Classificação da Dieta Especial</th>
+        <th scope="col" class="w-30">Data da autorização da Dieta</th>
+        <th scope="col" class="w-30">Data de término da dieta</th>
+        <th scope="col" class="w-30">Classificação da Dieta Especial</th>
       </tr>
       <tr style="height: 2em">
         <td>{{ solicitacao.data_inicio|date:"SHORT_DATE_FORMAT"|default:'Sem data de início' }}</td>
@@ -99,7 +99,7 @@
       </tr>
       {% if data_ultima_atualizacao %}
       <tr style="height: 2em">
-        <th class="w-30">Data da última atualização</th>
+        <th scope="col" class="w-30">Data da última atualização</th>
         <td colspan="2"></td>
       </tr>
       <tr style="height: 2em">

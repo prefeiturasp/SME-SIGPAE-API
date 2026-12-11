@@ -198,10 +198,7 @@ def test_sort_and_merge(faixas_etarias_ativas):
 
 
 def test_get_valores_tabela(relatorio_consolidado_xlsx_cei, mock_colunas_cei):
-    tipos_unidade = [TIPOS_UNIDADE_ESCOLAR.CEI.value]
-    linhas = get_valores_tabela(
-        [relatorio_consolidado_xlsx_cei], mock_colunas_cei, tipos_unidade
-    )
+    linhas = get_valores_tabela([relatorio_consolidado_xlsx_cei], mock_colunas_cei)
     assert isinstance(linhas, list)
     assert len(linhas) == 1
     assert isinstance(linhas[0], list)
