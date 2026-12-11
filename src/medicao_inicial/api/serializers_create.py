@@ -101,16 +101,16 @@ from ..recreio_nas_ferias.models import (
     RecreioNasFerias,
     RecreioNasFeriasUnidadeParticipante,
 )
-from ..utils import (
-    atualiza_alunos_periodo_parcial,
-    log_alteracoes_escola_corrige_periodo,
-    substitui_criador_system_por_usuario_real,
-)
 from ..services.periodo_medicao import (
     data_no_periodo,
     filtrar_dias_no_periodo,
     filtrar_valores_medicao_no_periodo,
     valida_envio_medicao_dividida,
+)
+from ..utils import (
+    atualiza_alunos_periodo_parcial,
+    log_alteracoes_escola_corrige_periodo,
+    substitui_criador_system_por_usuario_real,
 )
 from ..validators import (
     get_filtro_inclusao_continua_ativa,
@@ -1436,6 +1436,36 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         self._finaliza_recreio_nas_ferias(instance, validated_data)
         return instance
 
+    def _valida_ocorrencia_obrigatoria(self, instance, validated_data):
+        if not validated_data.get("com_ocorrencias"):
+            return
+        if not self.context["request"].data.get("finaliza_medicao"):
+            return
+        if not self._escola_e_imr(instance.escola):
+            return
+
+        from src.imr.api.services import solicitacao_possui_ocorrencias
+
+        if solicitacao_possui_ocorrencias(instance):
+            return
+
+        raise serializers.ValidationError(
+            [
+                {
+                    "periodo_escolar": "OCORRENCIAS",
+                    "erro": StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value,
+                }
+            ]
+        )
+
+    @staticmethod
+    def _escola_e_imr(escola):
+        if not escola.lote:
+            return False
+        return escola.lote.contratos_do_lote.filter(
+            encerrado=False, edital__eh_imr=True
+        ).exists()
+
     def _check_user_permission(self):
         vinculo_usuario = self.context["request"].user.vinculo_atual
         eh_escola = isinstance(vinculo_usuario.instituicao, Escola)
@@ -1787,12 +1817,13 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         if key_com_ocorrencias is not None and self.context["request"].data.get(
             "finaliza_medicao"
         ):
+            self._valida_ocorrencia_obrigatoria(instance, validated_data)
             token = definir_data_simulada(self._obter_data_simulada_requisicao())
             try:
                 valida_envio_medicao_dividida(instance, date.today())
+                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.cria_valores_medicao_logs_emef_emei(instance)
                 self.cria_valores_medicao_logs_cei(instance)
-                self.valida_finalizar_medicao_ultimo_dia_mes(instance)
                 self.valida_finalizar_medicao_emef_emei(instance)
                 self.valida_finalizar_medicao_cemei(instance)
                 self.valida_finalizar_medicao_cei(instance)

@@ -6160,7 +6160,15 @@ class FormularioSupervisaoWorkflow(xwf_models.Workflow):
         (APROVADO, "Aprovado"),
     )
 
-    transitions = (("inicia_fluxo", EM_PREENCHIMENTO, NUTRIMANIFESTACAO_A_VALIDAR),)
+    transitions = (
+        ("inicia_fluxo", EM_PREENCHIMENTO, NUTRIMANIFESTACAO_A_VALIDAR),
+        ("codae_valida_relatorio", NUTRIMANIFESTACAO_A_VALIDAR, VALIDADO_POR_CODAE),
+        (
+            "codae_devolve_com_comentarios",
+            NUTRIMANIFESTACAO_A_VALIDAR,
+            COM_COMENTARIOS_DE_CODAE,
+        ),
+    )
 
     initial_state = EM_PREENCHIMENTO
 
@@ -6175,6 +6183,22 @@ class FluxoFormularioSupervisao(xwf_models.WorkflowEnabled, models.Model):
         self.salvar_log_transicao(
             status_evento=LogSolicitacoesUsuario.RELATORIO_ENVIADO_PARA_CODAE,
             usuario=usuario,
+            justificativa=kwargs.get("justificativa", ""),
+        )
+
+    @xworkflows.after_transition("codae_valida_relatorio")
+    def _codae_valida_relatorio_hook(self, *args, **kwargs):
+        self.salvar_log_transicao(
+            status_evento=LogSolicitacoesUsuario.RELATORIO_VALIDADO_PELA_CODAE,
+            usuario=kwargs["usuario"],
+            justificativa=kwargs.get("justificativa", ""),
+        )
+
+    @xworkflows.after_transition("codae_devolve_com_comentarios")
+    def _codae_devolve_com_comentarios_hook(self, *args, **kwargs):
+        self.salvar_log_transicao(
+            status_evento=(LogSolicitacoesUsuario.RELATORIO_DEVOLVIDO_COM_COMENTARIOS),
+            usuario=kwargs["usuario"],
             justificativa=kwargs.get("justificativa", ""),
         )
 
@@ -6455,6 +6479,40 @@ class FluxoTermoRecebimentoProvisorio(xwf_models.WorkflowEnabled, models.Model):
                 status_evento=LogSolicitacoesUsuario.TERMO_RECEBIMENTO_PROVISORIO_ETAPA_FISCAIS_CONCLUIDA,
                 usuario=user,
             )
+
+    class Meta:
+        abstract = True
+
+
+class MemorandoOcorrenciaWorkflow(xwf_models.Workflow):
+    """Workflow do Memorando de Ocorrências (módulo Pós-Recebimento)."""
+
+    log_model = ""  # Disable logging to database
+
+    AGUARDANDO_ANALISE = "AGUARDANDO_ANALISE"
+    APROVADO = "APROVADO"
+    PENDENTE_CORRECAO = "PENDENTE_CORRECAO"
+    REPROVADO = "REPROVADO"
+    APROVADO_PARCIALMENTE = "APROVADO_PARCIALMENTE"
+
+    states = (
+        (AGUARDANDO_ANALISE, "Aguardando Análise"),
+        (APROVADO, "Aprovado"),
+        (PENDENTE_CORRECAO, "Pendente de Correção"),
+        (REPROVADO, "Reprovado"),
+        (APROVADO_PARCIALMENTE, "Aprovado Parcialmente"),
+    )
+
+    transitions = ()
+
+    initial_state = AGUARDANDO_ANALISE
+
+
+class FluxoMemorandoOcorrencia(xwf_models.WorkflowEnabled, models.Model):
+    """Classe abstrata que adiciona o workflow do Memorando de Ocorrências."""
+
+    workflow_class = MemorandoOcorrenciaWorkflow
+    status = xwf_models.StateField(workflow_class, max_length=30)
 
     class Meta:
         abstract = True

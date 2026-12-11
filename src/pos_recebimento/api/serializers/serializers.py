@@ -15,10 +15,11 @@ from src.terceirizada.api.serializers.serializers import (
 )
 
 from ...models import (
-    AnexoMemorandoOcorrencia,
+    AnexoOcorrenciaMemorando,
     CronogramaTermoRecebimentoProvisorio,
-    LoteMemorandoOcorrencia,
+    LoteOcorrenciaMemorando,
     MemorandoOcorrencia,
+    OcorrenciaMemorando,
     TermoRecebimentoProvisorio,
 )
 
@@ -195,11 +196,11 @@ class TermoRecebimentoProvisorioSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class LoteMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Lote do Memorando de Ocorrência para leitura."""
+class LoteOcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Lote da Ocorrência do Memorando para leitura."""
 
     class Meta:
-        model = LoteMemorandoOcorrencia
+        model = LoteOcorrenciaMemorando
         fields = (
             "uuid",
             "lote",
@@ -212,19 +213,19 @@ class LoteMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AnexoMemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Anexo do Memorando de Ocorrência para leitura."""
+class AnexoOcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Anexo da Ocorrência do Memorando para leitura."""
 
     arquivo = serializers.FileField(read_only=True, use_url=True)
 
     class Meta:
-        model = AnexoMemorandoOcorrencia
+        model = AnexoOcorrenciaMemorando
         fields = ("uuid", "nome", "arquivo")
         read_only_fields = fields
 
 
-class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
-    """Memorando de Ocorrência para leitura."""
+class OcorrenciaMemorandoSerializer(serializers.ModelSerializer):
+    """Ocorrência do Memorando para leitura."""
 
     categoria_display = serializers.CharField(
         source="get_categoria_display",
@@ -244,13 +245,14 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     unidade_medida = UnidadeMedidaSimplesSerializer(read_only=True)
-    lotes = LoteMemorandoOcorrenciaSerializer(many=True, read_only=True)
-    anexos = AnexoMemorandoOcorrenciaSerializer(many=True, read_only=True)
+    lotes = LoteOcorrenciaMemorandoSerializer(many=True, read_only=True)
+    anexos = AnexoOcorrenciaMemorandoSerializer(many=True, read_only=True)
 
     class Meta:
-        model = MemorandoOcorrencia
+        model = OcorrenciaMemorando
         fields = (
             "uuid",
+            "ordem",
             "categoria",
             "categoria_display",
             "produto",
@@ -263,5 +265,84 @@ class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
             "quantidade_total_problema_devolucao",
             "lotes",
             "anexos",
+        )
+        read_only_fields = fields
+
+
+def _valores_unicos_ordenados(itens):
+    """Retorna os valores não vazios sem duplicatas preservando a ordem."""
+    vistos = set()
+    resultado = []
+    for item in itens:
+        if item and item not in vistos:
+            vistos.add(item)
+            resultado.append(item)
+    return resultado
+
+
+class MemorandoOcorrenciaListagemSerializer(serializers.ModelSerializer):
+    """Serializador para a listagem de Memorandos de Ocorrências."""
+
+    categorias = serializers.SerializerMethodField()
+    produtos = serializers.SerializerMethodField()
+    tipos_ocorrencia = serializers.SerializerMethodField()
+    data_registro = serializers.SerializerMethodField()
+    status_display = serializers.CharField(
+        source="get_status_display",
+        read_only=True,
+    )
+
+    def get_categorias(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.get_categoria_display() for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_produtos(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.produto for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_tipos_ocorrencia(self, obj):
+        return _valores_unicos_ordenados(
+            ocorrencia.get_tipo_ocorrencia_display()
+            for ocorrencia in obj.ocorrencias.all()
+        )
+
+    def get_data_registro(self, obj):
+        return obj.criado_em.strftime(FORMATO_DATA_BRASILEIRO)
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = (
+            "uuid",
+            "numero",
+            "categorias",
+            "produtos",
+            "tipos_ocorrencia",
+            "data_registro",
+            "status",
+            "status_display",
+        )
+        read_only_fields = fields
+
+
+class MemorandoOcorrenciaSerializer(serializers.ModelSerializer):
+    """Memorando de Ocorrência para leitura."""
+
+    status_display = serializers.CharField(
+        source="get_status_display",
+        read_only=True,
+    )
+    ocorrencias = OcorrenciaMemorandoSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = (
+            "uuid",
+            "numero",
+            "status",
+            "status_display",
+            "criado_em",
+            "ocorrencias",
         )
         read_only_fields = fields

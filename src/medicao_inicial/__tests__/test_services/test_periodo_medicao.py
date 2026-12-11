@@ -1,16 +1,20 @@
 import datetime
+from unittest import mock
 
 import pytest
 from model_bakery import baker
 from rest_framework import serializers
 
-from src.medicao_inicial.models import SolicitacaoMedicaoInicial
+from src.medicao_inicial.api.serializers import PeriodoAtendimentoTerceirizadaMixin
+from src.medicao_inicial.models import DiaParaCorrigir, SolicitacaoMedicaoInicial
 from src.medicao_inicial.validators import get_lista_dias_letivos
 from src.medicao_inicial.services.periodo_medicao import (
     data_no_periodo,
     filtrar_dias_no_periodo,
     filtrar_valores_medicao_no_periodo,
     filtro_data_no_periodo,
+    numero_contrato_no_periodo,
+    valida_dias_para_corrigir_no_periodo,
     valida_envio_medicao_dividida,
 )
 
@@ -87,6 +91,103 @@ class TestAcessoresDoPeriodo:
     def test_terceirizada_responsavel_sem_rastro_usa_lote(self, medicao_normal, escola):
         assert medicao_normal.rastro_terceirizada is None
         assert medicao_normal.terceirizada_responsavel == escola.lote.terceirizada
+
+
+def _contrato(numero, terceirizada, inicio, fim, lotes=()):
+    contrato = baker.make("Contrato", numero=numero, terceirizada=terceirizada)
+    contrato.lotes.set(lotes)
+    baker.make(
+        "VigenciaContrato", contrato=contrato, data_inicial=inicio, data_final=fim
+    )
+    return contrato
+
+
+class TestNumeroContratoNoPeriodo:
+    def test_retorna_o_contrato_do_lote_vigente_no_periodo(
+        self, escola, empresa_y, medicao_empresa_y
+    ):
+        _contrato(
+            "OUTRO-LOTE/2026",
+            empresa_y,
+            datetime.date(2026, 1, 1),
+            datetime.date(2026, 12, 31),
+        )
+        _contrato(
+            "VENCIDO/2025",
+            empresa_y,
+            datetime.date(2025, 1, 1),
+            datetime.date(2025, 12, 31),
+            lotes=[escola.lote],
+        )
+        _contrato(
+            "ABCD1234/2026",
+            empresa_y,
+            datetime.date(2026, 6, 18),
+            datetime.date(2027, 6, 17),
+            lotes=[escola.lote],
+        )
+
+        assert numero_contrato_no_periodo(medicao_empresa_y) == "ABCD1234/2026"
+
+    def test_usa_o_unico_contrato_vigente_quando_nenhum_e_do_lote(
+        self, empresa_x, medicao_empresa_x
+    ):
+        _contrato(
+            "XYZ/2025",
+            empresa_x,
+            datetime.date(2025, 6, 1),
+            datetime.date(2026, 6, 17),
+        )
+
+        assert numero_contrato_no_periodo(medicao_empresa_x) == "XYZ/2025"
+
+    def test_retorna_none_quando_ha_mais_de_um_contrato_fora_do_lote(
+        self, empresa_x, medicao_empresa_x
+    ):
+        for numero in ("A/2026", "B/2026"):
+            _contrato(
+                numero,
+                empresa_x,
+                datetime.date(2026, 1, 1),
+                datetime.date(2026, 12, 31),
+            )
+
+        assert numero_contrato_no_periodo(medicao_empresa_x) is None
+
+    def test_retorna_none_sem_contrato_vigente(self, medicao_empresa_x):
+        assert numero_contrato_no_periodo(medicao_empresa_x) is None
+
+
+class TestTerceirizadaResponsavelSerializada:
+    def test_medicao_dividida_inclui_numero_contrato(
+        self, escola, empresa_y, medicao_empresa_y
+    ):
+        _contrato(
+            "ABCD1234/2026",
+            empresa_y,
+            datetime.date(2026, 1, 1),
+            datetime.date(2026, 12, 31),
+            lotes=[escola.lote],
+        )
+
+        dados = PeriodoAtendimentoTerceirizadaMixin().get_terceirizada_responsavel(
+            medicao_empresa_y
+        )
+
+        assert dados == {
+            "uuid": str(empresa_y.uuid),
+            "nome_fantasia": "EMPRESA Y",
+            "numero_contrato": "ABCD1234/2026",
+            "edital_uuid": None,
+            "eh_imr": False,
+        }
+
+    def test_medicao_normal_mantem_o_formato_anterior(self, medicao_normal):
+        dados = PeriodoAtendimentoTerceirizadaMixin().get_terceirizada_responsavel(
+            medicao_normal
+        )
+
+        assert set(dados) == {"uuid", "nome_fantasia"}
 
 
 class TestFiltrarPorTerceirizadaResponsavel:
@@ -189,6 +290,52 @@ class TestValidaEnvioMedicaoDividida:
         valida_envio_medicao_dividida(medicao_empresa_y, datetime.date(2026, 7, 1))
 
 
+class TestValidaDiasParaCorrigirNoPeriodo:
+    def test_medicao_normal_aceita_qualquer_dia(self, medicao_normal):
+        valida_dias_para_corrigir_no_periodo(
+            medicao_normal, [{"dia": "01"}, {"dia": "30"}]
+        )
+
+    def test_aceita_dias_dentro_do_periodo(self, medicao_empresa_x, medicao_empresa_y):
+        valida_dias_para_corrigir_no_periodo(medicao_empresa_x, [{"dia": "17"}])
+        valida_dias_para_corrigir_no_periodo(medicao_empresa_y, [{"dia": "18"}])
+
+    def test_empresa_nova_nao_aceita_dia_antes_de_assumir(self, medicao_empresa_y):
+        with pytest.raises(serializers.ValidationError) as erro:
+            valida_dias_para_corrigir_no_periodo(
+                medicao_empresa_y, [{"dia": "17"}, {"dia": "18"}, {"dia": "05"}]
+            )
+        assert erro.value.detail["dias_para_corrigir"] == (
+            "Não é possível solicitar correção para 05/06/2026, 17/06/2026: "
+            "fora do período de atendimento da empresa EMPRESA Y."
+        )
+
+    def test_empresa_anterior_nao_aceita_dia_depois_de_encerrar(
+        self, medicao_empresa_x
+    ):
+        with pytest.raises(serializers.ValidationError) as erro:
+            valida_dias_para_corrigir_no_periodo(medicao_empresa_x, [{"dia": "18"}])
+        assert "18/06/2026" in erro.value.detail["dias_para_corrigir"]
+
+    def test_cria_dias_para_corrigir_nao_altera_os_dias_existentes(
+        self, medicao_empresa_y
+    ):
+        medicao = baker.make("Medicao", solicitacao_medicao_inicial=medicao_empresa_y)
+        categoria = baker.make("CategoriaMedicao")
+        dia_existente = baker.make(
+            "DiaParaCorrigir", medicao=medicao, dia="20", categoria_medicao=categoria
+        )
+
+        with pytest.raises(serializers.ValidationError):
+            DiaParaCorrigir.cria_dias_para_corrigir(
+                medicao,
+                None,
+                [{"dia": "17", "categoria_medicao_uuid": str(categoria.uuid)}],
+            )
+
+        assert list(medicao.dias_para_corrigir.all()) == [dia_existente]
+
+
 class TestGetListaDiasLetivosNoPeriodo:
     """Regressão: a finalização só exige os dias letivos do período da medição."""
 
@@ -235,3 +382,44 @@ class TestGetListaDiasLetivosNoPeriodo:
         dias = get_lista_dias_letivos(solicitacao, escola, periodo_manha)
 
         assert sorted(dias) == esperado
+
+
+class TestSolicitadoNoPeriodoDaMedicao:
+    """Kit lanche e lanche emergencial (coluna "solicitado" do PDF) só
+    entram nos dias do período de atendimento da empresa da medição."""
+
+    @pytest.mark.parametrize(
+        "funcao", ["get_kit_lanche", "get_alteracoes_lanche_emergencial"]
+    )
+    @pytest.mark.parametrize(
+        "medicao, inicio, fim",
+        [
+            ("medicao_normal", datetime.date(2026, 6, 1), datetime.date(2026, 6, 30)),
+            (
+                "medicao_empresa_x",
+                datetime.date(2026, 6, 1),
+                datetime.date(2026, 6, 17),
+            ),
+            (
+                "medicao_empresa_y",
+                datetime.date(2026, 6, 18),
+                datetime.date(2026, 6, 30),
+            ),
+        ],
+    )
+    def test_filtra_pelo_periodo_da_medicao(
+        self, request, funcao, medicao, inicio, fim
+    ):
+        from src.medicao_inicial import utils
+
+        solicitacao = request.getfixturevalue(medicao)
+        query_set = mock.MagicMock()
+        query_set.filter.return_value = query_set
+        query_set.__iter__.return_value = iter([])
+
+        with mock.patch.object(
+            utils.SolicitacoesEscola, "get_autorizados", return_value=query_set
+        ):
+            assert getattr(utils, funcao)(solicitacao) == []
+
+        query_set.filter.assert_any_call(data_evento__gte=inicio, data_evento__lte=fim)

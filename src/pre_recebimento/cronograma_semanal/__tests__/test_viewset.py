@@ -97,6 +97,45 @@ class TestCronogramaSemanalViewSet:
             }
         ]
 
+    def test_dilog_visualizacao_pode_consultar_relatorio_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronograma_semanal_para_relatorio
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        cronograma = cronograma_semanal_para_relatorio
+
+        resposta = cliente.get("/cronogramas-semanais/listagem-relatorio/")
+
+        assert resposta.status_code == status.HTTP_200_OK
+        dados = resposta.json()
+        assert dados["count"] == 1
+        assert len(dados["results"]) == 1
+        registro = dados["results"][0]
+        assert registro["uuid"] == str(cronograma.uuid)
+        assert registro["numero"] == cronograma.numero
+        assert registro["status"] == cronograma.get_status_display()
+
+    def test_dilog_visualizacao_pode_filtrar_relatorio_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronogramas_semanais_relatorio
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        primeiro, segundo = cronogramas_semanais_relatorio
+
+        resposta = cliente.get(
+            "/cronogramas-semanais/listagem-relatorio/",
+            {"numero_cronograma_semanal": primeiro.numero}
+        )
+
+        assert resposta.status_code == status.HTTP_200_OK
+        dados = resposta.json()
+        assert dados["count"] == 1
+        uuids_retornados = [registro["uuid"] for registro in dados["results"]]
+        assert uuids_retornados == [str(primeiro.uuid)]
+        assert str(segundo.uuid) not in uuids_retornados
+
     def test_post_rascunho_sucesso(
         self,
         client_autenticado_vinculo_dilog_cronograma,
@@ -292,6 +331,42 @@ class TestCronogramaSemanalViewSet:
             content_type="application/json",
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_dilog_visualizacao_nao_pode_cadastrar_cronograma_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        payload_cronograma_semanal_rascunho
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        quantidade_anterior = CronogramaSemanal.objects.count()
+
+        resposta = cliente.post(
+            "/cronogramas-semanais/rascunho/",
+            payload_cronograma_semanal_rascunho,
+            content_type="application/json"
+        )
+
+        assert resposta.status_code == status.HTTP_403_FORBIDDEN
+        assert CronogramaSemanal.objects.count() == quantidade_anterior
+
+    def test_dilog_visualizacao_nao_pode_editar_cronograma_semanal(
+        self,
+        client_autenticado_dilog_visualizacao,
+        cronograma_semanal_rascunho
+    ):
+        cliente = client_autenticado_dilog_visualizacao
+        cronograma = cronograma_semanal_rascunho
+        observacoes_anteriores = cronograma.observacoes
+
+        resposta = cliente.patch(
+            f"/cronogramas-semanais/{cronograma.uuid}/",
+            {"observacoes": "Observação alterada sem permissão"},
+            content_type="application/json"
+        )
+
+        assert resposta.status_code == status.HTTP_403_FORBIDDEN
+        cronograma.refresh_from_db()
+        assert cronograma.observacoes == observacoes_anteriores
 
     def test_permissao_negada_nao_autenticado(
         self, payload_cronograma_semanal_rascunho

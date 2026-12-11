@@ -16,7 +16,9 @@ from src.medicao_inicial.tasks import buscar_solicitacao_mes_anterior
 
 pytestmark = pytest.mark.django_db
 
-EM_PREENCHIMENTO = SolicitacaoMedicaoInicialWorkflow.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
+EM_PREENCHIMENTO = (
+    SolicitacaoMedicaoInicialWorkflow.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
+)
 VIRADA = datetime.date(2026, 6, 18)
 
 
@@ -120,7 +122,9 @@ class TestDividirMedicoes:
         "cenario",
         ["virada_no_dia_1", "sem_empresa_anterior", "mesma_empresa"],
     )
-    def test_nao_divide(self, escola, medicao_junho, empresa_anterior, empresa_nova, cenario):
+    def test_nao_divide(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova, cenario
+    ):
         anterior, nova, virada = empresa_anterior, empresa_nova, VIRADA
         if cenario == "virada_no_dia_1":
             virada = datetime.date(2026, 6, 1)
@@ -129,30 +133,57 @@ class TestDividirMedicoes:
         else:
             nova = empresa_anterior
 
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, anterior, nova, virada
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, anterior, nova, virada
+            )
+            == []
+        )
         medicao_junho.refresh_from_db()
         assert medicao_junho.data_final is None
         assert _medicoes_de_junho(escola).count() == 1
 
-    def test_nao_divide_escola_que_nao_e_emef(
+    def test_nao_divide_escola_fora_do_escopo(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova
+    ):
+        escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais="CEMEI")
+        escola.save()
+
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
+        assert _medicoes_de_junho(escola).count() == 1
+
+    def test_divide_escola_cei(
         self, escola, medicao_junho, empresa_anterior, empresa_nova
     ):
         escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais="CEI DIRET")
         escola.save()
 
-        assert dividir_medicoes_por_transferencia_de_lote(
+        novas = dividir_medicoes_por_transferencia_de_lote(
             escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
-        assert _medicoes_de_junho(escola).count() == 1
+        )
+
+        assert len(novas) == 1
+        medicao_junho.refresh_from_db()
+        assert medicao_junho.rastro_terceirizada == empresa_anterior
+        assert medicao_junho.data_final == datetime.date(2026, 6, 17)
+        assert novas[0].rastro_terceirizada == empresa_nova
+        assert novas[0].data_inicial == VIRADA
+        assert _medicoes_de_junho(escola).count() == 2
 
     def test_sem_medicao_no_mes_nao_faz_nada(
         self, escola, empresa_anterior, empresa_nova, usuario_admin
     ):
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
         assert not _medicoes_de_junho(escola).exists()
 
     def test_nao_divide_medicao_de_recreio(
@@ -166,9 +197,12 @@ class TestDividirMedicoes:
             recreio_nas_ferias=baker.make("RecreioNasFerias"),
         )
 
-        assert dividir_medicoes_por_transferencia_de_lote(
-            escola.lote, empresa_anterior, empresa_nova, VIRADA
-        ) == []
+        assert (
+            dividir_medicoes_por_transferencia_de_lote(
+                escola.lote, empresa_anterior, empresa_nova, VIRADA
+            )
+            == []
+        )
 
 
 class TestTransferirLote:
@@ -307,3 +341,97 @@ class TestEndpointSolicitacoesLancadas:
             virada.replace(day=1).strftime(formato),
             datetime.date(virada.year, virada.month, 17).strftime(formato),
         ) in {p[1:] for p in periodos}
+
+
+class TestMesReferenciaPorTerceirizada:
+    URL = "/medicao-inicial/solicitacao-medicao-inicial/"
+
+    @pytest.fixture
+    def medicoes(self, escola, medicao_junho, empresa_anterior, empresa_nova):
+        dividir_medicoes_por_transferencia_de_lote(
+            escola.lote, empresa_anterior, empresa_nova, VIRADA
+        )
+        medicao_normal = baker.make(
+            SolicitacaoMedicaoInicial,
+            escola=baker.make("Escola", lote=baker.make("Lote")),
+            mes="06",
+            ano="2026",
+            status=EM_PREENCHIMENTO,
+        )
+        for solicitacao in SolicitacaoMedicaoInicial.objects.filter(
+            mes="06", ano="2026"
+        ):
+            baker.make(LogSolicitacoesUsuario, uuid_original=solicitacao.uuid)
+        return medicao_normal
+
+    def _junho(self, response):
+        return [
+            item
+            for item in response.data["results"]
+            if (item["mes"], item["ano"]) == ("06", "2026")
+        ]
+
+    def test_meses_anos_sem_parametro_mantem_uma_opcao_por_mes(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        response = client_autenticado_codae_medicao.get(f"{self.URL}meses-anos/")
+
+        assert response.status_code == status.HTTP_200_OK
+        junho = self._junho(response)
+        assert len(junho) == 1
+        assert "terceirizada" not in junho[0]
+
+    def test_meses_anos_separa_o_mes_por_terceirizada_mais_recente_primeiro(
+        self,
+        client_autenticado_codae_medicao,
+        medicoes,
+        empresa_anterior,
+        empresa_nova,
+    ):
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}meses-anos/?separar_medicoes_divididas=true"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert [item["terceirizada"] for item in self._junho(response)] == [
+            {
+                "uuid": str(empresa_nova.uuid),
+                "nome_fantasia": empresa_nova.nome_fantasia,
+            },
+            {
+                "uuid": str(empresa_anterior.uuid),
+                "nome_fantasia": empresa_anterior.nome_fantasia,
+            },
+        ]
+
+    @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
+    def test_dashboard_traz_a_medicao_da_terceirizada_e_as_nao_divididas(
+        self, request, client_autenticado_codae_medicao, medicoes, empresa
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            f"&mes_ano=06_2026&terceirizada_medicao_dividida={terceirizada.uuid}"
+            "&limit=50"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        uuids = {item["uuid"] for item in response.data["results"]["dados"]}
+        esperadas = SolicitacaoMedicaoInicial.objects.filter(
+            mes="06", ano="2026"
+        ).nao_divididas_ou_da_terceirizada(terceirizada.uuid)
+        assert uuids == {str(solicitacao.uuid) for solicitacao in esperadas}
+        assert str(medicoes.uuid) in uuids
+        assert len(uuids) == 2
+
+    def test_dashboard_sem_terceirizada_traz_todas_as_medicoes_do_mes(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            "&mes_ano=06_2026&limit=50"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["results"]["total"] == 3

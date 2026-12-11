@@ -178,5 +178,5 @@ class DiaLetivoViewSet(
 
             queryset = (dias_com_escola | dias_sem_escola_qs).distinct()
 
-        serializer = DiaLetivoCalendarioSerializer(queryset, many=True)
+        serializer = DiaLetivoCalendarioSerializer(queryset.order_by("data"), many=True)
         return Response(serializer.data)

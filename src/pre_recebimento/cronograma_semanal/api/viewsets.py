@@ -61,8 +61,13 @@ class CronogramaSemanalViewSet(
     viewsets.GenericViewSet,
 ):
     """
-    ViewSet para CRUD de Cronograma Semanal FLV.
-    Apenas perfis DILOG_CRONOGRAMA e COORDENADOR_CODAE_DILOG_LOGISTICA têm acesso.
+    ViewSet para cadastro, consulta e relatórios de Cronograma Semanal FLV.
+
+    As permissões são definidas por ação. O cadastro e a edição são
+    restritos a DILOG_CRONOGRAMA e COORDENADOR_CODAE_DILOG_LOGISTICA.
+    A consulta e a exportação do relatório utilizam a permissão
+    PermissaoParaVisualizarRelatorioCronograma, que também permite
+    acesso a DILOG_ABASTECIMENTO e DILOG_VISUALIZACAO.
 
     Endpoints disponíveis:
     - GET /cronogramas-semanais/ - Lista cronogramas semanais (ordenado por data de alteração)

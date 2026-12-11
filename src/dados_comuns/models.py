@@ -157,7 +157,13 @@ class LogSolicitacoesUsuario(models.Model):
         TERMO_RECEBIMENTO_PROVISORIO_ETAPA_FISCAIS_CONCLUIDA,
         # RELATÓRIO FINANCEIRO (MEDIÇÃO INICIAL)
         MEDICAO_FINAL_GERADA,
-    ) = range(122)
+        # RELATÓRIO DE FISCALIZAÇÃO (IMR)
+        RELATORIO_VALIDADO_PELA_CODAE,
+        RELATORIO_DEVOLVIDO_COM_COMENTARIOS,
+        RELATORIO_EM_PREENCHIMENTO,
+        RELATORIO_CORRIGIDO_PELA_SUPERVISAO,
+        RELATORIO_APROVADO,
+    ) = range(127)
 
     STATUS_POSSIVEIS = (
         (INICIO_FLUXO, "Solicitação Realizada"),
@@ -360,6 +366,17 @@ class LogSolicitacoesUsuario(models.Model):
             "Etapa de assinatura dos Fiscais do Termo de Recebimento Provisório concluída",
         ),
         (MEDICAO_FINAL_GERADA, "Gerada Medição Final"),
+        (RELATORIO_VALIDADO_PELA_CODAE, "Validado pela CODAE"),
+        (
+            RELATORIO_DEVOLVIDO_COM_COMENTARIOS,
+            "Devolvido com comentários",
+        ),
+        (RELATORIO_EM_PREENCHIMENTO, "Relatório em preenchimento"),
+        (
+            RELATORIO_CORRIGIDO_PELA_SUPERVISAO,
+            "Relatório corrigido pela Supervisão",
+        ),
+        (RELATORIO_APROVADO, "Relatório aprovado"),
     )
     (  # DA ESCOLA
         SOLICITACAO_KIT_LANCHE_AVULSA,

@@ -5,7 +5,7 @@ const perfis = { escola: 'usuario_diretor_ue', codae: 'usuario_codae', dre: 'usu
 
 function autenticar(perfil) {
 	const usuario = Cypress.env(perfis[perfil])
-	expect(usuario, `Credencial CEMEI do perfil ${perfil}`).to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, `Credencial CEMEI do perfil ${perfil}`).to.eq(true)
 	return cy.autenticar_login(usuario, Cypress.env('senha'))
 }
 

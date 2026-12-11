@@ -10,7 +10,7 @@ import datetime
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
-from rest_framework import mixins, serializers, status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
@@ -29,13 +29,16 @@ from src.cardapio.base.api.serializers_create import (
 from src.cardapio.base.api.serializers_horarios import (
     HorarioAlimentacaoSerializer,
     SalvarHorarioAlimentacaoSerializer,
+    HistoricoHorarioAlimentacaoSerializer
 )
 from src.cardapio.base.models import (
     HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     MotivoDRENaoValida,
     TipoAlimentacao,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
+    HistoricoHorarioAlimentacao,
 )
+from src.cardapio.base.services import salvar_horarios_alimentacao
 from src.cardapio.utils import ordem_periodos
 from src.core.api.viewsets import PeriodoEscolarViewSet
 from src.core.constants import PERIODOS_ESPECIAIS_CEMEI
@@ -147,37 +150,27 @@ class HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolarViewSet(viewsets.ModelVi
                 data=request.data, many=True, allow_empty=False, context=contexto
             )
             serializer.is_valid(raise_exception=True)
-            horarios = []
-            combinacoes = set()
-            for dados in serializer.validated_data:
-                tipo = dados.get("tipo_alimentacao")
-                especial = dados.get("alimentacao_lancamento_especial")
-                periodo = dados["periodo_escolar"]
-                combinacao = (
-                    periodo.pk,
-                    tipo.pk if tipo else None,
-                    especial.pk if especial else None,
-                )
-                if combinacao in combinacoes:
-                    raise serializers.ValidationError(
-                        "Há alimentações repetidas no mesmo período."
-                    )
-                combinacoes.add(combinacao)
-                horario, criado = (
-                    HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar.objects.update_or_create(
-                        escola=escola,
-                        periodo_escolar=periodo,
-                        tipo_alimentacao=tipo,
-                        alimentacao_lancamento_especial=especial,
-                        defaults={
-                            "hora_inicial": dados["hora_inicial"],
-                            "hora_final": dados["hora_final"],
-                        },
-                    )
-                )
-                horarios.append(horario)
+            horarios = salvar_horarios_alimentacao(
+                escola,
+                serializer.validated_data,
+                usuario=request.user,
+            )
             resultado = HorarioAlimentacaoSerializer(horarios, many=True).data
         return Response(resultado, status=status.HTTP_200_OK)
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="historico",
+        permission_classes=[UsuarioEscolaTercTotal],
+    )
+    def historico(self, request):
+        escola = request.user.vinculo_atual.instituicao
+        registros = HistoricoHorarioAlimentacao.objects.filter(
+            escola=escola,
+        ).order_by("tipo_acao")
+        serializer = HistoricoHorarioAlimentacaoSerializer(registros, many=True)
+        return Response({"results": serializer.data}, status=status.HTTP_200_OK)
 
     def get_serializer_class(self):
         """Seleciona o serializer de leitura ou escrita conforme a acao.

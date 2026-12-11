@@ -7,7 +7,11 @@ from django.db import models
 from src.core.models import Escola
 from src.dados_comuns.behaviors import CriadoPor, ModeloBase, TemLogs
 from src.dados_comuns.constants import StringsVerboseNameModels
-from src.dados_comuns.fluxo_status import FluxoTermoRecebimentoProvisorio
+from src.dados_comuns.fluxo_status import (
+    FluxoMemorandoOcorrencia,
+    FluxoTermoRecebimentoProvisorio,
+    MemorandoOcorrenciaWorkflow,
+)
 from src.dados_comuns.validators import validate_file_size_10mb
 from src.pre_recebimento.base.models import UnidadeMedida
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
@@ -196,13 +200,69 @@ class AssinaturaTermoRecebimentoProvisorio(ModeloBase):
         unique_together = [("termo", "usuario")]
 
 
-class MemorandoOcorrencia(ModeloBase, CriadoPor):
-    """Ocorrência registrada pela Unidade Educacional no Pós-Recebimento.
+class MemorandoOcorrencia(ModeloBase, CriadoPor, FluxoMemorandoOcorrencia):
+    """Memorando de Ocorrências registrado pela Unidade Educacional.
 
-    Registra a categoria, o produto e o tipo de ocorrência informados pela
-    escola. Os lotes envolvidos ficam em ``LoteMemorandoOcorrencia``. Nesta
-    história são contempladas as categorias Não Perecíveis, Perecíveis -
-    Resfriados e Congelados, FLV e Leve Leite, todas com os mesmos campos.
+    Agrupa uma ou mais ocorrências (``OcorrenciaMemorando``) registradas
+    em conjunto pela escola no Pós-Recebimento.
+    """
+
+    AGUARDANDO_ANALISE = MemorandoOcorrenciaWorkflow.AGUARDANDO_ANALISE
+    APROVADO = MemorandoOcorrenciaWorkflow.APROVADO
+    PENDENTE_CORRECAO = MemorandoOcorrenciaWorkflow.PENDENTE_CORRECAO
+    REPROVADO = MemorandoOcorrenciaWorkflow.REPROVADO
+    APROVADO_PARCIALMENTE = MemorandoOcorrenciaWorkflow.APROVADO_PARCIALMENTE
+
+    STATUS_CHOICES = (
+        (AGUARDANDO_ANALISE, "Aguardando Análise"),
+        (APROVADO, "Aprovado"),
+        (PENDENTE_CORRECAO, "Pendente de Correção"),
+        (REPROVADO, "Reprovado"),
+        (APROVADO_PARCIALMENTE, "Aprovado Parcialmente"),
+    )
+
+    numero = models.CharField(
+        "Nº da Ocorrência",
+        max_length=20,
+        null=True,
+        blank=True,
+        unique=True,
+    )
+    escola = models.ForeignKey(
+        Escola,
+        on_delete=models.PROTECT,
+        verbose_name=StringsVerboseNameModels.ESCOLA.value,
+        related_name="memorandos_ocorrencia",
+    )
+
+    def gerar_numero(self):
+        """Gera a identificação sequencial do memorando (ex.: MEM/0001)."""
+        return f"MEM/{self.pk:04d}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.numero:
+            self.numero = self.gerar_numero()
+            MemorandoOcorrencia.objects.filter(pk=self.pk).update(numero=self.numero)
+
+    def __str__(self):
+        identificacao = self.numero or self.uuid
+        return f"Memorando de Ocorrência - {self.escola.nome} ({identificacao})"
+
+    class Meta:
+        verbose_name = StringsVerboseNameModels.MEMORANDO_DE_OCORRENCIA.value
+        verbose_name_plural = "Memorandos de Ocorrência"
+
+
+class OcorrenciaMemorando(ModeloBase):
+    """Produto/Ocorrência vinculado a um Memorando de Ocorrência.
+
+    Registra a categoria, o produto, o tipo de ocorrência, o motivo e a
+    unidade de medida informados pela escola. Os itens/lotes envolvidos
+    ficam em ``LoteOcorrenciaMemorando`` e as fotos em
+    ``AnexoOcorrenciaMemorando``. A categoria FLV possui formulário
+    específico sem campos de lote, marca e datas, persistindo um único
+    item em ``LoteOcorrenciaMemorando`` apenas com a quantidade informada.
     """
 
     CATEGORIA_NAO_PERECIVEIS = "NAO_PERECIVEIS"
@@ -293,11 +353,11 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
         (MOTIVO_OUTROS, "OUTROS - ESPECIFICAR NO CAMPO ABAIXO"),
     )
 
-    escola = models.ForeignKey(
-        Escola,
-        on_delete=models.PROTECT,
-        verbose_name=StringsVerboseNameModels.ESCOLA.value,
-        related_name="memorandos_ocorrencia",
+    memorando = models.ForeignKey(
+        MemorandoOcorrencia,
+        on_delete=models.CASCADE,
+        verbose_name=StringsVerboseNameModels.MEMORANDO_DE_OCORRENCIA.value,
+        related_name="ocorrencias",
     )
     categoria = models.CharField(
         StringsVerboseNameModels.CATEGORIA.value,
@@ -326,47 +386,60 @@ class MemorandoOcorrencia(ModeloBase, CriadoPor):
         UnidadeMedida,
         on_delete=models.PROTECT,
         verbose_name="Unidade de Medida",
-        related_name="memorandos_ocorrencia",
+        related_name="ocorrencias_memorando",
     )
+    ordem = models.PositiveIntegerField("Ordem", default=1)
 
     @property
     def quantidade_total_problema_devolucao(self):
-        """Soma de ``quantidade_problema_devolucao`` dos lotes do memorando."""
+        """Soma de ``quantidade_problema_devolucao`` dos lotes da ocorrência."""
         total = self.lotes.aggregate(total=models.Sum("quantidade_problema_devolucao"))[
             "total"
         ]
         return total if total is not None else Decimal("0.00")
 
     def __str__(self):
-        return f"Memorando de Ocorrência - {self.produto} - {self.escola.nome}"
+        return (
+            f"Ocorrência {self.ordem} - {self.produto} - "
+            f"Memorando {self.memorando.uuid}"
+        )
 
     class Meta:
-        verbose_name = StringsVerboseNameModels.MEMORANDO_DE_OCORRENCIA.value
-        verbose_name_plural = "Memorandos de Ocorrência"
+        verbose_name = "Ocorrência do Memorando"
+        verbose_name_plural = "Ocorrências do Memorando"
+        ordering = ["ordem", "id"]
 
 
-class LoteMemorandoOcorrencia(ModeloBase):
-    """Lote vinculado a um Memorando de Ocorrência."""
+class LoteOcorrenciaMemorando(ModeloBase):
+    """Lote vinculado a uma Ocorrência do Memorando."""
 
-    memorando = models.ForeignKey(
-        MemorandoOcorrencia,
+    ocorrencia = models.ForeignKey(
+        OcorrenciaMemorando,
         on_delete=models.CASCADE,
-        verbose_name=StringsVerboseNameModels.MEMORANDO_DE_OCORRENCIA.value,
+        verbose_name="Ocorrência do Memorando",
         related_name="lotes",
     )
     lote = models.CharField(
         StringsVerboseNameModels.LOTE.value,
         max_length=100,
+        blank=True,
+        default="",
     )
     marca = models.CharField(
         StringsVerboseNameModels.MARCA.value,
         max_length=100,
+        blank=True,
+        default="",
     )
     data_fabricacao = models.DateField(
         StringsVerboseNameModels.DATA_DE_FABRICACAO.value,
+        null=True,
+        blank=True,
     )
     data_validade = models.DateField(
         StringsVerboseNameModels.DATA_DE_VALIDADE.value,
+        null=True,
+        blank=True,
     )
     quantidade_problema_devolucao = models.DecimalField(
         StringsVerboseNameModels.QUANTIDADE_COM_PROBLEMA_DEVOLUCAO.value,
@@ -377,20 +450,23 @@ class LoteMemorandoOcorrencia(ModeloBase):
     ordem = models.PositiveIntegerField("Ordem", default=1)
 
     def __str__(self):
-        return f"Lote {self.lote} do Memorando {self.memorando.uuid}"
+        if self.lote:
+            return f"Lote {self.lote} da Ocorrência {self.ocorrencia.uuid}"
+        return f"Item da Ocorrência {self.ocorrencia.uuid}"
 
     class Meta:
-        verbose_name = "Lote do Memorando de Ocorrência"
-        verbose_name_plural = "Lotes do Memorando de Ocorrência"
+        verbose_name = "Lote da Ocorrência do Memorando"
+        verbose_name_plural = "Lotes da Ocorrência do Memorando"
         ordering = ["ordem", "id"]
 
 
-class AnexoMemorandoOcorrencia(ModeloBase):
-    """Anexo (foto ou PDF) vinculado a um Memorando de Ocorrência."""
+class AnexoOcorrenciaMemorando(ModeloBase):
+    """Anexo (foto ou PDF) vinculado a uma Ocorrência do Memorando."""
 
-    memorando = models.ForeignKey(
-        MemorandoOcorrencia,
+    ocorrencia = models.ForeignKey(
+        OcorrenciaMemorando,
         on_delete=models.CASCADE,
+        verbose_name="Ocorrência do Memorando",
         related_name="anexos",
     )
     nome = models.CharField("Nome do Arquivo", max_length=200)
@@ -404,8 +480,8 @@ class AnexoMemorandoOcorrencia(ModeloBase):
     )
 
     def __str__(self):
-        return f"{self.nome} - Memorando {self.memorando.uuid}"
+        return f"{self.nome} - Ocorrência {self.ocorrencia.uuid}"
 
     class Meta:
-        verbose_name = "Anexo do Memorando de Ocorrência"
-        verbose_name_plural = "Anexos do Memorando de Ocorrência"
+        verbose_name = "Anexo da Ocorrência do Memorando"
+        verbose_name_plural = "Anexos da Ocorrência do Memorando"

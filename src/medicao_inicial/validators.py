@@ -55,7 +55,11 @@ from .models import (
     ValorMedicao,
 )
 from .recreio_nas_ferias.models import RecreioNasFeriasUnidadeParticipante
-from .services.periodo_medicao import filtrar_dias_no_periodo, filtro_data_no_periodo
+from .services.periodo_medicao import (
+    data_no_periodo,
+    filtrar_dias_no_periodo,
+    filtro_data_no_periodo,
+)
 from .utils import (
     agrupa_permissoes_especiais_por_dia,
     get_linhas_da_tabela,
@@ -210,6 +214,21 @@ EXCLUIR_MEDICOES = [
 ]
 
 
+def _dias_letivos_uteis_da_medicao(escola, medicao, mes, ano):
+    if medicao.periodo_escolar and medicao.periodo_escolar.nome == "NOITE":
+        filtro_periodo = {"periodo_escolar": medicao.periodo_escolar}
+    else:
+        filtro_periodo = {"periodo_escolar__isnull": True}
+    dias = DiaCalendario.objects.filter(
+        escola=escola,
+        data__month=mes,
+        data__year=ano,
+        dia_letivo=True,
+        **filtro_periodo,
+    ).values_list("data__day", flat=True)
+    return filtrar_dias_letivos(list(set(dias)), mes, ano)
+
+
 def validate_ultimo_dia_mes_letivo(
     instance: SolicitacaoMedicaoInicial, lista_erros: list
 ) -> list:
@@ -218,19 +237,6 @@ def validate_ultimo_dia_mes_letivo(
 
     mes = int(instance.mes)
     ano = int(instance.ano)
-    # último dia do período de apontamento (mês inteiro quando não dividida)
-    ultimo_dia = instance.data_fim_apontamento.day
-
-    dias_letivos_calendario = DiaCalendario.objects.filter(
-        data__month=mes, data__year=ano, escola=instance.escola, dia_letivo=True
-    )
-    dias_letivos_list = list(
-        set(dias_letivos_calendario.values_list("data__day", flat=True))
-    )
-    dias_letivos_uteis = filtrar_dias_letivos(dias_letivos_list, mes, ano)
-
-    if ultimo_dia not in dias_letivos_uteis:
-        return lista_erros
 
     medicoes = instance.medicoes.exclude(grupo__nome__in=EXCLUIR_MEDICOES)
     if instance.escola.eh_emef_emei_cieja:
@@ -240,18 +246,25 @@ def validate_ultimo_dia_mes_letivo(
         )
         medicoes = medicoes.filter(periodo_escolar__in=periodos_regulares)
 
-    dia_str = f"{ultimo_dia:02d}"
     for medicao in medicoes:
+        dias_letivos_uteis = filtrar_dias_no_periodo(
+            instance,
+            _dias_letivos_uteis_da_medicao(instance.escola, medicao, mes, ano),
+        )
+        if not dias_letivos_uteis:
+            continue
+        ultimo_dia_letivo = max(dias_letivos_uteis)
+        dia_str = f"{ultimo_dia_letivo:02d}"
         tem_valor = (
             medicao.valores_medicao.filter(dia=dia_str, nome_campo="matriculados")
-            .exclude(valor__in=[None, "0"])
+            .exclude(valor=None)
             .exists()
         )
         if not tem_valor:
             lista_erros.append(
                 {
                     "periodo_escolar": medicao.nome_periodo_grupo,
-                    "erro": f"O último dia do mês ({dia_str}/{mes:02d}) é letivo e não foi preenchido.",
+                    "erro": f"O último dia letivo da unidade ({dia_str}/{mes:02d}) não foi preenchido.",
                 }
             )
 
@@ -1472,7 +1485,11 @@ def _get_dias_kit_lanche_passeio_cei(solicitacao):
             if data < hoje
         }
 
-    return dias_kit_lanche
+    return {
+        data: faixas_etarias
+        for data, faixas_etarias in dias_kit_lanche.items()
+        if data_no_periodo(solicitacao, data)
+    }
 
 
 def _possui_dia_kit_lanche_sem_frequencia(medicao, categoria, dias_kit_lanche):
@@ -2600,6 +2617,7 @@ def validate_lancamento_inclusoes_cei(solicitacao, lista_erros):
             periodo_escolar__isnull=True,
         ).values_list("data__day", flat=True)
     )
+    dias_nao_letivos = filtrar_dias_no_periodo(solicitacao, dias_nao_letivos)
 
     lista_erros = get_lista_erros_inclusoes_cei(
         dias_nao_letivos,
@@ -2718,6 +2736,7 @@ def validate_lancamento_inclusoes_dietas_cei(solicitacao, lista_erros):
             periodo_escolar__isnull=True,
         ).values_list("data__day", flat=True)
     )
+    dias_nao_letivos = filtrar_dias_no_periodo(solicitacao, dias_nao_letivos)
     categorias = CategoriaMedicao.objects.exclude(
         nome__icontains=CategoriaMedicao.ALIMENTACAO
     ).exclude(nome__icontains="ENTERAL")
@@ -2991,6 +3010,7 @@ def validate_lancamento_dietas_cei(solicitacao, lista_erros):
     dias_letivos_uteis = filtrar_dias_anteriores_dezembro(
         solicitacao, dias_letivos_uteis
     )
+    dias_letivos_uteis = filtrar_dias_no_periodo(solicitacao, dias_letivos_uteis)
     for categoria in categorias:
         classificacoes = get_classificacoes_dietas_cei(categoria)
         for dia in dias_letivos_uteis:

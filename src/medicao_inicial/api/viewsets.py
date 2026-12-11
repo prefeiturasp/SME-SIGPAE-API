@@ -23,6 +23,7 @@ from workalendar.america import BrazilSaoPauloCity
 from xworkflows import InvalidTransitionError
 
 from src.cardapio.utils import ordem_periodos
+from src.imr.api.services import excluir_ocorrencias_diretor_da_solicitacao
 from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
@@ -275,6 +276,17 @@ def _datas_pertencem_ao_mes_referencia(
     )
 
 
+def _chave_periodo(solicitacao: SolicitacaoMedicaoInicial) -> tuple[int, int]:
+    return (int(solicitacao.ano), int(solicitacao.mes))
+
+
+def _data_ultima_atualizacao(
+    solicitacao: SolicitacaoMedicaoInicial, logs_map: dict
+) -> datetime.datetime:
+    logs = logs_map.get(solicitacao.uuid)
+    return logs[0].criado_em if logs else datetime.datetime.min
+
+
 class CustomPagination(PageNumberPagination):
     page = DEFAULT_PAGE
     page_size = DEFAULT_PAGE_SIZE
@@ -485,7 +497,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 else query_set
             )
             qs = self._condicao_por_usuario(qs)
-            qs = qs.filter(**kwargs)
+            qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
             total_pendentes_acao_dre = 0
             if workflow == status_corrigido_para_codae:
                 total_pendentes_acao_dre = (
@@ -509,7 +521,7 @@ class SolicitacaoMedicaoInicialViewSet(
         offset = int(request.query_params.get("offset", 0))
         workflow = request.query_params.get("status")
         qs = self._condicao_por_usuario(query_set)
-        qs = qs.filter(**kwargs)
+        qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
         qs = anotar_pendencia_acao_dre(qs)
         somente_pendentes_acao_dre = (
             request.query_params.get("somente_pendentes_acao_dre", "").lower() == "true"
@@ -517,23 +529,7 @@ class SolicitacaoMedicaoInicialViewSet(
         if somente_pendentes_acao_dre:
             qs = qs.filter(pendente_acao_dre=True)
 
-        logs_map = {}
-        for log in LogSolicitacoesUsuario.objects.filter(
-            uuid_original__in=qs.values_list("uuid", flat=True)
-        ).order_by("uuid_original", "-criado_em"):
-            logs_map.setdefault(log.uuid_original, []).append(log)
-
-        def log_mais_recente(obj):
-            return logs_map[obj.uuid][0] if logs_map[obj.uuid] else None
-
-        qs_ordenado = sorted(
-            qs,
-            key=lambda obj: (
-                log_mais_recente(obj).criado_em
-                if log_mais_recente(obj)
-                else datetime.min
-            ),
-        )
+        qs_ordenado = self._ordenar_resultados(qs)
         total = len(qs_ordenado)
         paginated = qs_ordenado[offset : offset + limit]
         return {
@@ -544,6 +540,37 @@ class SolicitacaoMedicaoInicialViewSet(
                 many=True,
             ).data,
         }
+
+    def _filtrar_medicoes_divididas_por_terceirizada(self, qs: QuerySet) -> QuerySet:
+        terceirizada_uuid = self.request.query_params.get(
+            "terceirizada_medicao_dividida"
+        )
+        if not terceirizada_uuid:
+            return qs
+        return qs.nao_divididas_ou_da_terceirizada(terceirizada_uuid)
+
+    def _ordenar_resultados(self, queryset: QuerySet) -> list:
+        """Ordena os resultados do Acompanhamento de Lançamentos.
+
+        Para usuários de Unidade Educacional (escola), os períodos de
+        lançamento são ordenados do mais recente para o mais antigo,
+        considerando o mês e o ano de referência da Medição Inicial.
+        Para os demais perfis, mantém-se a ordenação pela data da última
+        atualização (log mais recente).
+        """
+        if self.request.user.tipo_usuario == constants.TIPO_USUARIO_ESCOLA:
+            return sorted(queryset, key=_chave_periodo, reverse=True)
+
+        logs_map = {}
+        for log in LogSolicitacoesUsuario.objects.filter(
+            uuid_original__in=queryset.values_list("uuid", flat=True)
+        ).order_by("uuid_original", "-criado_em"):
+            logs_map.setdefault(log.uuid_original, []).append(log)
+
+        return sorted(
+            queryset,
+            key=lambda obj: _data_ultima_atualizacao(obj, logs_map),
+        )
 
     def _formatar_filtros(self, query_params):
         kwargs = {}
@@ -665,6 +692,9 @@ class SolicitacaoMedicaoInicialViewSet(
                 status=status.HTTP_200_OK,
             )
         qs_solicitacao_medicao = self._montar_queryset_meses_anos(request)
+        separar_por_terceirizada = (
+            request.query_params.get("separar_medicoes_divididas", "").lower() == "true"
+        )
 
         meses_anos = qs_solicitacao_medicao.values_list(
             "mes", "ano", "recreio_nas_ferias__titulo", "recreio_nas_ferias__uuid"
@@ -689,7 +719,14 @@ class SolicitacaoMedicaoInicialViewSet(
                 ),
                 "status": status_,
             }
-            meses_anos_unicos.append(mes_ano_obj)
+            if separar_por_terceirizada and not mes_ano_obj["recreio_nas_ferias"]:
+                meses_anos_unicos.extend(
+                    self._separar_mes_ano_por_terceirizada(
+                        qs_solicitacao_medicao, mes_ano_obj
+                    )
+                )
+            else:
+                meses_anos_unicos.append(mes_ano_obj)
         return Response(
             {
                 "results": sorted(
@@ -704,6 +741,41 @@ class SolicitacaoMedicaoInicialViewSet(
             },
             status=status.HTTP_200_OK,
         )
+
+    def _separar_mes_ano_por_terceirizada(self, qs_solicitacao_medicao, mes_ano_obj):
+        qs_mes = qs_solicitacao_medicao.filter(
+            mes=mes_ano_obj["mes"],
+            ano=mes_ano_obj["ano"],
+            recreio_nas_ferias__isnull=True,
+        )
+        divididas = sorted(
+            qs_mes.divididas().select_related("rastro_terceirizada"),
+            key=lambda solicitacao: solicitacao.data_inicio_apontamento,
+            reverse=True,
+        )
+        terceirizadas = list(
+            dict.fromkeys(
+                solicitacao.rastro_terceirizada
+                for solicitacao in divididas
+                if solicitacao.rastro_terceirizada
+            )
+        )
+        if not terceirizadas:
+            return [mes_ano_obj]
+
+        return [
+            {
+                **mes_ano_obj,
+                "terceirizada": {
+                    "uuid": str(terceirizada.uuid),
+                    "nome_fantasia": terceirizada.nome_fantasia,
+                },
+                "status": qs_mes.nao_divididas_ou_da_terceirizada(terceirizada.uuid)
+                .values_list("status", flat=True)
+                .distinct(),
+            }
+            for terceirizada in terceirizadas
+        ]
 
     def _montar_queryset_meses_anos(self, request):
         qs_solicitacao_medicao = SolicitacaoMedicaoInicial.objects.all()
@@ -762,9 +834,14 @@ class SolicitacaoMedicaoInicialViewSet(
         uuid_sol_medicao = request.query_params["uuid"]
         solicitacao = SolicitacaoMedicaoInicial.objects.get(uuid=uuid_sol_medicao)
         sufixo_recreio = " Recreio nas Férias" if solicitacao.recreio_nas_ferias else ""
+        sufixo_empresa = (
+            f" ({solicitacao.rastro_terceirizada.razao_social})"
+            if solicitacao.eh_medicao_dividida
+            else ""
+        )
         gera_pdf_relatorio_solicitacao_medicao_por_escola_async.delay(
             user=user,
-            nome_arquivo=f"Relatório Medição Inicial{sufixo_recreio} - {solicitacao.escola.nome_historico(solicitacao.data_referencia)} - "
+            nome_arquivo=f"Relatório Medição Inicial{sufixo_recreio} - {solicitacao.escola.nome_historico(solicitacao.data_referencia)}{sufixo_empresa} - "
             f"{solicitacao.mes}/{solicitacao.ano}.pdf",
             uuid_sol_medicao=uuid_sol_medicao,
         )
@@ -1492,6 +1569,21 @@ class SolicitacaoMedicaoInicialViewSet(
                 dict(detail=f"Erro de transição de estado: {e}"),
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+    @action(
+        detail=True,
+        methods=["DELETE"],
+        url_path="excluir-ocorrencias",
+        permission_classes=[
+            UsuarioDiretorEscolaTercTotal
+            | UsuarioEscolaTercTotalSemAlunosRegulares
+            | UsuarioEscolaTercTotalPFOM
+        ],
+    )
+    def excluir_ocorrencias(self, request, uuid=None):
+        solicitacao_medicao_inicial = self.get_object()
+        excluir_ocorrencias_diretor_da_solicitacao(solicitacao_medicao_inicial)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
         detail=False,

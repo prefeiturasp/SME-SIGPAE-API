@@ -9,7 +9,9 @@ Funcionalidade: Validar dias letivos
     Quando consulto os dias letivos com um usuario diretor de UE
     Entao a consulta de dias letivos retorna status 403 e mensagem de permissao
 
+  @dia_letivo_temporario
   Cenario: Consultar detalhe de dia letivo com sucesso
+    Dado que existe um dia letivo temporario para consultar
     Quando consulto o detalhe de um dia letivo existente
     Entao a operacao de dias letivos retorna 200
     E o detalhe de dias letivos corresponde ao UUID consultado
