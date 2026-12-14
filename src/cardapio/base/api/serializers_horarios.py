@@ -13,6 +13,7 @@ from src.cardapio.base.models import (
     HorarioDoComboDoTipoDeAlimentacaoPorUnidadeEscolar,
     TipoAlimentacao,
     VinculoTipoAlimentacaoComPeriodoEscolarETipoUnidadeEscolar,
+    HistoricoHorarioAlimentacao,
 )
 from src.core.models import PeriodoEscolar
 from src.medicao_inicial.models import (
@@ -112,3 +113,28 @@ class SalvarHorarioAlimentacaoSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "A escola não possui permissão vigente para esta alimentação no período."
             )
+
+
+class HistoricoHorarioAlimentacaoSerializer(serializers.ModelSerializer):
+    tipo_acao_descricao = serializers.CharField(
+        source="get_tipo_acao_display",
+        read_only=True,
+    )
+    data_acao = serializers.DateTimeField(
+        format="%d/%m/%Y %H:%M",
+        read_only=True,
+    )
+
+    class Meta:
+        model = HistoricoHorarioAlimentacao
+        fields = (
+            "uuid",
+            "tipo_acao",
+            "tipo_acao_descricao",
+            "nome_escola",
+            "nome_responsavel",
+            "perfil_responsavel",
+            "registro_funcional_responsavel",
+            "data_acao",
+        )
+        read_only_fields = fields

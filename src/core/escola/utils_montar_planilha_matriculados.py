@@ -95,7 +95,7 @@ def monta_celulas_faixas_periodos(faixas_etarias, row_calculada, ws, dado):
             celula.value = 0
 
 
-def build_xlsx_alunos_matriculados(dados, nome_arquivo, output):
+def build_xlsx_alunos_matriculados(dados, output):
     wb = Workbook()
     ws = wb.active
 

@@ -282,7 +282,7 @@ class ImportacaoPlanilhaUsuarioPerfilEscolaAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_perfil_escola(request)
+        return exportar_planilha_importacao_usuarios_perfil_escola()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()
@@ -333,7 +333,7 @@ class ImportacaoPlanilhaUsuarioPerfilCodaeAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_perfil_codae(request)
+        return exportar_planilha_importacao_usuarios_perfil_codae()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()
@@ -384,7 +384,7 @@ class ImportacaoPlanilhaUsuarioPerfilDreAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha(self, request):
-        return exportar_planilha_importacao_usuarios_perfil_dre(request)
+        return exportar_planilha_importacao_usuarios_perfil_dre()
 
     def processa_planilha(self, request, queryset):
         arquivo = queryset.first()

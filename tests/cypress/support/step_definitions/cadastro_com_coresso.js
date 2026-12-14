@@ -6,7 +6,7 @@ const camposObrigatorios = ['username', 'email', 'nome', 'visao', 'perfil', 'ins
 
 Given('que estou autenticado como escola para cadastro CoreSSO', () => {
 	const usuario = Cypress.env('usuario_diretor_ue')
-	expect(usuario, 'Usuario escola no .env').to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'Usuario escola no .env').to.eq(true)
 	cy.autenticar_login(usuario, Cypress.env('senha'))
 })
 

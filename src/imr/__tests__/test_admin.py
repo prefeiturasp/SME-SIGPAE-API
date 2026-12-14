@@ -1,23 +1,30 @@
 from unittest.mock import Mock
 
+import pytest
 from django.contrib.admin.sites import AdminSite
 
 from src.dados_comuns.behaviors import PerfilDiretorSupervisao
 from src.imr.admin import (
     EquipamentoAdmin,
+    EquipamentoAdminForm,
     FaixaPontuacaoIMRForm,
     FormularioOcorrenciasBaseAdmin,
     InsumoAdmin,
+    InsumoAdminForm,
     MobiliarioAdmin,
     MobiliarioAdminForm,
     ParametrizacaoOcorrenciaAdmin,
     PerfisFilter,
     ReparoEAdaptacaoAdmin,
+    ReparoEAdaptacaoAdminForm,
     TipoFormularioFilter,
     TipoOcorrenciaAdmin,
+    TipoOcorrenciaForm,
     TipoPenalidadeAdmin,
     UtensilioCozinhaAdmin,
+    UtensilioCozinhaAdminForm,
     UtensilioMesaAdmin,
+    UtensilioMesaAdminForm,
 )
 from src.imr.models import (
     Equipamento,
@@ -258,4 +265,62 @@ def test_faixa_pontuacao_imr_form_campos_explicitos(db):
 def test_mobiliario_admin_form_campos_explicitos(db):
     form = MobiliarioAdminForm(data={"nome": "Mesa Inox", "status": True})
     assert list(form.fields.keys()) == ["nome", "status"]
+    assert form.is_valid(), form.errors
+
+
+@pytest.mark.parametrize(
+    "form_cls",
+    [
+        UtensilioMesaAdminForm,
+        UtensilioCozinhaAdminForm,
+        EquipamentoAdminForm,
+        ReparoEAdaptacaoAdminForm,
+        InsumoAdminForm,
+    ],
+)
+def test_itens_imr_admin_forms_campos_explicitos(db, form_cls):
+    form = form_cls(data={"nome": "Item Teste", "status": True})
+    assert list(form.fields.keys()) == ["nome", "status"]
+    assert form.is_valid(), form.errors
+
+
+def test_tipo_ocorrencia_form_campos_explicitos(
+    db, edital_factory, categoria_ocorrencia_factory, tipo_penalidade_factory
+):
+    edital = edital_factory.create()
+    categoria = categoria_ocorrencia_factory.create()
+    penalidade = tipo_penalidade_factory.create(edital=edital)
+    form = TipoOcorrenciaForm(
+        data={
+            "status": True,
+            "posicao": 1,
+            "perfis": [PerfilDiretorSupervisao.DIRETOR],
+            "edital": edital.pk,
+            "categoria": categoria.pk,
+            "titulo": "Título Ocorrência",
+            "descricao": "Descrição da ocorrência",
+            "penalidade": penalidade.pk,
+            "eh_imr": True,
+            "pontuacao": 5,
+            "tolerancia": 1,
+            "porcentagem_desconto": 2.5,
+            "aceita_multiplas_respostas": False,
+        }
+    )
+    assert list(form.fields.keys()) == [
+        "status",
+        "criado_por",
+        "posicao",
+        "perfis",
+        "edital",
+        "categoria",
+        "titulo",
+        "descricao",
+        "penalidade",
+        "eh_imr",
+        "pontuacao",
+        "tolerancia",
+        "porcentagem_desconto",
+        "aceita_multiplas_respostas",
+    ]
     assert form.is_valid(), form.errors

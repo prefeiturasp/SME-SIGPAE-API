@@ -13,9 +13,13 @@ from rest_framework import status
 from src.imr.api.services import (
     RelatorioNotificacaoService,
     buscar_respostas_diretor,
+    excluir_ocorrencias_diretor_da_solicitacao,
     listar_ocorrencias_diretor,
+    solicitacao_possui_ocorrencias,
 )
 from src.imr.models import (
+    FormularioDiretor,
+    FormularioOcorrenciasBase,
     RespostaCampoTextoLongo,
     RespostaDatas,
     RespostaSimNao,
@@ -289,10 +293,7 @@ def test_listagem_separa_tipos_e_grupos_do_mesmo_formulario(
     dados = listar_ocorrencias_diretor([formulario])
 
     assert len(dados) == 3
-    linhas = {
-        (linha["tipo_ocorrencia"], linha["grupo"]): linha
-        for linha in dados
-    }
+    linhas = {(linha["tipo_ocorrencia"], linha["grupo"]): linha for linha in dados}
     assert set(linhas) == {
         (contexto.tipo.uuid, 1),
         (contexto.tipo.uuid, 2),
@@ -309,8 +310,7 @@ def test_listagem_ordena_ocorrencias_pela_data_decrescente(
     criar_ocorrencia_diretor,
 ):
     formularios = [
-        criar_ocorrencia_diretor(data=date(2026, 9, dia))
-        for dia in (10, 18, 2)
+        criar_ocorrencia_diretor(data=date(2026, 9, dia)) for dia in (10, 18, 2)
     ]
 
     dados = listar_ocorrencias_diretor(formularios)
@@ -406,10 +406,7 @@ def test_listagem_exibe_nome_da_resposta_relacionada(
     )
 
     respostas = buscar_respostas_diretor([formulario.formulario_base_id])
-    detalhes = {
-        detalhe["parametrizacao"]: detalhe
-        for _, _, detalhe in respostas
-    }
+    detalhes = {detalhe["parametrizacao"]: detalhe for _, _, detalhe in respostas}
 
     assert len(respostas) == 2
     assert detalhes[parametrizacao.uuid]["resposta"] == "Lanche"
@@ -448,3 +445,24 @@ def test_listagem_inclui_ocorrencia_nao_se_aplica(
             "resposta": descricao or "Não se aplica",
         }
     ]
+
+
+def test_excluir_ocorrencias_diretor_da_solicitacao(
+    contexto_listagem_diretor, criar_ocorrencia_diretor
+):
+    contexto = contexto_listagem_diretor
+    formulario = criar_ocorrencia_diretor()
+    contexto.medicao.com_ocorrencias = True
+    contexto.medicao.save(update_fields=["com_ocorrencias"])
+
+    assert solicitacao_possui_ocorrencias(contexto.medicao) is True
+
+    excluir_ocorrencias_diretor_da_solicitacao(contexto.medicao)
+
+    contexto.medicao.refresh_from_db()
+    assert contexto.medicao.com_ocorrencias is False
+    assert not FormularioDiretor.objects.filter(pk=formulario.pk).exists()
+    assert not FormularioOcorrenciasBase.objects.filter(
+        pk=formulario.formulario_base_id
+    ).exists()
+    assert solicitacao_possui_ocorrencias(contexto.medicao) is False

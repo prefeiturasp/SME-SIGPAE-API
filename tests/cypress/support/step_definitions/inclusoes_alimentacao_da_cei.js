@@ -2,9 +2,9 @@ import { When, Then } from 'cypress-cucumber-preprocessor/steps'
 
 function autenticar(perfil = 'escola') {
 	const usuarios = { escola: 'usuario_diretor_ue', medicao: 'usuario_medicao' }
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	const usuario = Cypress.env(usuarios[perfil])
-	expect(usuario, 'credencial de inclusao da CEI').to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'credencial de inclusao da CEI').to.eq(true)
 	return cy.autenticar_login(usuario, Cypress.env('senha'))
 }
 

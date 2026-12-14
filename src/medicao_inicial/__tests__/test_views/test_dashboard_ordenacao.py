@@ -91,3 +91,108 @@ def test_dashboard_resultados_ordenados(
     assert dados[0]["escola"] == escolas[0].nome
     assert dados[1]["escola"] == escolas[1].nome
     assert dados[2]["escola"] == escolas[2].nome
+
+
+def cria_solicitacao_escola_com_log(escola, mes, ano, status, log_criado_em):
+    solicitacao = baker.make(
+        "SolicitacaoMedicaoInicial",
+        mes=mes,
+        ano=ano,
+        escola=escola,
+        status=status,
+    )
+    baker.make(
+        "LogSolicitacoesUsuario",
+        uuid_original=solicitacao.uuid,
+        status_evento=LogSolicitacoesUsuario.MEDICAO_ENVIADA_PELA_UE,
+        solicitacao_tipo=LogSolicitacoesUsuario.MEDICAO_INICIAL,
+        criado_em=log_criado_em,
+    )
+    return solicitacao
+
+
+def test_dashboard_resultados_escola_ordena_por_periodo_decrescente(
+    client_autenticado_da_escola,
+    escola,
+):
+    """
+    Valida que, para usuário de escola, os resultados são ordenados pelo
+    período (mês/ano) decrescente, ignorando a data da última atualização.
+    """
+    periodos = [
+        ("06", "2024"),
+        ("12", "2024"),
+        ("01", "2025"),
+        ("11", "2025"),
+    ]
+
+    for indice, (mes, ano) in enumerate(periodos):
+        cria_solicitacao_escola_com_log(
+            escola,
+            mes=mes,
+            ano=ano,
+            status=SolicitacaoMedicaoInicialWorkflow.MEDICAO_ENVIADA_PELA_UE,
+            log_criado_em=datetime.datetime(
+                2025, 12, 1 + indice, 10, 0, 0, tzinfo=datetime.timezone.utc
+            ),
+        )
+
+    url = (
+        "/medicao-inicial/solicitacao-medicao-inicial/dashboard-resultados/"
+        "?status=TODOS_OS_LANCAMENTOS&limit=200"
+    )
+    resp = client_autenticado_da_escola.get(url)
+    assert resp.status_code == 200, resp.content
+
+    dados = resp.json()["results"]["dados"]
+    periodos_retornados = [(item["mes"], item["ano"]) for item in dados]
+    assert periodos_retornados == [
+        ("11", "2025"),
+        ("01", "2025"),
+        ("12", "2024"),
+        ("06", "2024"),
+    ]
+
+
+def test_dashboard_resultados_escola_ordena_por_periodo_em_card_de_status(
+    client_autenticado_da_escola,
+    escola,
+):
+    """
+    Valida que a ordenação por período também é aplicada ao filtrar um dos
+    cards de status do Acompanhamento de Lançamentos.
+    """
+    status_enviada = SolicitacaoMedicaoInicialWorkflow.MEDICAO_ENVIADA_PELA_UE
+    status_aprovada = SolicitacaoMedicaoInicialWorkflow.MEDICAO_APROVADA_PELA_DRE
+
+    for indice, (mes, ano, status) in enumerate(
+        [
+            ("05", "2024", status_enviada),
+            ("10", "2024", status_aprovada),
+            ("02", "2025", status_enviada),
+            ("09", "2025", status_aprovada),
+        ]
+    ):
+        cria_solicitacao_escola_com_log(
+            escola,
+            mes=mes,
+            ano=ano,
+            status=status,
+            log_criado_em=datetime.datetime(
+                2025, 12, 1 + indice, 10, 0, 0, tzinfo=datetime.timezone.utc
+            ),
+        )
+
+    url = (
+        "/medicao-inicial/solicitacao-medicao-inicial/dashboard-resultados/"
+        "?status=MEDICAO_ENVIADA_PELA_UE&limit=200"
+    )
+    resp = client_autenticado_da_escola.get(url)
+    assert resp.status_code == 200, resp.content
+
+    dados = resp.json()["results"]["dados"]
+    periodos_retornados = [(item["mes"], item["ano"]) for item in dados]
+    assert periodos_retornados == [
+        ("02", "2025"),
+        ("05", "2024"),
+    ]

@@ -2,7 +2,7 @@ import { When, Then } from 'cypress-cucumber-preprocessor/steps'
 
 When('solicito um token para o perfil {string}', function (perfil) {
 	const usuario = Cypress.env(`usuario_${perfil}`)
-	expect(usuario, `Usuario nao configurado para o perfil ${perfil}`).to.exist
+	expect(usuario !== undefined && usuario !== null, `Usuario nao configurado para o perfil ${perfil}`).to.eq(true)
 
 	cy.autenticar_api_token_auth(usuario, Cypress.env('senha')).then((response) => {
 		this.response = response

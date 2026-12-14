@@ -276,7 +276,7 @@ def _compara_informacoes_adicionais(
     return None
 
 
-def normalizar_substituicao(sub: Union[SubstituicaoAlimento, dict]) -> dict:
+def normalizar_substituicao(sub: Union[SubstituicaoAlimento, dict]) -> dict | None:
     """
     Normaliza os dados de substituição de alimento para comparação.
 
@@ -310,7 +310,7 @@ def normalizar_substituicao(sub: Union[SubstituicaoAlimento, dict]) -> dict:
 
 def _compara_substituicoes(
     instance: SolicitacaoDietaEspecial, substituicoes_novas: list[dict]
-) -> dict:
+) -> dict | None:
     """
     Compara as substituições de alimentos atuais com as novas.
 

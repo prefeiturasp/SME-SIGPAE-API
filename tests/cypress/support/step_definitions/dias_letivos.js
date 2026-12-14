@@ -1,4 +1,4 @@
-import { When, Then } from 'cypress-cucumber-preprocessor/steps'
+import { Given, When, Then, After } from 'cypress-cucumber-preprocessor/steps'
 
 const parametros = { ano: 2025, mes: 11 }
 
@@ -60,12 +60,93 @@ Then('o cadastro de dias letivos informa campos obrigatorios', function () {
 	for (const campo of ['recorrencias', 'lotes', 'tipos_unidades']) expect(this.response.body[campo]).to.be.an('array').and.not.be.empty
 })
 
+function normalizarData(data) {
+	return /^\d{2}\/\d{2}\/\d{4}$/.test(data) ? data.split('/').reverse().join('-') : data
+}
+
+function consultarReferencia(rota) {
+	return cy.request({
+		url: `${Cypress.config('baseUrl')}api/${rota}/`,
+		qs: { limit: 1 },
+		headers: { Authorization: `JWT ${globalThis.token}` },
+		log: false,
+	}).then((response) => {
+		expect(response.status, `Consulta de ${rota}`).to.eq(200)
+		const registros = Array.isArray(response.body) ? response.body : response.body.results
+		expect(registros, `Referencia disponivel em ${rota}`).to.be.an('array').and.not.be.empty
+		expect(registros[0].uuid).to.be.a('string').and.not.be.empty
+		return registros[0].uuid
+	})
+}
+
+Given('que existe um dia letivo temporario para consultar', function () {
+	const hoje = new Date()
+	const ano = hoje.getFullYear() + 1
+	const mes = hoje.getMonth() + 1
+	const filtros = { ano, mes }
+	const referencias = {}
+
+	return cy.autenticar_login(Cypress.env('usuario_codae'), Cypress.env('senha'))
+		.then(() => consultarReferencia('lotes'))
+		.then((uuid) => { referencias.lote = uuid })
+		.then(() => consultarReferencia('tipos-unidade-escolar'))
+		.then((uuid) => { referencias.tipo = uuid })
+		.then(() => consultarReferencia('periodos-escolares'))
+		.then((uuid) => { referencias.periodo = uuid })
+		.then(() => cy.executar_dias_letivos('GET', '', undefined, filtros))
+		.then((response) => {
+			expect(response.status).to.eq(200)
+			expect(response.body).to.be.an('array')
+			const datasOcupadas = new Set(response.body.map((dia) => normalizarData(dia.data)))
+			const diasNoMes = new Date(ano, mes, 0).getDate()
+			const datas = Array.from({ length: diasNoMes }, (_, indice) =>
+				`${ano}-${String(mes).padStart(2, '0')}-${String(indice + 1).padStart(2, '0')}`,
+			)
+			const data = datas.find((candidata) => !datasOcupadas.has(candidata))
+			expect(data, 'Data futura livre para preparar o dia letivo').to.be.a('string')
+			const dia = Number(data.slice(-2))
+			const dataFormatada = `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${ano}`
+			this.dataDiaTemporario = data
+			const body = {
+				recorrencias: [{
+					data_inicial: dataFormatada,
+					data_final: dataFormatada,
+					periodos_escolares: [referencias.periodo],
+					dias_semana: [String((new Date(ano, mes - 1, dia).getDay() + 6) % 7)],
+				}],
+				lotes: [referencias.lote],
+				tipos_unidades: [referencias.tipo],
+				unidades_educacionais: [],
+			}
+			return cy.executar_dias_letivos('POST', '', body)
+		}).then((response) => {
+			expect(response.status, 'Criacao do dia letivo temporario: ' + JSON.stringify(response.body)).to.eq(201)
+			return cy.executar_dias_letivos('GET', '', undefined, filtros)
+		}).then((response) => {
+			expect(response.status).to.eq(200)
+			expect(response.body).to.be.an('array')
+			const criados = response.body.filter((dia) =>
+				normalizarData(dia.data) === this.dataDiaTemporario &&
+				dia.lotes.some((lote) => lote.uuid === referencias.lote) &&
+				dia.periodos_escolares.some((periodo) => periodo.uuid === referencias.periodo),
+			)
+			this.diasLetivosCriados = criados.map((dia) => dia.uuid)
+			expect(criados, 'Dia letivo criado para consultar o detalhe').to.have.length(1)
+			this.diaConsultado = criados[0]
+		})
+})
+
+After({ tags: '@dia_letivo_temporario' }, function () {
+	for (const uuid of this.diasLetivosCriados || []) {
+		cy.executar_dias_letivos('DELETE', uuid).then((response) => {
+			expect(response.status, 'Limpeza do dia letivo temporario').to.eq(204)
+		})
+	}
+})
+
 When('consulto o detalhe de um dia letivo existente', function () {
-	cy.consultar_dias_letivos({ ano: new Date().getFullYear(), mes: new Date().getMonth() + 1, usuario: Cypress.env('usuario_codae'), senha: Cypress.env('senha') }).then((response) => {
-		expect(response.status).to.eq(200)
-		expect(response.body).to.be.an('array').and.not.be.empty
-		this.diaConsultado = response.body[0]
-		cy.executar_dias_letivos('GET', this.diaConsultado.uuid).then((resposta) => { this.response = resposta })
+	return cy.executar_dias_letivos('GET', this.diaConsultado.uuid).then((response) => {
+		this.response = response
 	})
 })
 

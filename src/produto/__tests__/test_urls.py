@@ -352,7 +352,7 @@ def test_url_endpoint_homologacao_produto_codae_questiona_ue_reclamacao_homologa
     assert reclamacao.status == ReclamacaoProdutoWorkflow.AGUARDANDO_AVALIACAO
 
     response = client_autenticado_vinculo_codae_produto.patch(
-        f"/reclamacoes-produtos/{reclamacao.uuid}/" f"{constants.CODAE_QUESTIONA_UE}/",
+        f"/reclamacoes-produtos/{reclamacao.uuid}/{constants.CODAE_QUESTIONA_UE}/",
         content_type="application/json",
         data=json.dumps({"justificativa": "É isso"}),
     )
@@ -1551,23 +1551,46 @@ def test_homologacao_produto_erro_sem_editais(
     assert response.json() == {"detail": "É necessario informar algum edital."}
 
 
-def test_fluxo_correcao_dados_produto_homologado(
-    client_autenticado_vinculo_terceirizada,
-    homologacao_produto,
-    reclamacao_respondido_terceirizada,
+@pytest.fixture
+def dados_auxiliares_produto_correcao(
     marca1,
     fabricante,
-    produto,
-    codae,
-    escola,
     unidade_medida,
     embalagem_produto,
     info_nutricional1,
     info_nutricional2,
-    user,
+    codae,
+    escola,
     perfil_gpcodae,
 ):
-    client, user_client = client_autenticado_vinculo_terceirizada
+    return {
+        "marca1": marca1,
+        "fabricante": fabricante,
+        "unidade_medida": unidade_medida,
+        "embalagem_produto": embalagem_produto,
+        "info_nutricional1": info_nutricional1,
+        "info_nutricional2": info_nutricional2,
+        "codae": codae,
+        "escola": escola,
+        "perfil_gpcodae": perfil_gpcodae,
+    }
+
+
+def test_fluxo_correcao_dados_produto_homologado(
+    client_autenticado_vinculo_terceirizada,
+    homologacao_produto,
+    reclamacao_respondido_terceirizada,
+    produto,
+    user,
+    dados_auxiliares_produto_correcao,
+):
+    client, _ = client_autenticado_vinculo_terceirizada
+    marca1 = dados_auxiliares_produto_correcao["marca1"]
+    fabricante = dados_auxiliares_produto_correcao["fabricante"]
+    unidade_medida = dados_auxiliares_produto_correcao["unidade_medida"]
+    embalagem_produto = dados_auxiliares_produto_correcao["embalagem_produto"]
+    info_nutricional1 = dados_auxiliares_produto_correcao["info_nutricional1"]
+    info_nutricional2 = dados_auxiliares_produto_correcao["info_nutricional2"]
 
     homologacao_produto.reclamacao = reclamacao_respondido_terceirizada
 
@@ -1656,19 +1679,17 @@ def test_fluxo_correcao_dados_produto_nao_homologado(
     client_autenticado_vinculo_terceirizada,
     homologacao_produto_pendente_homologacao,
     reclamacao_respondido_terceirizada,
-    marca1,
-    fabricante,
     produto,
-    codae,
-    escola,
-    unidade_medida,
-    embalagem_produto,
-    info_nutricional1,
-    info_nutricional2,
     user,
-    perfil_gpcodae,
+    dados_auxiliares_produto_correcao,
 ):
-    client, user_client = client_autenticado_vinculo_terceirizada
+    client, _ = client_autenticado_vinculo_terceirizada
+    marca1 = dados_auxiliares_produto_correcao["marca1"]
+    fabricante = dados_auxiliares_produto_correcao["fabricante"]
+    unidade_medida = dados_auxiliares_produto_correcao["unidade_medida"]
+    embalagem_produto = dados_auxiliares_produto_correcao["embalagem_produto"]
+    info_nutricional1 = dados_auxiliares_produto_correcao["info_nutricional1"]
+    info_nutricional2 = dados_auxiliares_produto_correcao["info_nutricional2"]
 
     homologacao_produto_pendente_homologacao.reclamacao = (
         reclamacao_respondido_terceirizada

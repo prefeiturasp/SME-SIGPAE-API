@@ -6,6 +6,7 @@ from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO
 from src.imr.models import (
     AnexosFormularioBase,
     CategoriaOcorrencia,
+    ComentarioRelatorioFiscalizacao,
     Equipamento,
     FormularioOcorrenciasBase,
     FormularioSupervisao,
@@ -123,6 +124,40 @@ class FormularioSupervisaoRetrieveSerializer(serializers.ModelSerializer):
 
     def get_data(self, obj):
         return obj.formulario_base.data.strftime(FORMATO_DATA_BRASILEIRO)
+
+
+class ComentarioRelatorioFiscalizacaoSerializer(serializers.ModelSerializer):
+    tipo_ocorrencia = serializers.SlugRelatedField(
+        slug_field="uuid",
+        queryset=TipoOcorrencia.objects.all(),
+    )
+    usuario = serializers.SerializerMethodField()
+    criado_em = serializers.DateTimeField(format="%d/%m/%Y %H:%M", read_only=True)
+
+    class Meta:
+        model = ComentarioRelatorioFiscalizacao
+        fields = (
+            "uuid",
+            "tipo_ocorrencia",
+            "grupo",
+            "comentario",
+            "usuario",
+            "criado_em",
+        )
+        read_only_fields = ("uuid", "usuario", "criado_em")
+
+    def get_usuario(self, obj):
+        vinculo = obj.usuario.vinculo_atual
+        return {
+            "uuid": str(obj.usuario.uuid),
+            "nome": obj.usuario.nome,
+            "perfil": vinculo.perfil.nome if vinculo else None,
+        }
+
+    def validate_comentario(self, comentario):
+        if not comentario.strip():
+            raise serializers.ValidationError("O comentário não pode estar vazio.")
+        return comentario.strip()
 
 
 class FormularioSupervisaoSimplesSerializer(serializers.ModelSerializer):

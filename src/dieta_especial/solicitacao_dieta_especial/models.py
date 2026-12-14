@@ -675,6 +675,25 @@ class SolicitacaoDietaEspecial(
         )
 
     @property
+    def data_ultima_atualizacao_protocolo(self) -> str | None:
+        """Retorna a data da última atualização do protocolo pela CODAE.
+
+        A data é obtida do log mais recente de atualização de protocolo
+        (``CODAE_ATUALIZOU_PROTOCOLO``), o mesmo exibido no histórico da dieta
+        especial.
+
+        Returns:
+            str | None: Data formatada ``DD/MM/AAAA`` da atualização mais
+            recente, ou ``None`` se o protocolo nunca foi atualizado.
+        """
+        log_atualizacao = self.logs.filter(
+            status_evento=LogSolicitacoesUsuario.CODAE_ATUALIZOU_PROTOCOLO
+        ).last()
+        if not log_atualizacao:
+            return None
+        return log_atualizacao.criado_em.strftime(FORMATO_DATA_BRASILEIRO)
+
+    @property
     def get_log_autorizado(self) -> LogSolicitacoesUsuario | None:
         """Retorna o log de autorização da solicitação, se existir.
 

@@ -278,27 +278,21 @@ def test_administrador_supervisao_lista_apenas_seu_nome(
     assert response.json()["results"] == [usuario.nome]
 
 
-def test_cogestor_dre_lista_apenas_relatorios_da_propria_dre(
+def test_cogestor_dre_nao_pode_listar_relatorios(
     client_autenticado_cogestor_dre,
-    diretoria_regional_factory,
     escola_factory,
     formulario_supervisao_factory,
 ):
     client, diretoria_regional = client_autenticado_cogestor_dre
-    outra_diretoria = diretoria_regional_factory.create()
-    escola_da_dre = escola_factory.create(diretoria_regional=diretoria_regional)
-    escola_de_outra_dre = escola_factory.create(diretoria_regional=outra_diretoria)
-    relatorio_da_dre = formulario_supervisao_factory.create(escola=escola_da_dre)
-    formulario_supervisao_factory.create(escola=escola_de_outra_dre)
+    escola = escola_factory.create(diretoria_regional=diretoria_regional)
+    formulario_supervisao_factory.create(escola=escola)
 
     response = client.get("/imr/formulario-supervisao/")
 
-    assert response.status_code == status.HTTP_200_OK
-    assert response.json()["count"] == 1
-    assert response.json()["results"][0]["uuid"] == str(relatorio_da_dre.uuid)
+    assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_cogestor_dre_nao_amplia_escopo_com_filtro(
+def test_cogestor_dre_nao_pode_listar_relatorios_com_filtro(
     client_autenticado_cogestor_dre,
     diretoria_regional_factory,
     escola_factory,
@@ -314,8 +308,41 @@ def test_cogestor_dre_nao_amplia_escopo_com_filtro(
         {"diretoria_regional": str(outra_diretoria.uuid)},
     )
 
-    assert response.status_code == status.HTTP_200_OK
-    assert response.json()["count"] == 0
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.parametrize(
+    "ambiente, status_esperado",
+    [
+        ("development", status.HTTP_403_FORBIDDEN),
+        ("testes", status.HTTP_403_FORBIDDEN),
+        ("homolog", status.HTTP_403_FORBIDDEN),
+        ("production", status.HTTP_200_OK),
+    ],
+)
+def test_acesso_dre_aos_relatorios_por_ambiente(
+    monkeypatch,
+    client_autenticado_cogestor_dre,
+    diretoria_regional_factory,
+    escola_factory,
+    formulario_supervisao_factory,
+    ambiente,
+    status_esperado,
+):
+    monkeypatch.setenv("DJANGO_ENV", ambiente)
+    client, diretoria_regional = client_autenticado_cogestor_dre
+    escola = escola_factory.create(diretoria_regional=diretoria_regional)
+    relatorio = formulario_supervisao_factory.create(escola=escola)
+    outra_diretoria = diretoria_regional_factory.create()
+    outra_escola = escola_factory.create(diretoria_regional=outra_diretoria)
+    formulario_supervisao_factory.create(escola=outra_escola)
+
+    response = client.get("/imr/formulario-supervisao/")
+
+    assert response.status_code == status_esperado
+    if ambiente == "production":
+        assert response.json()["count"] == 1
+        assert response.json()["results"][0]["uuid"] == str(relatorio.uuid)
 
 
 def test_terceirizada_lista_apenas_relatorios_dos_proprios_lotes(
@@ -595,13 +622,26 @@ def test_dashboard_contagem_por_status_nao_duplica_relatorio_entre_cards(
     assert total_contabilizado == 1
 
 
-def test_get_respostas(
-    client_autenticado_vinculo_coordenador_supervisao_nutricao,
+@pytest.fixture
+def factories_base_respostas(
     edital_factory,
     escola_factory,
     lote_factory,
     contrato_factory,
     log_solicitacoes_usuario_factory,
+):
+    return {
+        "edital": edital_factory,
+        "escola": escola_factory,
+        "lote": lote_factory,
+        "contrato": contrato_factory,
+        "log_solicitacoes_usuario": log_solicitacoes_usuario_factory,
+    }
+
+
+def test_get_respostas(
+    client_autenticado_vinculo_coordenador_supervisao_nutricao,
+    factories_base_respostas,
     categoria_ocorrencia_factory,
     formulario_supervisao_factory,
     tipo_resposta_modelo_factory,
@@ -616,10 +656,10 @@ def test_get_respostas(
 
     client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
-    edital = edital_factory.create(numero="78/SME/2016")
-    lote = lote_factory.create()
-    escola_ = escola_factory.create(lote=lote)
-    contrato = contrato_factory.create(
+    edital = factories_base_respostas["edital"].create(numero="78/SME/2016")
+    lote = factories_base_respostas["lote"].create()
+    escola_ = factories_base_respostas["escola"].create(lote=lote)
+    contrato = factories_base_respostas["contrato"].create(
         edital=edital,
     )
     contrato.lotes.add(lote)
@@ -631,7 +671,7 @@ def test_get_respostas(
         escola=escola_,
         status=FormularioSupervisao.workflow_class.NUTRIMANIFESTACAO_A_VALIDAR,
     )
-    log_solicitacoes_usuario_factory.create(
+    factories_base_respostas["log_solicitacoes_usuario"].create(
         uuid_original=formulario_supervisao.uuid,
         status_evento=LogSolicitacoesUsuario.RELATORIO_ENVIADO_PARA_CODAE,
         usuario=usuario,
@@ -1523,7 +1563,7 @@ def test_alteracao_status_atualiza_listagem_e_cards_sem_duplicar_relatorio(
         "COM_COMENTARIOS_DE_CODAE": 0,
         "CORRIGIDO_PELA_SUPERVISAO": 0,
         "VALIDADO_POR_CODAE": 0,
-        "TODOS_OS_RELATORIOS": 2
+        "TODOS_OS_RELATORIOS": 2,
     }
     totais_iniciais = {}
     for resultado in resposta_dashboard.json()["results"]:

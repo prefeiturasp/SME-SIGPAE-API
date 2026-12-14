@@ -20,7 +20,7 @@ def test_build_xlsx_alunos_matriculados(dados_planilha_alunos_matriculados):
     dados = dados_planilha_alunos_matriculados
 
     output = io.BytesIO()
-    build_xlsx_alunos_matriculados(dados, None, output)
+    build_xlsx_alunos_matriculados(dados, output)
 
     workbook = load_workbook(output)
     worksheet = workbook.active
@@ -75,7 +75,7 @@ def test_build_xlsx_alunos_matriculados_cei_cemei(
     dados = dados_planilha_alunos_matriculados_cei_cemei
 
     output = io.BytesIO()
-    build_xlsx_alunos_matriculados(dados, None, output)
+    build_xlsx_alunos_matriculados(dados, output)
 
     workbook = load_workbook(output)
     worksheet = workbook.active

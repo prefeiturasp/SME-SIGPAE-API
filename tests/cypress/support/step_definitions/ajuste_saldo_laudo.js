@@ -256,9 +256,9 @@ When('acesso {string} de ajuste de saldo com perfil {string}', function (operaca
 		EMEF: 'usuario_emef', CEMEI: 'usuario_cemei', CEI: 'usuario_cei', CCI: 'usuario_cci',
 		DILOG_DIRETORIA: 'usuario_dilog_diretoria', ADMINISTRADOR_EMPRESA: 'usuario_administrador_empresa',
 	}
-	expect(usuarios).to.have.property(perfil)
+	expect(Object.hasOwn(usuarios, perfil), 'perfil ' + perfil + ' esta mapeado').to.eq(true)
 	const usuario = Cypress.env(usuarios[perfil])
-	expect(usuario, 'credencial de ' + perfil).to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'credencial de ' + perfil).to.eq(true)
 	this.operacaoPerfilAjuste = operacao
 	const executar = (uuid = inexistente) => {
 		const comandos = {

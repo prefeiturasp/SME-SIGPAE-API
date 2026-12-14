@@ -113,3 +113,15 @@ class PermissaoParaRegistrarMemorandoOcorrencia(BasePermission):
             and isinstance(usuario.vinculo_atual.instituicao, Escola)
             and usuario.vinculo_atual.perfil.nome in [DIRETOR_UE, ADMINISTRADOR_UE]
         )
+
+
+class PermissaoParaVisualizarMemorandoOcorrencia(
+    PermissaoParaRegistrarMemorandoOcorrencia
+):
+    """Permissão para consultar ocorrências do Memorando de Ocorrências.
+
+    Mantém a mesma restrição de perfil (DIRETOR_UE e ADMINISTRADOR_UE
+    vinculados a uma Escola) com mensagem adequada às ações de leitura.
+    """
+
+    message = "O seu perfil não tem permissão para consultar ocorrências."

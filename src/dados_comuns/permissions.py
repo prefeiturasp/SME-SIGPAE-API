@@ -1,3 +1,4 @@
+import environ
 from rest_framework.permissions import BasePermission
 
 from ..core.models import Codae, DiretoriaRegional, Escola
@@ -43,6 +44,9 @@ from .constants import (
     USUARIO_RELATORIOS,
     StringsModelosGestaoAlimentacao,
 )
+
+
+env = environ.Env()
 
 
 def usuario_eh_nutricodae(user):
@@ -246,6 +250,24 @@ class UsuarioCODAEGestaoAlimentacao(BasePermission):
         )
 
 
+class UsuarioCODAEGestaoAlimentacaoTerceirizada(BasePermission):
+    """Permite acesso à CODAE - Gestão de Alimentação Terceirizada."""
+
+    PERFIS_PERMITIDOS = [
+        COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
+        ADMINISTRADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
+    ]
+
+    def has_permission(self, request, view):
+        usuario = request.user
+        return (
+            not usuario.is_anonymous
+            and usuario.vinculo_atual
+            and isinstance(usuario.vinculo_atual.instituicao, Codae)
+            and usuario.vinculo_atual.perfil.nome in self.PERFIS_PERMITIDOS
+        )
+
+
 class UsuarioCODAENutriManifestacao(BasePermission):
     """Permite acesso a usuários com vinculo a CODAE - Nutri Manifestação."""
 
@@ -284,6 +306,7 @@ class PermissaoParaVisualizarRelatorioFiscalizacaoNutri(BasePermission):
         COORDENADOR_SUPERVISAO_NUTRICAO,
         COORDENADOR_SUPERVISAO_NUTRICAO_MANIFESTACAO,
         COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
+        ADMINISTRADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
         ADMINISTRADOR_MEDICAO,
         ADMINISTRADOR_CODAE_GABINETE,
         DINUTRE_DIRETORIA,
@@ -298,6 +321,10 @@ class PermissaoParaVisualizarRelatorioFiscalizacaoNutri(BasePermission):
         perfil = usuario.vinculo_atual.perfil.nome
 
         if isinstance(instituicao, DiretoriaRegional):
+            ambiente = env("DJANGO_ENV", default="production")
+            if ambiente != "production":
+                return False
+
             return perfil == COGESTOR_DRE
 
         if isinstance(instituicao, Terceirizada):

@@ -709,3 +709,46 @@ def test_calendario_dias_letivos_retorna_dias_da_escola_e_dias_gerais_do_lote_e_
             "periodos_escolares": ["MANHA"],
         },
     ]
+
+
+def test_calendario_dias_letivos_retorna_ordenado_por_data(
+    client_autenticado_codae_gestao_alimentacao: Client,
+) -> None:
+    client = client_autenticado_codae_gestao_alimentacao
+
+    lote = baker.make(Lote)
+    tipo_unidade = baker.make(TipoUnidadeEscolar)
+    escola = baker.make(Escola, lote=lote, tipo_unidade=tipo_unidade)
+    periodo_manha = baker.make(PeriodoEscolar, nome="MANHA")
+
+    # Criados em ordem inversa para validar que a ordenação vem da consulta.
+    DiaLetivoSIGPAEFactory(
+        data=date(2026, 6, 10),
+        lotes=[lote],
+        tipos_unidade_escolar=[tipo_unidade],
+        escolas=[],
+        periodos_escolares=[periodo_manha],
+    )
+    DiaLetivoSIGPAEFactory(
+        data=date(2026, 6, 2),
+        lotes=[lote],
+        tipos_unidade_escolar=[tipo_unidade],
+        escolas=[escola],
+        periodos_escolares=[periodo_manha],
+    )
+
+    response = client.get(
+        "/dias-letivos/calendario/",
+        {
+            "mes": 6,
+            "ano": 2026,
+            "escola": str(escola.uuid),
+            "periodo_escolar": "MANHA",
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert [item["data"] for item in response.json()] == [
+        "02/06/2026",
+        "10/06/2026",
+    ]

@@ -3,7 +3,7 @@ from openpyxl import Workbook, styles
 from openpyxl.worksheet.datavalidation import DataValidation
 
 
-def exportar_planilha_importacao_tipo_gestao_escola(request, **kwargs):
+def exportar_planilha_importacao_tipo_gestao_escola():
     response = HttpResponse(
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )

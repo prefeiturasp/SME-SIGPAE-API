@@ -88,6 +88,16 @@ class DiaSobremesaDoce(TemData, TemChaveExterna, CriadoEm, CriadoPor):
 
 
 class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
+    MEDICAO_DIVIDIDA = Q(data_inicial__isnull=False) | Q(data_final__isnull=False)
+
+    def divididas(self):
+        return self.filter(self.MEDICAO_DIVIDIDA)
+
+    def nao_divididas_ou_da_terceirizada(self, terceirizada_uuid):
+        return self.filter(
+            ~self.MEDICAO_DIVIDIDA | Q(rastro_terceirizada__uuid=terceirizada_uuid)
+        )
+
     def filtrar_por_terceirizada_responsavel(self, terceirizada):
         """
         Medições divididas por transferência de lote guardam a empresa em
@@ -984,6 +994,11 @@ class DiaParaCorrigir(
     ) -> None:
         if not list_dias_para_corrigir:
             return
+        from .services.periodo_medicao import valida_dias_para_corrigir_no_periodo
+
+        valida_dias_para_corrigir_no_periodo(
+            medicao.solicitacao_medicao_inicial, list_dias_para_corrigir
+        )
         medicao.dias_para_corrigir.all().delete()
         list_dias_para_corrigir_a_criar = []
         for dia_para_corrigir in list_dias_para_corrigir:

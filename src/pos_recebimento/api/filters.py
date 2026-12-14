@@ -1,6 +1,19 @@
+import unicodedata
+
+from django.db.models import Q
 from django_filters import rest_framework as filters
 
-from ..models import TermoRecebimentoProvisorio
+from ..models import (
+    MemorandoOcorrencia,
+    OcorrenciaMemorando,
+    TermoRecebimentoProvisorio,
+)
+
+
+def _normalizar_termo_busca(valor):
+    """Remove acentos e espaços excedentes para busca de produto."""
+    texto = unicodedata.normalize("NFD", valor.strip())
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn")
 
 
 class TermoRecebimentoProvisorioFilter(filters.FilterSet):
@@ -56,3 +69,58 @@ class TermoRecebimentoProvisorioFilter(filters.FilterSet):
     class Meta:
         model = TermoRecebimentoProvisorio
         fields = ("uuid", "status")
+
+
+class MemorandoOcorrenciaFilter(filters.FilterSet):
+    """Filtros para listagem de Memorandos de Ocorrências.
+
+    Permite filtrar por:
+    - ``categoria``: Uma ou mais categorias vinculadas às ocorrências.
+    - ``produto``: Nome parcial do produto (insensível a caixa e acentos).
+    - ``tipo_ocorrencia``: Um ou mais tipos de ocorrência.
+    - ``status``: Um ou mais status do memorando.
+    - ``data_inicial`` / ``data_final``: Período de registro (inclusivo).
+    """
+
+    categoria = filters.MultipleChoiceFilter(
+        field_name="ocorrencias__categoria",
+        choices=OcorrenciaMemorando.CATEGORIA_CHOICES,
+        distinct=True,
+    )
+    produto = filters.CharFilter(
+        method="filtrar_produto",
+    )
+    tipo_ocorrencia = filters.MultipleChoiceFilter(
+        field_name="ocorrencias__tipo_ocorrencia",
+        choices=OcorrenciaMemorando.TIPO_OCORRENCIA_CHOICES,
+        distinct=True,
+    )
+    status = filters.MultipleChoiceFilter(
+        field_name="status",
+        choices=[
+            (str(state), state) for state, _ in MemorandoOcorrencia.STATUS_CHOICES
+        ],
+    )
+    data_inicial = filters.DateFilter(
+        field_name="criado_em",
+        lookup_expr="date__gte",
+    )
+    data_final = filters.DateFilter(
+        field_name="criado_em",
+        lookup_expr="date__lte",
+    )
+
+    def filtrar_produto(self, queryset, name, value):
+        """Filtra memorandos cujo produto contenha o termo informado."""
+        termo = (value or "").strip()
+        if not termo:
+            return queryset
+        termo_normalizado = _normalizar_termo_busca(termo)
+        filtro = Q(ocorrencias__produto__icontains=termo)
+        if termo_normalizado and termo_normalizado != termo:
+            filtro |= Q(ocorrencias__produto__icontains=termo_normalizado)
+        return queryset.filter(filtro).distinct()
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = ("status",)

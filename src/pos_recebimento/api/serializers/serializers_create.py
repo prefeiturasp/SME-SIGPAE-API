@@ -12,12 +12,14 @@ from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.terceirizada.models import Contrato, Terceirizada
 
 from ...models import (
-    AnexoMemorandoOcorrencia,
-    LoteMemorandoOcorrencia,
+    AnexoOcorrenciaMemorando,
+    LoteOcorrenciaMemorando,
     MemorandoOcorrencia,
+    OcorrenciaMemorando,
     TermoRecebimentoProvisorio,
 )
 from ...regras_memorando_ocorrencia import (
+    CATEGORIAS_SEM_LOTE,
     MOTIVOS_POR_CATEGORIA_E_TIPO,
     MOTIVOS_QUE_EXIGEM_DESCRICAO,
     QUANTIDADE_MINIMA_RETIRADA_KG,
@@ -202,8 +204,8 @@ class TermoRecebimentoProvisorioCreateSerializer(serializers.ModelSerializer):
         return value
 
 
-class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
-    """Lote informado no cadastro do Memorando de Ocorrência."""
+class LoteOcorrenciaMemorandoCreateSerializer(serializers.ModelSerializer):
+    """Lote informado no cadastro de uma Ocorrência do Memorando."""
 
     quantidade_problema_devolucao = serializers.DecimalField(
         max_digits=15,
@@ -212,7 +214,7 @@ class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = LoteMemorandoOcorrencia
+        model = LoteOcorrenciaMemorando
         fields = (
             "lote",
             "marca",
@@ -220,10 +222,16 @@ class LoteMemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
             "data_validade",
             "quantidade_problema_devolucao",
         )
+        extra_kwargs = {
+            "lote": {"required": False, "allow_blank": True, "default": ""},
+            "marca": {"required": False, "allow_blank": True, "default": ""},
+            "data_fabricacao": {"required": False, "allow_null": True, "default": None},
+            "data_validade": {"required": False, "allow_null": True, "default": None},
+        }
 
 
-class AnexoMemorandoOcorrenciaCreateSerializer(serializers.Serializer):
-    """Anexo do Memorando de Ocorrência (base64 + nome)."""
+class AnexoOcorrenciaMemorandoCreateSerializer(serializers.Serializer):
+    """Anexo da Ocorrência do Memorando (base64 + nome)."""
 
     nome = serializers.CharField(max_length=200)
     arquivo = serializers.CharField()
@@ -244,28 +252,24 @@ class AnexoMemorandoOcorrenciaCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
-    """Serializador de criação do Memorando de Ocorrência.
-
-    A escola é derivada do vínculo do usuário autenticado e os lotes são
-    persistidos na ordem em que foram informados.
-    """
+class OcorrenciaMemorandoCreateSerializer(serializers.ModelSerializer):
+    """Serializador de criação de um Produto/Ocorrência do Memorando."""
 
     unidade_medida = serializers.SlugRelatedField(
         slug_field="uuid",
         queryset=UnidadeMedida.objects.all(),
     )
-    lotes = LoteMemorandoOcorrenciaCreateSerializer(
+    lotes = LoteOcorrenciaMemorandoCreateSerializer(
         many=True,
         allow_empty=False,
     )
-    anexos = AnexoMemorandoOcorrenciaCreateSerializer(
+    anexos = AnexoOcorrenciaMemorandoCreateSerializer(
         many=True,
         allow_empty=False,
     )
 
     class Meta:
-        model = MemorandoOcorrencia
+        model = OcorrenciaMemorando
         fields = (
             "categoria",
             "produto",
@@ -277,33 +281,7 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
             "anexos",
         )
 
-    def validate_lotes(self, lotes):
-        """Impede dois lotes idênticos dentro do mesmo memorando.
-
-        Duplicata = mesma combinação de ``lote``, ``marca``, ``data_fabricacao``
-        e ``data_validade``.
-        """
-        vistos = set()
-        for lote in lotes:
-            chave = (
-                lote["lote"],
-                lote["marca"],
-                lote["data_fabricacao"],
-                lote["data_validade"],
-            )
-            if chave in vistos:
-                raise serializers.ValidationError(
-                    "Não é permitido cadastrar lotes duplicados no mesmo memorando."
-                )
-            vistos.add(chave)
-        return lotes
-
-    def validate(self, attrs):
-        categoria = attrs["categoria"]
-        tipo = attrs["tipo_ocorrencia"]
-        motivo = attrs["motivo"]
-        descricao = (attrs.get("descricao_detalhada") or "").strip()
-
+    def _validar_tipo_e_motivo(self, categoria, tipo, motivo, descricao):
         tipos_validos = TIPOS_POR_CATEGORIA.get(categoria, ())
         if tipo not in tipos_validos:
             raise serializers.ValidationError(
@@ -335,14 +313,72 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
                 }
             )
 
-        unidade = attrs.get("unidade_medida")
+    def _validar_lotes_sem_lote(self, lotes):
+        """Valida categoria FLV (item único apenas com quantidade)."""
+        if len(lotes) != 1:
+            raise serializers.ValidationError(
+                {
+                    "lotes": (
+                        "Para a categoria FLV deve ser informado apenas um "
+                        "item de quantidade."
+                    )
+                }
+            )
+        return [
+            {
+                "lote": "",
+                "marca": "",
+                "data_fabricacao": None,
+                "data_validade": None,
+                "quantidade_problema_devolucao": lotes[0][
+                    "quantidade_problema_devolucao"
+                ],
+            }
+        ]
+
+    def _validar_campos_obrigatorios_lote(self, lote):
+        erros = {}
+        for campo in ("lote", "marca"):
+            if not (lote.get(campo) or "").strip():
+                erros[campo] = ["Este campo é obrigatório."]
+        for campo in ("data_fabricacao", "data_validade"):
+            if not lote.get(campo):
+                erros[campo] = ["Este campo é obrigatório."]
+        return erros
+
+    def _validar_lotes_com_dados(self, lotes):
+        """Valida campos obrigatórios e impede lotes duplicados na ocorrência."""
+        erros_lotes = [self._validar_campos_obrigatorios_lote(lote) for lote in lotes]
+        if any(erros_lotes):
+            raise serializers.ValidationError({"lotes": erros_lotes})
+
+        vistos = set()
+        for lote in lotes:
+            chave = (
+                lote["lote"].strip(),
+                lote["marca"].strip(),
+                lote["data_fabricacao"],
+                lote["data_validade"],
+            )
+            if chave in vistos:
+                raise serializers.ValidationError(
+                    {
+                        "lotes": [
+                            "Não é permitido cadastrar lotes duplicados no "
+                            "mesmo produto/ocorrência."
+                        ]
+                    }
+                )
+            vistos.add(chave)
+
+    def _validar_quantidade_minima(self, tipo, unidade, lotes):
         if (
             tipo in TIPOS_QUE_EXIGEM_QUANTIDADE_MINIMA
             and unidade
             and unidade.abreviacao.lower() == "kg"
         ):
             total = sum(
-                (lote["quantidade_problema_devolucao"] for lote in attrs["lotes"]),
+                (lote["quantidade_problema_devolucao"] for lote in lotes),
                 start=Decimal("0"),
             )
             if total < QUANTIDADE_MINIMA_RETIRADA_KG:
@@ -355,32 +391,74 @@ class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
                     }
                 )
 
+    def validate(self, attrs):
+        categoria = attrs["categoria"]
+        tipo = attrs["tipo_ocorrencia"]
+        motivo = attrs["motivo"]
+        descricao = (attrs.get("descricao_detalhada") or "").strip()
+
+        self._validar_tipo_e_motivo(categoria, tipo, motivo, descricao)
+
+        if categoria in CATEGORIAS_SEM_LOTE:
+            attrs["lotes"] = self._validar_lotes_sem_lote(attrs["lotes"])
+        else:
+            self._validar_lotes_com_dados(attrs["lotes"])
+
+        self._validar_quantidade_minima(
+            tipo, attrs.get("unidade_medida"), attrs["lotes"]
+        )
         return attrs
+
+
+class MemorandoOcorrenciaCreateSerializer(serializers.ModelSerializer):
+    """Serializador de criação do Memorando de Ocorrência.
+
+    A escola é derivada do vínculo do usuário autenticado e as ocorrências
+    e seus respectivos lotes são persistidos na ordem em que foram informados.
+    """
+
+    ocorrencias = OcorrenciaMemorandoCreateSerializer(
+        many=True,
+        allow_empty=False,
+    )
+
+    class Meta:
+        model = MemorandoOcorrencia
+        fields = ("ocorrencias",)
+
+    def _criar_ocorrencia(self, memorando, ordem, ocorrencia_data):
+        lotes = ocorrencia_data.pop("lotes")
+        anexos = ocorrencia_data.pop("anexos")
+        ocorrencia = OcorrenciaMemorando.objects.create(
+            memorando=memorando,
+            ordem=ordem,
+            **ocorrencia_data,
+        )
+        LoteOcorrenciaMemorando.objects.bulk_create(
+            [
+                LoteOcorrenciaMemorando(
+                    ocorrencia=ocorrencia,
+                    ordem=ordem_lote,
+                    **lote,
+                )
+                for ordem_lote, lote in enumerate(lotes, start=1)
+            ]
+        )
+        for anexo in anexos:
+            AnexoOcorrenciaMemorando.objects.create(
+                ocorrencia=ocorrencia,
+                nome=anexo["nome"],
+                arquivo=convert_base64_to_contentfile(anexo["arquivo"]),
+            )
 
     @transaction.atomic
     def create(self, validated_data):
-        lotes = validated_data.pop("lotes")
-        anexos = validated_data.pop("anexos")
+        ocorrencias = validated_data.pop("ocorrencias")
         usuario = self.context["request"].user
         memorando = MemorandoOcorrencia.objects.create(
             escola=usuario.vinculo_atual.instituicao,
             criado_por=usuario,
-            **validated_data,
         )
-        LoteMemorandoOcorrencia.objects.bulk_create(
-            [
-                LoteMemorandoOcorrencia(
-                    memorando=memorando,
-                    ordem=ordem,
-                    **lote,
-                )
-                for ordem, lote in enumerate(lotes, start=1)
-            ]
-        )
-        for anexo in anexos:
-            AnexoMemorandoOcorrencia.objects.create(
-                memorando=memorando,
-                nome=anexo["nome"],
-                arquivo=convert_base64_to_contentfile(anexo["arquivo"]),
-            )
+        for ordem, ocorrencia_data in enumerate(ocorrencias, start=1):
+            self._criar_ocorrencia(memorando, ordem, ocorrencia_data)
         return memorando

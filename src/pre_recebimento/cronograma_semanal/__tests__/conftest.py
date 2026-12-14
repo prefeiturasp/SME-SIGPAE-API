@@ -10,6 +10,7 @@ from src.dados_comuns.constants import (
     COORDENADOR_CODAE_DILOG_LOGISTICA,
     DILOG_ABASTECIMENTO,
     DILOG_CRONOGRAMA,
+    DILOG_VISUALIZACAO,
     DJANGO_ADMIN_PASSWORD,
 )
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
@@ -81,6 +82,29 @@ def client_autenticado_dilog_abastecimento(client, django_user_model):
         ativo=True,
     )
     client.login(username=email, password=password)
+    return client
+
+
+@pytest.fixture
+def client_autenticado_dilog_visualizacao(client, django_user_model, codae):
+    email = "dilogvisualizacao@test.com"
+    senha = DJANGO_ADMIN_PASSWORD
+    usuario = django_user_model.objects.create_user(
+        username=email,
+        password=senha,
+        email=email,
+        registro_funcional="7777777"
+    )
+    perfil = baker.make("Perfil", nome=DILOG_VISUALIZACAO, ativo=True)
+    baker.make(
+        "Vinculo",
+        usuario=usuario,
+        instituicao=codae,
+        perfil=perfil,
+        data_inicial=datetime.date.today(),
+        ativo=True
+    )
+    client.login(username=email, password=senha)
     return client
 
 

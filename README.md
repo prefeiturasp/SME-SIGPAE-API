@@ -130,7 +130,7 @@ Link do roadmap: [https://miro.com/app/board/uXjVJYCIt1M=/?share_link_id=7690824
 | Product Owner        | Daniela Chichon e Carolina Dias                                                                    |                          |
 | Agente de Governança | Vitor Augusto Ferragini                                                                            | Gabriel Juvêncio da Silva|
 | Gerente de Projeto   | Thiago Bastos                                                                                      |                          |
-| Scrum Master         | Juliana Gati                                                                                       |                          |
+| Scrum Master         | Fabio Tavares Arruda                                                                               |                          |
 | Designer de Serviços | Tatiane Pinheiro                                                                                   |                          |
 | Analista UX/UI       | Thais Mantovani                                                                                    |                          |
 | Analista Programador | Calvin Rossinhole<br>Luis Zimmerman<br>Guilherme Massini<br>Murilo Schirmer<br>Claudinei Moreira   |                          |

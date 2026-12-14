@@ -85,6 +85,7 @@ from src.medicao_inicial.models import (
     SolicitacaoMedicaoInicial,
     ValorMedicao,
 )
+from src.medicao_inicial.services.periodo_medicao import filtro_data_no_periodo
 from src.medicao_inicial.services.relatorio_consolidado_emebs import (
     _get_total_pagamento as _get_total_pagamento_emebs,
 )
@@ -968,7 +969,7 @@ def _cei_rnf_adicionar_colunas_dieta(
     """Loop de dietas — extraído para reduzir complexidade de _cei_rnf_montar_blocos."""
     max_var_cols = 12
 
-    def _flush(blocos, bloco, count):
+    def _flush(blocos, bloco):
         blocos.append(bloco)
         return [], 0
 
@@ -977,9 +978,7 @@ def _cei_rnf_adicionar_colunas_dieta(
         cat_nome = dieta["cat_nome"]
         for fid, fnome in dieta["faixas"]:
             if count_var + 2 > max_var_cols:
-                bloco_atual, count_var = _flush(
-                    todos_blocos_colunas, bloco_atual, count_var
-                )
+                bloco_atual, count_var = _flush(todos_blocos_colunas, bloco_atual)
             bloco_atual.extend(
                 [
                     {
@@ -1000,9 +999,7 @@ def _cei_rnf_adicionar_colunas_dieta(
             )
             count_var += 2
         if count_var + 1 > max_var_cols:
-            bloco_atual, count_var = _flush(
-                todos_blocos_colunas, bloco_atual, count_var
-            )
+            bloco_atual, count_var = _flush(todos_blocos_colunas, bloco_atual)
         bloco_atual.append(
             {"tipo": "dieta_total", "cat_id": cat_id, "cat_nome": cat_nome}
         )
@@ -1741,10 +1738,8 @@ def _filtro_cei_ou_emei_infantil_cemei(periodo_corrente, eh_cemei):
 def popula_campo_matriculados(
     dia,
     campo,
-    indice_campo,
     valores_dia,
     logs_alunos_matriculados,
-    categoria_corrente,
     periodo_corrente,
     eh_cemei=False,
 ):
@@ -1791,7 +1786,6 @@ def _get_unidade_participantes_recreio(
 
 
 def popula_campo_participantes(
-    dia,
     campo,
     valores_dia,
     solicitacao,
@@ -1911,9 +1905,7 @@ def popula_campo_aprovadas(
             )
             if periodo in [GrupoMedicao.PROGRAMAS_E_PROJETOS, "ETEC"]:
                 logs_dietas = logs_dietas.filter(periodo_escolar=None)
-            elif periodo in [GrupoMedicao.RECREIO_NAS_FERIAS, GRUPO_COLABORADORES]:
-                pass
-            else:
+            elif periodo not in [GrupoMedicao.RECREIO_NAS_FERIAS, GRUPO_COLABORADORES]:
                 logs_dietas = logs_dietas.filter(periodo_escolar__nome=periodo)
             quantidade = logs_dietas.aggregate(Sum("quantidade")).get("quantidade__sum")
             valores_dia += [quantidade or "0"]
@@ -2536,7 +2528,6 @@ def popula_solicitado_total_kit_lanche(
 
 def popula_campo_solicitado(
     solicitacao,
-    tabela,
     campo,
     dia,
     categoria_corrente,
@@ -2671,9 +2662,7 @@ def popula_campos(
         solicitacao,
         tabela,
         dia,
-        indice_campo,
-        indice_categoria,
-        indice_periodo,
+        (indice_campo, indice_categoria, indice_periodo),
         valores_dia,
         logs_alunos_matriculados,
         logs_dietas,
@@ -2802,10 +2791,8 @@ def popula_campos_cei(  # noqa C901
 
 def get_alteracoes_lanche_emergencial(solicitacao):
     escola_uuid = solicitacao.escola.uuid
-    mes = solicitacao.mes
-    ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
-    query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
+    query_set = query_set.filter(**filtro_data_no_periodo(solicitacao, "data_evento"))
     query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(motivo__icontains="Emergencial")
     aux = []
@@ -2865,10 +2852,8 @@ def _get_numero_alunos_kit_lanche(kit_lanche, eh_cemei):
 
 def get_kit_lanche(solicitacao):
     escola_uuid = solicitacao.escola.uuid
-    mes = solicitacao.mes
-    ano = solicitacao.ano
     query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
-    query_set = query_set.filter(data_evento__month=mes, data_evento__year=ano)
+    query_set = query_set.filter(**filtro_data_no_periodo(solicitacao, "data_evento"))
     query_set = query_set.filter(data_evento__lt=obter_data_atual())
     query_set = query_set.filter(desc_doc__icontains="Kit Lanche")
     query_set = remover_duplicados(query_set)
@@ -3044,10 +3029,8 @@ def popula_valores_campos(
             popula_campo_matriculados(
                 dia,
                 campo,
-                indice_campo,
                 valores_dia,
                 logs_alunos_matriculados,
-                categoria_corrente,
                 periodo_corrente,
             )
 
@@ -3084,7 +3067,6 @@ def popula_valores_campos(
             )
             popula_campo_solicitado(
                 solicitacao,
-                tabela,
                 campo,
                 dia,
                 categoria_corrente,
@@ -3324,9 +3306,7 @@ def popula_campos_cemei(
             solicitacao,
             tabela,
             dia,
-            indice_campo,
-            indice_categoria_nomes,
-            indice_periodo_nomes,
+            (indice_campo, indice_categoria_nomes, indice_periodo_nomes),
             valores_dia,
             logs_alunos_matriculados,
             logs_dietas,
@@ -3345,9 +3325,7 @@ def popula_campos_nomes(
     solicitacao,
     tabela,
     dia,
-    indice_campo,
-    indice_categoria,
-    indice_periodo,
+    indices,
     valores_dia,
     logs_alunos_matriculados,
     logs_dietas,
@@ -3357,6 +3335,7 @@ def popula_campos_nomes(
     kits_lanches,
     eh_cemei=False,
 ):
+    indice_campo, indice_categoria, indice_periodo = indices
     categoria_corrente = tabela["categorias"][indice_categoria]
     periodo_corrente = tabela["periodos"][indice_periodo]
     indice_nome_por_periodo = 0
@@ -3382,15 +3361,12 @@ def popula_campos_nomes(
             popula_campo_matriculados(
                 dia,
                 campo,
-                indice_campo,
                 valores_dia,
                 logs_alunos_matriculados,
-                categoria_corrente,
                 periodo_corrente,
                 eh_cemei=eh_cemei,
             )
             popula_campo_participantes(
-                dia,
                 campo,
                 valores_dia,
                 solicitacao,
@@ -3432,7 +3408,6 @@ def popula_campos_nomes(
             )
             popula_campo_solicitado(
                 solicitacao,
-                tabela,
                 campo,
                 dia,
                 categoria_corrente,
@@ -5079,24 +5054,19 @@ def get_somatorio_dietas(
             periodo_escolar__nome=periodo, grupo__nome=grupo
         )
         eh_recreio = grupo in [GrupoMedicao.RECREIO_NAS_FERIAS, GRUPO_COLABORADORES]
+        filtro_turma = {}
+        if not eh_recreio:
+            filtro_turma["infantil_ou_fundamental"] = (
+                tipo_turma if tipo_turma is not None else "N/A"
+            )
         values = medicao.valores_medicao.filter(
             categoria_medicao__nome__icontains=tipo_dieta,
             nome_campo=campo,
-            **(
-                {}
-                if eh_recreio
-                else {
-                    "infantil_ou_fundamental": (
-                        tipo_turma if tipo_turma is not None else "N/A"
-                    )
-                }
-            ),
+            **filtro_turma,
         )
         somatorio_dietas = (
             values if type(values) is int else sum([int(v.valor) for v in values])
         )
-        if somatorio_dietas == 0:
-            somatorio_dietas = 0
     except Exception:
         somatorio_dietas = 0
     return somatorio_dietas
@@ -5262,22 +5232,22 @@ def get_somatorio_periodos_params(
     tipo_turma,
 ):
     if periodo.upper() in ["ETEC", "RECREIO NAS FÉRIAS", "COLABORADORES"]:
-        return (
+        return [
             tipo_alimentacao,
             solicitacao,
             dict_total_refeicoes,
             dict_total_sobremesas,
-        )
+        ]
     elif periodo.upper() == CategoriaMedicao.SOLICITACOES_DE_ALIMENTACAO:
-        return tipo_alimentacao, solicitacao
+        return [tipo_alimentacao, solicitacao]
     else:
-        return (
+        return [
             tipo_alimentacao,
             solicitacao,
             dict_total_refeicoes,
             dict_total_sobremesas,
             tipo_turma,
-        )
+        ]
 
 
 def somatorio_periodo(
@@ -6354,12 +6324,10 @@ def atualizar_log_escola_corrigiu(
             cp_semana_dict,
         )
 
-        lista_campos = list(
-            filter(
-                lambda c: c["campo_nome"] == get_nome_campo_log(valor_medicao),
-                cp_dias_dict["campos"],
-            )
-        )
+        nome_campo_log = get_nome_campo_log(valor_medicao)
+        lista_campos = [
+            c for c in cp_dias_dict["campos"] if c["campo_nome"] == nome_campo_log
+        ]
 
         log_inicial, campo_idx, cp_campos_dict = atualiza_ou_cria_nome_campo_log(
             lista_campos,
@@ -6980,7 +6948,7 @@ def _serializa_estado_aluno_periodo_parcial(aluno_uuid, data, data_removido=None
     }
 
 
-def _mapa_estado_alunos_periodo_parcial(solicitacao, alunos_periodo_parcial):
+def _mapa_estado_alunos_periodo_parcial(alunos_periodo_parcial):
     estado = {}
 
     for aluno_periodo_parcial in alunos_periodo_parcial:
@@ -7129,11 +7097,9 @@ def _atualiza_logs_dietas_periodo_parcial(solicitacao, aluno, datas, operacao):
 
 def atualiza_alunos_periodo_parcial(solicitacao, alunos_periodo_parcial):
     estado_atual = _mapa_estado_alunos_periodo_parcial(
-        solicitacao, solicitacao.alunos_periodo_parcial.select_related("aluno")
+        solicitacao.alunos_periodo_parcial.select_related("aluno")
     )
-    estado_novo = _mapa_estado_alunos_periodo_parcial(
-        solicitacao, alunos_periodo_parcial
-    )
+    estado_novo = _mapa_estado_alunos_periodo_parcial(alunos_periodo_parcial)
 
     for aluno_uuid in set(estado_atual) | set(estado_novo):
         aluno = Aluno.objects.get(uuid=aluno_uuid)

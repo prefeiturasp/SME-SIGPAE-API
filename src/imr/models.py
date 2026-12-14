@@ -1247,6 +1247,43 @@ class RespostaReparoEAdaptacao(ModeloBase, Grupo):
         unique_together = ("formulario_base", "parametrizacao", "grupo")
 
 
+class ComentarioRelatorioFiscalizacao(ModeloBase):
+    formulario_supervisao = models.ForeignKey(
+        FormularioSupervisao,
+        verbose_name=StringsVerboseNameModels.RELATORIO_DE_FISCALIZACAO.value,
+        on_delete=models.CASCADE,
+        related_name="comentarios",
+    )
+    tipo_ocorrencia = models.ForeignKey(
+        TipoOcorrencia,
+        verbose_name=StringsVerboseNameModels.TIPO_DE_OCORRENCIA.value,
+        on_delete=models.PROTECT,
+        related_name="comentarios_relatorio_fiscalizacao",
+    )
+    grupo = models.PositiveSmallIntegerField(
+        StringsVerboseNameModels.GRUPO_DE_RESPOSTAS.value,
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
+    comentario = models.CharField(
+        StringsVerboseNameModels.COMENTARIO.value, max_length=1000
+    )
+    usuario = models.ForeignKey(
+        Usuario,
+        verbose_name=StringsVerboseNameModels.USUARIO.value,
+        on_delete=models.PROTECT,
+        related_name="comentarios_relatorio_fiscalizacao",
+    )
+
+    def __str__(self):
+        return f"{self.tipo_ocorrencia} - grupo {self.grupo}"
+
+    class Meta:
+        verbose_name = "Comentário do Relatório de Fiscalização"
+        verbose_name_plural = "Comentários dos Relatórios de Fiscalização"
+        ordering = ("criado_em",)
+
+
 class RespostaInsumo(ModeloBase, Grupo):
     resposta = models.ForeignKey(
         Insumo,

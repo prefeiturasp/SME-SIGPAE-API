@@ -27,7 +27,7 @@ django-coverage-plugin="==3.1.0"  # https://github.com/nedbat/django_coverage_pl
 flower = "==2.0.1"
 notebook = "==7.6.3"
 pre-commit = "==4.2.0"
-filelock = "==4.2.4"  # transitiva de pre-commit/virtualenv (GHSA)
+filelock = "==4.3.3"  # transitiva de pre-commit/virtualenv (GHSA)
 virtualenv = "==21.15.1"  # transitiva de pre-commit (GHSA)
 black = "==26.10.1"
 isort = "==6.0.1"
@@ -55,7 +55,7 @@ drf_base64="==2.0" # https://pypi.org/project/drf_base64/
 pandas="==2.3.1" # https://github.com/pandas-dev/pandas/
 numpy="==2.3.1" # https://github.com/numpy/numpy/
 XlsxWriter="==3.2.5" # https://github.com/jmcnamara/XlsxWriter
-django="==5.2.17"          # https://www.djangoproject.com/
+django="==5.2.20"          # https://www.djangoproject.com/
 django-environ="==0.12.0"  # https://github.com/joke2k/django-environ
 django-model-utils="==4.5.1"  # https://github.com/jazzband/django-model-utils
 django-redis="==5.4.0"  # https://github.com/niwinz/django-redis

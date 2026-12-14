@@ -2,7 +2,7 @@ import { Given, When, Then } from 'cypress-cucumber-preprocessor/steps'
 
 Given('que estou autenticado para consultar o calendario de cronogramas', () => {
 	const usuario = Cypress.env('usuario_dilog_cronograma')
-	expect(usuario, 'Credencial DILOG_CRONOGRAMA').to.be.a('string').and.not.be.empty
+	expect(typeof usuario === 'string' && usuario.length > 0, 'Credencial DILOG_CRONOGRAMA').to.eq(true)
 	cy.autenticar_login(usuario, Cypress.env('senha'))
 })
 
