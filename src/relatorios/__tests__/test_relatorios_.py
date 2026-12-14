@@ -135,7 +135,7 @@ def test_relatorio_dieta_especial_protocolo_com_data_da_ultima_atualizacao(
 
 
 def test_relatorio_suspensao_de_alimentacao(grupo_suspensao_alimentacao):
-    pdf_response = relatorio_suspensao_de_alimentacao(None, grupo_suspensao_alimentacao)
+    pdf_response = relatorio_suspensao_de_alimentacao(grupo_suspensao_alimentacao)
 
     assert pdf_response.status_code == 200
     assert pdf_response.headers["Content-Type"] == ContentTypesParaRequests.PDF.value
@@ -164,7 +164,7 @@ def test_relatorio_suspensao_de_alimentacao_parcialmente_cancelado(
     grupo_suspensao_alimentacao_cancelamento_parcial,
 ):
     pdf_response = relatorio_suspensao_de_alimentacao(
-        None, grupo_suspensao_alimentacao_cancelamento_parcial
+        grupo_suspensao_alimentacao_cancelamento_parcial
     )
 
     assert pdf_response.status_code == 200
@@ -198,7 +198,7 @@ def test_relatorio_suspensao_de_alimentacao_totalmente_cancelado(
     grupo_suspensao_alimentacao_cancelamento_total,
 ):
     pdf_response = relatorio_suspensao_de_alimentacao(
-        None, grupo_suspensao_alimentacao_cancelamento_total
+        grupo_suspensao_alimentacao_cancelamento_total
     )
 
     assert pdf_response.status_code == 200

@@ -141,7 +141,6 @@ def _sort_and_merge(periodos_alimentacoes: dict, dietas_alimentacoes: dict) -> d
 def get_valores_tabela(
     solicitacoes: list[SolicitacaoMedicaoInicial],
     colunas: list[tuple],
-    tipos_de_unidade: list[str],
     query_params: dict | None = None,
 ) -> list[list[str | float]]:
     valores = []

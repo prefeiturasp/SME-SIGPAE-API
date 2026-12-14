@@ -133,11 +133,6 @@ div.header-solicitacao {
 }
 
 
-.header {
-  padding: 1em 2em 1em 2em;
-  background: $cinza-claro;
-}
-
 .green-header{
   background: $verde;
   font-size: 14px;
@@ -181,6 +176,9 @@ div.header-solicitacao {
 
 //PAGINA RELATORIO PRODUTO
 .header{
+  padding: 1em 2em 1em 2em;
+  background: $cinza-claro;
+
   .logo-titulo{
     display: flex;
     justify-content: space-between;

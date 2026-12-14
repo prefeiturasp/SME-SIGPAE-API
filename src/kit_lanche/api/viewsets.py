@@ -400,7 +400,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
 
     @action(detail=True, url_path=constants.RELATORIO, methods=["get"])
     def relatorio(self, request, uuid=None):
-        return relatorio_kit_lanche_passeio(request, solicitacao=self.get_object())
+        return relatorio_kit_lanche_passeio(solicitacao=self.get_object())
 
     @action(
         detail=True,
@@ -851,7 +851,7 @@ class SolicitacaoKitLancheCEIAvulsaViewSet(SolicitacaoKitLancheAvulsaViewSet):
 
     @action(detail=True, url_path=constants.RELATORIO, methods=["get"])
     def relatorio(self, request, uuid=None):
-        return relatorio_kit_lanche_passeio_cei(request, solicitacao=self.get_object())
+        return relatorio_kit_lanche_passeio_cei(solicitacao=self.get_object())
 
     @action(
         detail=True,

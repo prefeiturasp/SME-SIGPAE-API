@@ -266,7 +266,7 @@ def test_processa_dieta_especial_recreio_cei(
         solicitacao_recreio_cemei,
         {},
         "refeicao",
-        ("DIETA ESPECIAL - TIPO A - " "RECREIO NAS FÉRIAS - DE 0 A 3 ANOS E 11 MESES"),
+        "DIETA ESPECIAL - TIPO A - RECREIO NAS FÉRIAS - DE 0 A 3 ANOS E 11 MESES",
     )
 
     assert resultado == 100
@@ -285,7 +285,7 @@ def test_processa_dieta_especial_recreio_emei(
         solicitacao_recreio_cemei,
         {},
         "refeicao",
-        ("DIETA ESPECIAL - TIPO A - " "RECREIO NAS FÉRIAS - 4 A 14 ANOS"),
+        "DIETA ESPECIAL - TIPO A - RECREIO NAS FÉRIAS - 4 A 14 ANOS",
     )
 
     assert resultado == 200

@@ -622,13 +622,26 @@ def test_dashboard_contagem_por_status_nao_duplica_relatorio_entre_cards(
     assert total_contabilizado == 1
 
 
-def test_get_respostas(
-    client_autenticado_vinculo_coordenador_supervisao_nutricao,
+@pytest.fixture
+def factories_base_respostas(
     edital_factory,
     escola_factory,
     lote_factory,
     contrato_factory,
     log_solicitacoes_usuario_factory,
+):
+    return {
+        "edital": edital_factory,
+        "escola": escola_factory,
+        "lote": lote_factory,
+        "contrato": contrato_factory,
+        "log_solicitacoes_usuario": log_solicitacoes_usuario_factory,
+    }
+
+
+def test_get_respostas(
+    client_autenticado_vinculo_coordenador_supervisao_nutricao,
+    factories_base_respostas,
     categoria_ocorrencia_factory,
     formulario_supervisao_factory,
     tipo_resposta_modelo_factory,
@@ -643,10 +656,10 @@ def test_get_respostas(
 
     client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
-    edital = edital_factory.create(numero="78/SME/2016")
-    lote = lote_factory.create()
-    escola_ = escola_factory.create(lote=lote)
-    contrato = contrato_factory.create(
+    edital = factories_base_respostas["edital"].create(numero="78/SME/2016")
+    lote = factories_base_respostas["lote"].create()
+    escola_ = factories_base_respostas["escola"].create(lote=lote)
+    contrato = factories_base_respostas["contrato"].create(
         edital=edital,
     )
     contrato.lotes.add(lote)
@@ -658,7 +671,7 @@ def test_get_respostas(
         escola=escola_,
         status=FormularioSupervisao.workflow_class.NUTRIMANIFESTACAO_A_VALIDAR,
     )
-    log_solicitacoes_usuario_factory.create(
+    factories_base_respostas["log_solicitacoes_usuario"].create(
         uuid_original=formulario_supervisao.uuid,
         status_evento=LogSolicitacoesUsuario.RELATORIO_ENVIADO_PARA_CODAE,
         usuario=usuario,
@@ -1550,7 +1563,7 @@ def test_alteracao_status_atualiza_listagem_e_cards_sem_duplicar_relatorio(
         "COM_COMENTARIOS_DE_CODAE": 0,
         "CORRIGIDO_PELA_SUPERVISAO": 0,
         "VALIDADO_POR_CODAE": 0,
-        "TODOS_OS_RELATORIOS": 2
+        "TODOS_OS_RELATORIOS": 2,
     }
     totais_iniciais = {}
     for resultado in resposta_dashboard.json()["results"]:

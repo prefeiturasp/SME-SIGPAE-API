@@ -84,6 +84,18 @@ main {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  tr:first-child, .linha-faixa-matriculados {
+    background-color: $cinza-claro;
+
+    th:nth-child(2) {
+      text-align: center;
+    }
+    th:nth-child(3) {
+      width: 12%;
+      text-align: center;
+    }
+  }
 }
 
 .tabela-principal,
@@ -168,18 +180,4 @@ tbody {
 
 th {
   background-color: $cinza-claro;
-}
-
-.tabela-principal {
-  tr:first-child, .linha-faixa-matriculados {
-    background-color: $cinza-claro;
-
-    th:nth-child(2) {
-      text-align: center;
-    }
-    th:nth-child(3) {
-      width: 12%;
-      text-align: center;
-    }
-  }
 }

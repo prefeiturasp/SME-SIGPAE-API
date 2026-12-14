@@ -260,7 +260,6 @@ def test_processa_grupos_recreio(solicitacao_recreio_cei, faixas_etarias_ativas)
 
     periodo = "Colaboradores"
     filtros = {"grupo__nome": "Colaboradores"}
-    faixa_etaria = faixas_etarias_ativas[0].id
     total = processa_grupos_recreio(
         solicitacao_recreio_cei, filtros, "total_refeicoes_pagamento", periodo
     )

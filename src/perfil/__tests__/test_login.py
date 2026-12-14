@@ -797,7 +797,7 @@ def test_login_erro_inesperado_retorna_nao_foi_possivel_logar(
     data = {"login": "1234567", "password": DJANGO_ADMIN_PASSWORD}
 
     def _erro_inesperado(p1, p2):
-        raise Exception("Erro inesperado")
+        raise RuntimeError("Erro inesperado")
 
     monkeypatch.setattr(AutenticacaoService, "autentica", _erro_inesperado)
     response = client_autenticado_da_escola.post(

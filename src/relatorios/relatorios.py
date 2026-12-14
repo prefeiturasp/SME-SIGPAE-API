@@ -566,7 +566,7 @@ def relatorio_dieta_especial_conteudo(solicitacao, request=None):
     return html_string
 
 
-def relatorio_dieta_especial_historico_conteudo(solicitacao, request=None):
+def relatorio_dieta_especial_historico_conteudo(solicitacao):
     aluno = solicitacao.aluno
     escola_origem = solicitacao.escola
     escola_destino = solicitacao.escola_destino
@@ -756,8 +756,8 @@ def relatorio_dieta_especial(request, solicitacao):
     )
 
 
-def relatorio_dieta_especial_historico(request, solicitacao):
-    html_string = relatorio_dieta_especial_historico_conteudo(solicitacao, request)
+def relatorio_dieta_especial_historico(solicitacao):
+    html_string = relatorio_dieta_especial_historico_conteudo(solicitacao)
     return html_to_pdf_response(
         html_string, f"dieta_especial_historico_{solicitacao.id_externo}.pdf"
     )
@@ -1116,7 +1116,7 @@ def relatorio_inclusao_alimentacao_cemei(request, solicitacao):  # noqa C901
     )
 
 
-def relatorio_kit_lanche_passeio(request, solicitacao):
+def relatorio_kit_lanche_passeio(solicitacao):
     TEMPO_PASSEIO = {"0": "até 4 horas", "1": "de 5 a 7 horas", "2": "8 horas ou mais"}
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
@@ -1141,7 +1141,7 @@ def relatorio_kit_lanche_passeio(request, solicitacao):
     )
 
 
-def relatorio_kit_lanche_passeio_cei(request, solicitacao):
+def relatorio_kit_lanche_passeio_cei(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     logs = solicitacao.logs
@@ -1215,7 +1215,7 @@ def relatorio_inversao_dia_de_cardapio(solicitacao):
     )
 
 
-def relatorio_suspensao_de_alimentacao(request, solicitacao):
+def relatorio_suspensao_de_alimentacao(solicitacao):
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
     logs = solicitacao.logs
@@ -2473,7 +2473,7 @@ def get_pdf_cronograma(request, cronograma):
     )
 
 
-def get_pdf_cronograma_ponto_a_ponto_flv(request, cronograma):
+def get_pdf_cronograma_ponto_a_ponto_flv(cronograma):
     logs = cronograma.logs
     html_string = render_to_string(
         "pre_recebimento/cronogramas/cronograma_flv.html",
@@ -2493,7 +2493,7 @@ def get_pdf_cronograma_ponto_a_ponto_flv(request, cronograma):
     )
 
 
-def get_pdf_cronograma_semanal(request, cronograma):
+def get_pdf_cronograma_semanal(cronograma):
     logs = cronograma.logs
     html_string = render_to_string(
         "pre_recebimento/cronogramas/cronograma_semanal.html",

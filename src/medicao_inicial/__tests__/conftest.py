@@ -4082,6 +4082,19 @@ def _cria_valores_infantil_cemei(
 
 
 @pytest.fixture
+def grupos_infantis_cemei(
+    grupo_infantil_integral,
+    grupo_infantil_manha,
+    grupo_infantil_tarde,
+):
+    return {
+        "integral": grupo_infantil_integral,
+        "manha": grupo_infantil_manha,
+        "tarde": grupo_infantil_tarde,
+    }
+
+
+@pytest.fixture
 def relatorio_consolidado_xlsx_cemei(
     solicitacao_relatorio_consolidado_grupo_cemei,
     periodo_escolar_integral,
@@ -4091,9 +4104,7 @@ def relatorio_consolidado_xlsx_cemei(
     categoria_medicao_dieta_a,
     categoria_medicao_dieta_a_enteral_aminoacidos,
     categoria_medicao_dieta_b,
-    grupo_infantil_integral,
-    grupo_infantil_manha,
-    grupo_infantil_tarde,
+    grupos_infantis_cemei,
     grupo_solicitacoes_alimentacao,
     grupo_programas_e_projetos,
     categoria_medicao_solicitacoes_alimentacao,
@@ -4112,17 +4123,17 @@ def relatorio_consolidado_xlsx_cemei(
     medicao_infantil_integral = baker.make(
         "Medicao",
         solicitacao_medicao_inicial=solicitacao_relatorio_consolidado_grupo_cemei,
-        grupo=grupo_infantil_integral,
+        grupo=grupos_infantis_cemei["integral"],
     )
     medicao_infantil_manha = baker.make(
         "Medicao",
         solicitacao_medicao_inicial=solicitacao_relatorio_consolidado_grupo_cemei,
-        grupo=grupo_infantil_manha,
+        grupo=grupos_infantis_cemei["manha"],
     )
     medicao_infantil_tarde = baker.make(
         "Medicao",
         solicitacao_medicao_inicial=solicitacao_relatorio_consolidado_grupo_cemei,
-        grupo=grupo_infantil_tarde,
+        grupo=grupos_infantis_cemei["tarde"],
     )
 
     solicitacao_alimentacao = baker.make(
@@ -7748,13 +7759,23 @@ def _cria_valores_recreio_cemei_por_dia(
 
 
 @pytest.fixture
+def categorias_recreio_cemei(
+    categoria_inscritos_recreio,
+    categoria_colaboradores_recreio,
+    categoria_infantil_recreio,
+):
+    return {
+        "inscritos": categoria_inscritos_recreio,
+        "colaboradores": categoria_colaboradores_recreio,
+        "infantil": categoria_infantil_recreio,
+    }
+
+
+@pytest.fixture
 def solicitacao_recreio_cemei(
     escola_cemei,
     recreio_nas_ferias,
-    tipo_alimentacao_refeicao,
-    tipo_alimentacao_sobremesa,
-    tipo_alimentacao_lanche,
-    tipo_alimentacao_almoco,
+    tipos_alimentacao_recreio_cei,
     grupo_recreio_nas_ferias_0_a_3_anos_e_11_meses,
     grupo_recreio_nas_ferias_4_a_14_anos,
     grupo_colaboradores,
@@ -7763,10 +7784,15 @@ def solicitacao_recreio_cemei(
     categoria_medicao_dieta_a,
     categoria_medicao_dieta_a_enteral_aminoacidos,
     faixas_etarias_ativas,
-    categoria_inscritos_recreio,
-    categoria_colaboradores_recreio,
-    categoria_infantil_recreio,
+    categorias_recreio_cemei,
 ):
+    tipo_alimentacao_refeicao = tipos_alimentacao_recreio_cei["refeicao"]
+    tipo_alimentacao_sobremesa = tipos_alimentacao_recreio_cei["sobremesa"]
+    tipo_alimentacao_lanche = tipos_alimentacao_recreio_cei["lanche"]
+    tipo_alimentacao_almoco = tipos_alimentacao_recreio_cei["almoco"]
+    categoria_inscritos_recreio = categorias_recreio_cemei["inscritos"]
+    categoria_colaboradores_recreio = categorias_recreio_cemei["colaboradores"]
+    categoria_infantil_recreio = categorias_recreio_cemei["infantil"]
     solicitacao_recreio_nas_ferias = baker.make(
         SolicitacaoMedicaoInicial,
         mes="12",

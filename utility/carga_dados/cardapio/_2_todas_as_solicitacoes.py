@@ -55,6 +55,7 @@ RANDOM_INT_16_30 = 23
 
 f = Faker("pt-br")
 f.seed(420)
+rng = np.random.default_rng()
 hoje = datetime.date.today() - datetime.timedelta(days=180)
 
 
@@ -185,7 +186,7 @@ def cria_inclusoes_continuas(qtd=50):
                 observacao=f.text()[:20],
                 descricao=f.text()[:160],
                 criado_por=user,
-                dias_semana=list(np.random.randint(6, size=4)),
+                dias_semana=list(rng.integers(6, size=4)),
                 data_inicial=hoje + datetime.timedelta(days=RANDOM_INT_1_180),
                 data_final=hoje + datetime.timedelta(days=RANDOM_INT_100_200),
             )

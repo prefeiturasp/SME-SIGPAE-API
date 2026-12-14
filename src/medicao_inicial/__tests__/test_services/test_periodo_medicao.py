@@ -7,7 +7,6 @@ from rest_framework import serializers
 
 from src.medicao_inicial.api.serializers import PeriodoAtendimentoTerceirizadaMixin
 from src.medicao_inicial.models import DiaParaCorrigir, SolicitacaoMedicaoInicial
-from src.medicao_inicial.validators import get_lista_dias_letivos
 from src.medicao_inicial.services.periodo_medicao import (
     data_no_periodo,
     filtrar_dias_no_periodo,
@@ -17,6 +16,7 @@ from src.medicao_inicial.services.periodo_medicao import (
     valida_dias_para_corrigir_no_periodo,
     valida_envio_medicao_dividida,
 )
+from src.medicao_inicial.validators import get_lista_dias_letivos
 
 pytestmark = pytest.mark.django_db
 
@@ -235,7 +235,7 @@ class TestFiltrosDePeriodo:
 class TestFiltrarValoresMedicaoNoPeriodo:
     def test_medicao_normal_nao_altera_valores(self, medicao_normal):
         valores = [{"dia": "25", "valor": "10"}]
-        assert filtrar_valores_medicao_no_periodo(medicao_normal, valores) is valores
+        assert filtrar_valores_medicao_no_periodo(medicao_normal, valores) == valores
 
     def test_mantem_valores_dentro_do_periodo(self, medicao_empresa_y):
         valores = [{"dia": "18", "valor": "10"}, {"dia": "30", "valor": "5"}]

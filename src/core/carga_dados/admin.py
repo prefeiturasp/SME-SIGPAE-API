@@ -72,7 +72,7 @@ class PlanilhaAtualizacaoTipoGestaoEscolaAdmin(admin.ModelAdmin):
         return my_urls + urls
 
     def exporta_planilha_modelo(self, request):
-        return exportar_planilha_importacao_tipo_gestao_escola(request)
+        return exportar_planilha_importacao_tipo_gestao_escola()
 
     def valida_arquivo_importacao(self, arquivo):
         logger.debug(

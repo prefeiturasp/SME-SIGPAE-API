@@ -214,7 +214,9 @@ def _unidades_tipo_cemei(item, escolas, periodo_escolar_selecionado=False):  # n
         escolas[nome_escola]["classificacoes"][classificacao]["por_idade"][
             periodo_escola
         ].append({"faixa": faixa_etaria_infantil, "autorizadas": quantidade})
-    elif inicio is None and fim is None and tipo_turma is None and cei_emei is None:
+    elif (
+        inicio is None and fim is None and tipo_turma is None and cei_emei is None
+    ) or (periodo_escola is None and tipo_turma == "N/A" and cei_emei == "N/A"):
         escolas[nome_escola]["classificacoes"][classificacao]["total"] += quantidade
         total_dietas = quantidade
     elif periodo_escola:
@@ -224,9 +226,6 @@ def _unidades_tipo_cemei(item, escolas, periodo_escolar_selecionado=False):  # n
         if periodo_escolar_selecionado:
             escolas[nome_escola]["classificacoes"][classificacao]["total"] += quantidade
             total_dietas = quantidade
-    elif periodo_escola is None and tipo_turma == "N/A" and cei_emei == "N/A":
-        escolas[nome_escola]["classificacoes"][classificacao]["total"] += quantidade
-        total_dietas = quantidade
 
     return total_dietas
 

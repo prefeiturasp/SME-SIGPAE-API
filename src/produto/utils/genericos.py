@@ -283,7 +283,7 @@ def compara_lista_informacoes_nutricionais(anterior, proxima):  # noqa C901
     return retorno
 
 
-def checa_campo(field_name, produto, validated_data):
+def checa_campo(produto, validated_data):
     if (
         not produto.eh_para_alunos_com_dieta
         == validated_data["eh_para_alunos_com_dieta"]
@@ -315,12 +315,7 @@ def changes_between(produto, validated_data, usuario):  # noqa C901
                 "TERCEIRIZADA_RESPONDEU_RECLAMACAO",
             ]
         ):
-            kwargs = {
-                "field_name": field.name,
-                "produto": produto,
-                "validated_data": validated_data,
-            }
-            checa_campo(**kwargs)
+            checa_campo(produto, validated_data)
         elif field.is_relation:
             if field.many_to_one and field.name in validated_data:
                 valor_original = getattr(produto, field.name)

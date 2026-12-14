@@ -145,7 +145,7 @@ class AlteracaoCardapioModelAdmin(admin.ModelAdmin):
 
     def get_fields(self, request, obj=None):
         if obj:
-            return (
+            return [
                 "uuid",
                 "status",
                 "escola",
@@ -157,15 +157,15 @@ class AlteracaoCardapioModelAdmin(admin.ModelAdmin):
                 "criado_em",
                 "foi_solicitado_fora_do_prazo",
                 "terceirizada_conferiu_gestao",
-            )
-        return (
+            ]
+        return [
             "escola",
             "motivo",
             "data_inicial",
             "data_final",
             "observacao",
             "criado_por",
-        )
+        ]
 
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = list(super().get_readonly_fields(request, obj))

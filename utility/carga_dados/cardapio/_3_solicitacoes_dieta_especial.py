@@ -69,7 +69,7 @@ def _autoriza_dieta(obj, user, jogada_de_dado):
     obj.save()
 
 
-def fluxo_escola_felix_dieta_especial(obj, user, index):
+def fluxo_escola_felix_dieta_especial(obj, user):
     obj.inicia_fluxo(user=user, notificar=True)
     jogada_de_dado = FIXED_JOGADA_DADO
     if jogada_de_dado == 1:
@@ -165,7 +165,7 @@ def cria_solicitacoes_dieta_especial(qtd=50):
                     arquivo=test_file,
                     nome=f.file_name(extension="jpg"),
                 )
-            fluxo_escola_felix_dieta_especial(solicitacao_dieta_especial, user, index)
+            fluxo_escola_felix_dieta_especial(solicitacao_dieta_especial, user)
 
 
 QTD_PEDIDOS = 50

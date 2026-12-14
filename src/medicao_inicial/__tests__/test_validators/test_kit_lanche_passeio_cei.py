@@ -22,13 +22,14 @@ DIA_SABADO = 10
 DATA_SABADO = datetime.date(ANO, MES, DIA_SABADO)
 
 
-def _criar_solicitacao(escola):
+def _criar_solicitacao(escola, **campos):
     tipo_contagem = baker.make("medicao_inicial.TipoContagemAlimentacao", nome="Fichas")
     solicitacao = baker.make(
         "medicao_inicial.SolicitacaoMedicaoInicial",
         mes=f"{MES:02d}",
         ano=str(ANO),
         escola=escola,
+        **campos,
     )
     solicitacao.tipos_contagem_alimentacao.set([tipo_contagem])
     return solicitacao
@@ -326,6 +327,27 @@ def test_cei_com_inclusao_autorizada_nao_valida_kit_lanche(
     dias_kit_lanche = _get_dias_kit_lanche_passeio_cei(solicitacao)
 
     assert DATA_SABADO not in dias_kit_lanche
+
+
+@pytest.mark.parametrize(
+    "periodo, considera_kit",
+    [
+        ({}, True),
+        ({"data_final": datetime.date(ANO, MES, DIA_SABADO - 1)}, False),
+        ({"data_inicial": DATA_SABADO}, True),
+    ],
+    ids=["nao_dividida", "empresa_anterior", "empresa_nova"],
+)
+def test_cei_kit_lanche_so_entra_na_medicao_dividida_da_empresa_da_data(
+    escola_cei, faixas_etarias_ativas, periodo, considera_kit
+):
+    rastro = {"rastro_terceirizada": escola_cei.lote.terceirizada} if periodo else {}
+    solicitacao = _criar_solicitacao(escola_cei, **rastro, **periodo)
+    _criar_kit_lanche_cei(escola_cei, [faixas_etarias_ativas[5]])
+
+    dias_kit_lanche = _get_dias_kit_lanche_passeio_cei(solicitacao)
+
+    assert (DATA_SABADO in dias_kit_lanche) is considera_kit
 
 
 def test_cemei_cei_kit_lanche_sem_frequencia_gera_erro_na_finalizacao(
