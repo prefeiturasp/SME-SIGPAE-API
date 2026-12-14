@@ -191,7 +191,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
         except ValidationError as e:
@@ -215,7 +215,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data, status=HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -236,7 +236,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -259,7 +259,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -288,7 +288,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -317,7 +317,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -341,7 +341,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -361,7 +361,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -382,7 +382,7 @@ class SolicitacaoKitLancheAvulsaViewSet(DataSolicitacaoContextMixin, ModelViewSe
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -524,7 +524,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
                 return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -551,7 +551,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -580,7 +580,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -603,7 +603,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -623,7 +623,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -647,7 +647,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -708,10 +708,10 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
                 return Response(serializer.data)
 
         except ValidationError as e:
-            return Response(dict(detail=str(e.detail[0])), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": str(e.detail[0])}, status=HTTP_400_BAD_REQUEST)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -765,7 +765,7 @@ class SolicitacaoKitLancheUnificadaViewSet(DataSolicitacaoContextMixin, ModelVie
                 return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -930,9 +930,7 @@ class SolicitacaoKitLancheCEMEIViewSet(
 
     @action(detail=True, url_path=constants.RELATORIO, methods=["get"])
     def relatorio(self, request, uuid=None):
-        return relatorio_kit_lanche_passeio_cemei(
-            request, solicitacao=self.get_object()
-        )
+        return relatorio_kit_lanche_passeio_cemei(solicitacao=self.get_object())
 
 
 class SolicitacaoKitLanchePainelViewSet(viewsets.GenericViewSet):

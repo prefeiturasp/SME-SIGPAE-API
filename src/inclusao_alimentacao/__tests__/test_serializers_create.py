@@ -83,13 +83,13 @@ def test_inclusao_continua_serializer_creators(
         escola=escola,
         motivo=motivo,
     )
-    validated_data_update = dict(
-        quantidades_periodo=quantidades_por_periodo[:3],
-        data_inicial=data_inicial,
-        data_final=data_final,
-        escola=escola,
-        motivo=motivo,
-    )
+    validated_data_update = {
+        "quantidades_periodo": quantidades_por_periodo[:3],
+        "data_inicial": data_inicial,
+        "data_final": data_final,
+        "escola": escola,
+        "motivo": motivo,
+    }
 
     inclusao_continua_obj = serializer_obj.create(validated_data=validated_data)
     assert isinstance(inclusao_continua_obj, InclusaoAlimentacaoContinua)
@@ -188,12 +188,12 @@ def test_grupo_inclusao_alimentacao_cei(
     serializer_obj = InclusaoAlimentacaoDaCEICreateSerializer(
         context={"request": FakeObject}
     )
-    validated_data = dict(
-        quantidade_alunos_por_faixas_etarias=quantidade_alunos_por_faixas_etarias,
-        escola=escola,
-        periodo_escolar=periodo_escolar,
-        dias_motivos_da_inclusao_cei=[{"motivo": motivo, "data": data}],
-    )
+    validated_data = {
+        "quantidade_alunos_por_faixas_etarias": quantidade_alunos_por_faixas_etarias,
+        "escola": escola,
+        "periodo_escolar": periodo_escolar,
+        "dias_motivos_da_inclusao_cei": [{"motivo": motivo, "data": data}],
+    }
     response_inclusao_created = serializer_obj.create(validated_data=validated_data)
     assert isinstance(response_inclusao_created, InclusaoAlimentacaoDaCEI)
 

@@ -265,7 +265,7 @@ def test_buscar_alimentacoes_recreio_cemei(solicitacao_recreio_cemei):
 
 
 def test_existe_colaborador_cemei(solicitacao_recreio_cemei):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -281,7 +281,7 @@ def test_existe_colaborador_cemei(solicitacao_recreio_cemei):
 def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_colaboradores(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -299,7 +299,7 @@ def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_colaboradores(
 def test_existe_colaborador_cemei_retorna_true_quando_so_tem_colaboradores_cei(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -318,7 +318,7 @@ def test_existe_colaborador_cemei_retorna_true_quando_so_tem_colaboradores_cei(
 def test_existe_colaborador_cemei_retorna_true_quando_so_tem_colaboradores_emei(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -337,7 +337,7 @@ def test_existe_colaborador_cemei_retorna_true_quando_so_tem_colaboradores_emei(
 def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_tipos_alimentacao_com_colaboradores(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -359,7 +359,7 @@ def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_tipos_alimentacao
 def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_tipos_alimentacao_com_colaboradores(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -381,7 +381,7 @@ def test_existe_colaborador_cemei_retorna_false_quando_nao_tem_tipos_alimentacao
 def test_existe_colaborador_cemei_retorna_true_quando_so_tem_tipos_alimentacao_com_colaboradores_cei(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -404,7 +404,7 @@ def test_existe_colaborador_cemei_retorna_true_quando_so_tem_tipos_alimentacao_c
 def test_existe_colaborador_cemei_retorna_true_quando_so_tem_tipos_alimentacao_com_colaboradores_emei(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(
@@ -479,7 +479,7 @@ def test_cria_medicao_quando_grupo_nao_existe(
 def test_cria_valores_medicao_participantes_cemei_sem_tipo_alimentacao_colaboradores(
     solicitacao_recreio_cemei,
 ):
-    participantes = dict()
+    participantes = {}
     for (
         participante
     ) in solicitacao_recreio_cemei.recreio_nas_ferias.unidades_participantes.filter(

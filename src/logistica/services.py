@@ -29,7 +29,7 @@ def confirma_guias(solicitacao, user):
             guia.distribuidor_confirma_guia(user=user)
     except InvalidTransitionError as e:
         return Response(
-            dict(detail=f"Erro de transição de estado: {e}"),
+            {"detail": f"Erro de transição de estado: {e}"},
             status=HTTP_400_BAD_REQUEST,
         )
 
@@ -43,7 +43,7 @@ def envia_email_e_notificacao_confirmacao_guias(solicitacao):
             guia.distribuidor_confirma_guia_envia_email_e_notificacao()
     except InvalidTransitionError as e:
         return Response(
-            dict(detail=f"Erro de transição de estado: {e}"),
+            {"detail": f"Erro de transição de estado: {e}"},
             status=HTTP_400_BAD_REQUEST,
         )
 
@@ -90,10 +90,10 @@ def arquiva_guias(numero_requisicao, guias):  # noqa C901
 
     requisicao.guias.filter(numero_guia__in=guias).update(situacao=Guia.ARQUIVADA)
 
-    guias_existentes = list(requisicao.guias.values_list("numero_guia", flat=True))
+    guias_existentes = set(requisicao.guias.values_list("numero_guia", flat=True))
     existe_guia_ativa = requisicao.guias.filter(situacao=Guia.ATIVA).exists()
 
-    if set(guias_existentes) == set(guias) or not existe_guia_ativa:
+    if guias_existentes == set(guias) or not existe_guia_ativa:
         requisicao.arquivar_requisicao(uuid=requisicao.uuid)
 
 

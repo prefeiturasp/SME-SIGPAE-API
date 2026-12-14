@@ -239,10 +239,7 @@ class Produto(
 
     @property
     def ultima_homologacao(self):
-        try:
-            return self.homologacao
-        except HomologacaoProduto.DoesNotExist:
-            return None
+        return self.homologacoes
 
     @property
     def data_homologacao(self):

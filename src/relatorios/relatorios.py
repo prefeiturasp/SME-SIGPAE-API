@@ -1162,7 +1162,7 @@ def relatorio_kit_lanche_passeio_cei(solicitacao):
     )
 
 
-def relatorio_kit_lanche_passeio_cemei(request, solicitacao):
+def relatorio_kit_lanche_passeio_cemei(solicitacao):
     TEMPO_PASSEIO = {0: "até 4 horas", 1: "de 5 a 7 horas", 2: "8 horas ou mais"}
     escola = solicitacao.rastro_escola
     escola = _aplica_nome_historico_escola(escola, solicitacao.data)
@@ -1436,7 +1436,7 @@ def relatorio_reclamacao_produtos(
     return html_to_pdf_file(html_string, "relatorio_reclamacao_produtos.pdf", True)
 
 
-def relatorio_quantitativo_por_terceirizada(request, filtros, dados_relatorio):
+def relatorio_quantitativo_por_terceirizada(filtros, dados_relatorio):
     dados_relatorio_transformados = transforma_dados_relatorio_quantitativo(
         dados_relatorio
     )
@@ -2418,7 +2418,7 @@ def relatorio_consolidado_medicoes_iniciais_emef(
     )
 
 
-def get_pdf_guia_distribuidor(data=None, many=False):
+def get_pdf_guia_distribuidor(data=None):
     pages = []
     inicio = 0
     num_alimentos_pagina = 4
@@ -2453,7 +2453,7 @@ def get_pdf_guia_distribuidor(data=None, many=False):
     )
 
 
-def get_pdf_cronograma(request, cronograma):
+def get_pdf_cronograma(cronograma):
     logs = cronograma.logs
     html_string = render_to_string(
         "pre_recebimento/cronogramas/cronograma.html",
@@ -2620,7 +2620,7 @@ def get_pdf_relatorio_solicitacao_alteracao_cronograma(solicitacao_cronograma):
     return html_to_pdf_response(html_string, "alteracao_cronograma.pdf")
 
 
-def get_pdf_ficha_tecnica(request, ficha):
+def get_pdf_ficha_tecnica(ficha):
     informacoes_nutricionais = InformacoesNutricionaisFichaTecnica.objects.filter(
         ficha_tecnica=ficha
     ).select_related("informacao_nutricional")
@@ -2786,12 +2786,11 @@ def formata_informacoes_ficha_tecnica(entidade):
     return cnpj, telefone
 
 
-def get_pdf_ficha_recebimento(request, ficha):
+def get_pdf_ficha_recebimento(ficha):
     """
     Gera o PDF da Ficha de Recebimento.
 
     Parametros:
-        request: Objeto de requisição HTTP
         ficha: Instância de FichaDeRecebimento
 
     Retorno:
@@ -2834,12 +2833,11 @@ def get_pdf_ficha_recebimento(request, ficha):
     )
 
 
-def get_pdf_termo_recebimento_provisorio(request, termo):
+def get_pdf_termo_recebimento_provisorio(termo):
     """
     Gera o PDF do Termo de Recebimento Provisório.
 
     Parametros:
-        request: Objeto de requisição HTTP
         termo: Instância de TermoRecebimentoProvisorio
 
     Retorno:

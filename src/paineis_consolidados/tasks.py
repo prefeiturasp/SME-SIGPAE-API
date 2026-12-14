@@ -213,7 +213,7 @@ def get_formats(workbook):
     return merge_format, cell_format, single_cell_format
 
 
-def nomes_colunas(worksheet, status_, LINHAS, COLUNAS, single_cell_format):
+def nomes_colunas(worksheet, status_, linhas, colunas, single_cell_format):
     map_data = {
         "Autorizadas": "Data de Autorização",
         "Canceladas": "Data de Cancelamento",
@@ -239,8 +239,8 @@ def nomes_colunas(worksheet, status_, LINHAS, COLUNAS, single_cell_format):
     ]
     for index, header in enumerate(headers):
         worksheet.write(
-            LINHAS[constants.ROW_IDX_HEADER_CAMPOS],
-            COLUNAS[index],
+            linhas[constants.ROW_IDX_HEADER_CAMPOS],
+            colunas[index],
             header,
             single_cell_format,
         )

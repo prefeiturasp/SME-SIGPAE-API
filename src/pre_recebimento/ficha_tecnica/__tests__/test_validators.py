@@ -22,7 +22,7 @@ def test_valida_campos_flv_sucesso():
         status=FichaTecnicaDoProdutoWorkflow.ENVIADA_PARA_CORRECAO,
     )
     # Criar análise com alguns campos não conferidos (precisam de correção)
-    analise = AnaliseFichaTecnicaFactory(
+    AnaliseFichaTecnicaFactory(
         ficha_tecnica=ficha,
         fabricante_envasador_conferido=False,
         detalhes_produto_conferido=False,

@@ -255,7 +255,7 @@ def cria_escola(arquivo, legenda):
             telefone1 = somente_digitos(item.get("TELEFONE"))
             telefone2 = somente_digitos(item.get("TELEFONE2"))
 
-            dre_obj, created_dre = DiretoriaRegional.objects.get_or_create(
+            dre_obj, _ = DiretoriaRegional.objects.get_or_create(
                 nome=dre_nome
             )  # noqa
             tipo_ue_obj, created_ue = TipoUnidadeEscolar.objects.get_or_create(
@@ -299,7 +299,7 @@ def atualiza_tipo_gestao(codigo_eol_escola):
 def cria_periodo_escolar():
     tipos_alimentacao = TipoAlimentacao.objects.all()
     for item in progressbar(data_periodo_escolar, "PeriodoEscolar"):
-        periodo_escolar, created = PeriodoEscolar.objects.get_or_create(
+        periodo_escolar, _ = PeriodoEscolar.objects.get_or_create(
             nome=item
         )  # noqa
         for tipo in tipos_alimentacao:

@@ -38,6 +38,10 @@ header {
 }
 
 .page-container {
+  padding-right: 0em;
+  padding-left: 0em;
+  font-size: 13px;
+
   .row {
     display: block !important;
     margin-left: -0.75rem;
@@ -74,12 +78,6 @@ header {
 .separator{
   background: #F5F5F5;
   padding: 1em 1.6em;
-}
-
-.page-container {
-  padding-right: 0em;
-  padding-left: 0em;
-  font-size: 13px;
 }
 
 .content{

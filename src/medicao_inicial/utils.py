@@ -483,9 +483,9 @@ def append_tabela(
             "INTEGRAL",
             "PARCIAL",
         ]:
-            tabelas[indice_atual]["faixas_etarias"] += [
-                faixa for faixa in dict_categorias_campos[categoria]
-            ][:limite_campos]
+            tabelas[indice_atual]["faixas_etarias"] += list(
+                dict_categorias_campos[categoria]
+            )[:limite_campos]
         else:
             tabelas[indice_atual]["nomes_campos"] += [
                 campo
@@ -3291,7 +3291,6 @@ def popula_campos_cemei(
             dia,
             indice_periodo,
             logs_dietas,
-            indice_campo,
             faixas_etarias,
             valores_dia,
             indice_categoria,
@@ -3476,7 +3475,7 @@ def _popula_faixa_ou_total(
                 dia,
                 categoria_corrente,
             )
-        popula_campo_total_cemei(tabela, valores_dia, indice_categoria, indice_faixa)
+        popula_campo_total_cemei(tabela, valores_dia, indice_categoria)
     else:
         popula_faixas_dias(
             dia,
@@ -3499,7 +3498,6 @@ def popula_campos_faixas_etarias(
     dia,
     indice_periodo,
     logs_dietas,
-    indice_campo,
     faixas_etarias,
     valores_dia,
     indice_categoria,
@@ -3550,7 +3548,7 @@ def _get_total_categoria_recreio(tabela, valores_dia, indice_categoria):
     return sum(int(valor) for valor in segmento if valor.isdigit())
 
 
-def popula_campo_total_cemei(tabela, valores_dia, indice_categoria, indice_faixa):
+def popula_campo_total_cemei(tabela, valores_dia, indice_categoria):
     try:
         if tabela.get("recreio", False):
             valores_dia += [
@@ -5425,7 +5423,7 @@ def build_valores_campos(solicitacao, tabela):  # noqa C901
     return valores_campos
 
 
-def _calcular_pgto_colaboradores(principal, repeticao, participantes):
+def _calcular_pgto_colaboradores(principal, repeticao):
     return int(principal) + int(repeticao)
 
 
@@ -5443,12 +5441,11 @@ def _calcular_pgto_refeicao_sobremesa(medicao_colaboradores, dias):
 
     total_ref, total_sob = 0, 0
     for d in dias:
-        participantes = get(d, "participantes")
         total_ref += _calcular_pgto_colaboradores(
-            get(d, "refeicao"), get(d, "repeticao_refeicao"), participantes
+            get(d, "refeicao"), get(d, "repeticao_refeicao")
         )
         total_sob += _calcular_pgto_colaboradores(
-            get(d, "sobremesa"), get(d, "repeticao_sobremesa"), participantes
+            get(d, "sobremesa"), get(d, "repeticao_sobremesa")
         )
 
     return total_ref, total_sob
@@ -5600,7 +5597,7 @@ def _build_somatorio_tabela_cei(medicao, mes_ano):
 
     linhas = []
     totais = {"alimentacao": 0, "total": 0}
-    totais_dietas = {cat: 0 for cat in categorias_dieta}
+    totais_dietas = dict.fromkeys(categorias_dieta, 0)
 
     for fe in faixas:
         soma_alim = sum(
@@ -5683,7 +5680,7 @@ def _build_somatorio_tabela_emei(medicao_4a14, mes_ano):
     campos = [c for c in ORDEM_CAMPOS if c in campos]
 
     linhas = []
-    totais_dietas = {cat: 0 for cat in categorias_dieta}
+    totais_dietas = dict.fromkeys(categorias_dieta, 0)
     total_alim = 0
 
     for campo in campos:
@@ -5755,7 +5752,7 @@ def build_tabela_somatorio_body_cei_recreio_nas_ferias(solicitacao):
 
     linhas_tabela1 = []
     totais_tabela1 = {"alimentacao": 0, "total": 0}
-    totais_dietas = {cat: 0 for cat in categorias_dieta}
+    totais_dietas = dict.fromkeys(categorias_dieta, 0)
 
     for fe in faixas_etarias_objs:
         soma_alimentacao = sum(

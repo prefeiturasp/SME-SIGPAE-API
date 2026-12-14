@@ -115,7 +115,7 @@ class TestGeraRelatorioMedicaoComHistoricoEscola:
         o relatório gerado deve ser do tipo EMEF/EMEI (não CEI/CEMEI).
         """
 
-        escola, tipo_emei, tipo_cemei = self.setup_escola_que_mudou_de_tipo()
+        escola, _, tipo_cemei = self.setup_escola_que_mudou_de_tipo()
         solicitacao_dezembro, _ = self.setup_solicitacoes(escola)
 
         mock_gera_objeto.return_value = Mock()
@@ -154,7 +154,7 @@ class TestGeraRelatorioMedicaoComHistoricoEscola:
         Testa que para uma solicitação de janeiro/2026, quando a escola já é CEMEI,
         o relatório gerado deve ser do tipo CEMEI.
         """
-        escola, tipo_emei, tipo_cemei = self.setup_escola_que_mudou_de_tipo()
+        escola, _, tipo_cemei = self.setup_escola_que_mudou_de_tipo()
         _, solicitacao_janeiro = self.setup_solicitacoes(escola)
 
         mock_gera_objeto.return_value = Mock()

@@ -459,7 +459,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -497,7 +497,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -535,7 +535,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -552,7 +552,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
         if cronograma.ponto_a_ponto:
             return get_pdf_cronograma_ponto_a_ponto_flv(cronograma)
 
-        return get_pdf_cronograma(request, cronograma)
+        return get_pdf_cronograma(cronograma)
 
     @action(detail=True, methods=["GET"], url_path="detalhar-com-log")
     def detalhar_com_log(self, request, uuid=None):
@@ -946,7 +946,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -998,7 +998,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1050,7 +1050,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1097,7 +1097,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 

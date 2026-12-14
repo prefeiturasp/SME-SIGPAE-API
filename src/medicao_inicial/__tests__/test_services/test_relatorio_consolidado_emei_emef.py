@@ -68,10 +68,7 @@ def test_get_alimentacoes_por_periodo(relatorio_consolidado_xlsx_emef):
 
 
 def test_get_valores_tabela_unidade_emef(relatorio_consolidado_xlsx_emef, mock_colunas):
-    tipos_unidade = [TIPOS_UNIDADE_ESCOLAR.EMEF.value]
-    linhas = get_valores_tabela(
-        [relatorio_consolidado_xlsx_emef], mock_colunas, tipos_unidade
-    )
+    linhas = get_valores_tabela([relatorio_consolidado_xlsx_emef], mock_colunas)
     assert isinstance(linhas, list)
     assert len(linhas) == 1
     assert isinstance(linhas[0], list)
@@ -97,10 +94,7 @@ def test_get_valores_tabela_unidade_emef(relatorio_consolidado_xlsx_emef, mock_c
 
 
 def test_get_valores_tabela_unidade_emei(relatorio_consolidado_xlsx_emei, mock_colunas):
-    tipos_unidade = [TIPOS_UNIDADE_ESCOLAR.EMEI.value]
-    linhas = get_valores_tabela(
-        [relatorio_consolidado_xlsx_emei], mock_colunas, tipos_unidade
-    )
+    linhas = get_valores_tabela([relatorio_consolidado_xlsx_emei], mock_colunas)
     assert isinstance(linhas, list)
     assert len(linhas) == 1
     assert isinstance(linhas[0], list)

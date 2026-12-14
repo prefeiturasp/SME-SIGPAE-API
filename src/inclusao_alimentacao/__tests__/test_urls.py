@@ -693,7 +693,7 @@ def test_url_endpoint_inclusao_continua_terc_ciencia_erro(
     client_autenticado_vinculo_terceirizada_inclusao,
     inclusao_alimentacao_continua_dre_validar,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         inclusao_alimentacao_continua_dre_validar.status

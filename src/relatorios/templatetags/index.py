@@ -449,11 +449,9 @@ def inclusao_multiplos_cancelamentos(solicitacao):
     multiplos_cancelamentos = (
         len(
             set(
-                list(
-                    solicitacao.inclusoes.filter(
-                        cancelado_justificativa__isnull=False
-                    ).values_list("cancelado_justificativa", flat=True)
-                )
+                solicitacao.inclusoes.filter(
+                    cancelado_justificativa__isnull=False
+                ).values_list("cancelado_justificativa", flat=True)
             )
         )
         > 1

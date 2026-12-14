@@ -116,7 +116,7 @@ def cria_escolas():
         if 8 < len(t2) > 10:
             t2 = None
 
-        dre_obj, created_dre = DiretoriaRegional.objects.get_or_create(nome=dre_str)
+        dre_obj, _ = DiretoriaRegional.objects.get_or_create(nome=dre_str)
 
         tipo_ue_obj, created_ue = TipoUnidadeEscolar.objects.get_or_create(
             iniciais=tipo_ue_str

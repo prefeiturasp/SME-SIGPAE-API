@@ -359,7 +359,6 @@ def test_processa_dieta_especial(relatorio_consolidado_xlsx_cei, faixas_etarias_
     )
     assert total == "-"
 
-    periodos_escolares = PeriodoEscolar.objects.all().values_list("nome", flat=True)
     filtros = {"periodo_escolar__nome__in": ["MANHA", "TARDE"]}
     periodo = DIETA_ESPECIAL_TIPO_A
     faixa_etaria = faixas_etarias_ativas[2].id

@@ -504,7 +504,7 @@ class FormularioSupervisaoModelViewSet(
         )
 
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 

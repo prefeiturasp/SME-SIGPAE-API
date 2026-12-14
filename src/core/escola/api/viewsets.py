@@ -402,7 +402,7 @@ class PeriodoEscolarViewSet(ReadOnlyModelViewSet):
         if periodo_escolar.nome == "PARCIAL":
             periodo_escolar = PeriodoEscolar.objects.get(nome="INTEGRAL")
         escola = self.request.user.vinculos.get(ativo=True).instituicao
-        escola_periodo, created = EscolaPeriodoEscolar.objects.get_or_create(
+        escola_periodo, _ = EscolaPeriodoEscolar.objects.get_or_create(
             escola=escola, periodo_escolar=periodo_escolar
         )
         data_referencia = form.cleaned_data["data_referencia"]

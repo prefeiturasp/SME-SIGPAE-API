@@ -102,8 +102,8 @@ def _preenche_template_e_envia_email_codae_atualiza_protocolo(
 def enviar_email_codae_atualiza_protocolo(obj):
     assunto = "Protocolo Padrão de Dieta Atualizado"
     titulo = "Protocolo Padrão de Dieta Atualizado"
-    momento_atualização = datetime.datetime.now()
-    criado_em = momento_atualização.strftime(FORMATO_DATA_HORA_BRASILEIRO)
+    momento_atualizacao = datetime.datetime.now()
+    criado_em = momento_atualizacao.strftime(FORMATO_DATA_HORA_BRASILEIRO)
     _preenche_template_e_envia_email_codae_atualiza_protocolo(
         obj,
         assunto,
@@ -129,7 +129,7 @@ class PartesInteressadasService:
         if somente_email:
             return [usuario.email for usuario in queryset]
 
-        return [usuario for usuario in queryset]
+        return list(queryset)
 
     @staticmethod
     def usuarios_vinculados_a_empresa_do_objeto(objeto, somente_email=False):

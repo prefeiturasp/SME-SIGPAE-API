@@ -783,7 +783,7 @@ class ImportacaoPlanilhaUsuarioServidorCoreSSOViewSet(
         )
 
         return Response(
-            dict(detail=MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO),
+            {"detail": MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO},
             status=HTTP_200_OK,
         )
 
@@ -861,7 +861,7 @@ class ImportacaoPlanilhaUsuarioExternoCoreSSOViewSet(
         )
 
         return Response(
-            dict(detail=MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO),
+            {"detail": MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO},
             status=HTTP_200_OK,
         )
 
@@ -938,7 +938,7 @@ class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOViewSet(
         )
 
         return Response(
-            dict(detail=MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO),
+            {"detail": MENSAGEM_PROCESSAMENTO_IMPORTACAO_INICIADO},
             status=HTTP_200_OK,
         )
 

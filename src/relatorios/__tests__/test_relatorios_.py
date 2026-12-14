@@ -437,7 +437,7 @@ def test_obter_justificativa_dieta_dieta_inativa_com_log_inativacao(
 
 def test_get_pdf_ficha_tecnica(ficha_tecnica):
 
-    response = get_pdf_ficha_tecnica(None, ficha_tecnica)
+    response = get_pdf_ficha_tecnica(ficha_tecnica)
     nome_pdf = f"ficha_tecnica_{ficha_tecnica.numero}.pdf"
     texto = extrair_texto_de_pdf(response.content)
 
@@ -500,7 +500,7 @@ def test_formata_informacoes_ficha_tecnica_retorna_none():
 
 def test_get_pdf_ficha_tecnica_sem_envasador(ficha_tecnica_sem_envasador):
 
-    response = get_pdf_ficha_tecnica(None, ficha_tecnica_sem_envasador)
+    response = get_pdf_ficha_tecnica(ficha_tecnica_sem_envasador)
     nome_pdf = f"ficha_tecnica_{ficha_tecnica_sem_envasador.numero}.pdf"
     texto = extrair_texto_de_pdf(response.content)
 
@@ -513,9 +513,7 @@ def test_get_pdf_ficha_tecnica_sem_envasador(ficha_tecnica_sem_envasador):
 def test_get_pdf_ficha_tecnica_flv_ponto_a_ponto_sem_fabricante(
     ficha_tecnica_flv_ponto_a_ponto_sem_fabricante,
 ):
-    response = get_pdf_ficha_tecnica(
-        None, ficha_tecnica_flv_ponto_a_ponto_sem_fabricante
-    )
+    response = get_pdf_ficha_tecnica(ficha_tecnica_flv_ponto_a_ponto_sem_fabricante)
     texto = extrair_texto_de_pdf(response.content)
 
     assert response["Content-Type"] == ContentTypesParaRequests.PDF.value
@@ -529,7 +527,7 @@ def test_get_pdf_ficha_tecnica_flv_ponto_a_ponto_com_fabricante(
 ):
     ficha = ficha_tecnica_flv_ponto_a_ponto_com_fabricante
 
-    response = get_pdf_ficha_tecnica(None, ficha)
+    response = get_pdf_ficha_tecnica(ficha)
     texto = extrair_texto_de_pdf(response.content)
 
     assert response["Content-Type"] == ContentTypesParaRequests.PDF.value
@@ -765,7 +763,7 @@ def test_relatorio_ficha_recebimento(
     ficha_recebimento_reposicao,
     ficha_recebimento_carta_credito,
 ):
-    pdf_response = get_pdf_ficha_recebimento(None, ficha_recebimento_com_ocorrencia)
+    pdf_response = get_pdf_ficha_recebimento(ficha_recebimento_com_ocorrencia)
 
     assert pdf_response.status_code == 200
     assert pdf_response.headers["Content-Type"] == ContentTypesParaRequests.PDF.value
@@ -805,9 +803,7 @@ def test_relatorio_ficha_recebimento(
     )
 
     # Teste para Ficha de Recebimento de Reposição
-    pdf_response_reposicao = get_pdf_ficha_recebimento(
-        None, ficha_recebimento_reposicao
-    )
+    pdf_response_reposicao = get_pdf_ficha_recebimento(ficha_recebimento_reposicao)
 
     assert pdf_response_reposicao.status_code == 200
     assert (
@@ -829,7 +825,7 @@ def test_relatorio_ficha_recebimento(
 
     # Teste para caso de Carta de Crédito
     pdf_response_carta_credito = get_pdf_ficha_recebimento(
-        None, ficha_recebimento_carta_credito
+        ficha_recebimento_carta_credito
     )
 
     assert pdf_response_carta_credito.status_code == 200
@@ -848,7 +844,7 @@ def test_relatorio_ficha_recebimento(
 
 
 def test_relatorio_cronograma_entrega(cronograma):
-    pdf_response_cronograma = get_pdf_cronograma(None, cronograma)
+    pdf_response_cronograma = get_pdf_cronograma(cronograma)
 
     assert pdf_response_cronograma.status_code == 200
     assert (
@@ -1149,9 +1145,7 @@ def test_obter_relatorio_da_unidade_cieja_cmct():
 def test_relatorio_ficha_recebimento_observacao_none(
     ficha_recebimento_observacao_com_none,
 ):
-    pdf_response = get_pdf_ficha_recebimento(
-        None, ficha_recebimento_observacao_com_none
-    )
+    pdf_response = get_pdf_ficha_recebimento(ficha_recebimento_observacao_com_none)
 
     texto = extrair_texto_de_pdf(pdf_response.content)
 
@@ -1165,9 +1159,7 @@ def test_relatorio_ficha_recebimento_observacao_com_texto(
     ficha_recebimento_observacao_com_none.observacao = "Ajustar as embalagens"
     ficha_recebimento_observacao_com_none.save()
 
-    pdf_response2 = get_pdf_ficha_recebimento(
-        None, ficha_recebimento_observacao_com_none
-    )
+    pdf_response2 = get_pdf_ficha_recebimento(ficha_recebimento_observacao_com_none)
     texto2 = extrair_texto_de_pdf(pdf_response2.content)
     assert "Descreva as observações necessárias: Ajustar as embalagens" in texto2
 
@@ -1467,7 +1459,7 @@ def test_relatorio_ficha_recebimento_placas_por_veiculo(
         termografo=False,
     )
 
-    resposta = get_pdf_ficha_recebimento(None, ficha)
+    resposta = get_pdf_ficha_recebimento(ficha)
     texto = re.sub(r"\s+", " ", extrair_texto_de_pdf(resposta.content))
 
     assert resposta.status_code == 200
@@ -1522,7 +1514,7 @@ def test_relatorio_ficha_recebimento_placa_nao_informada(
     veiculo.placa = placa
     veiculo.save(update_fields=["placa"])
 
-    resposta = get_pdf_ficha_recebimento(None, ficha)
+    resposta = get_pdf_ficha_recebimento(ficha)
     texto = re.sub(r"\s+", " ", extrair_texto_de_pdf(resposta.content))
 
     assert resposta.status_code == 200

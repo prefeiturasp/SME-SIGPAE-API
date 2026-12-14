@@ -520,7 +520,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -541,7 +541,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -561,7 +561,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -587,7 +587,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response({"mensagem": "Ciente da solicitação de dieta especial"})
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )  # noqa
 
@@ -664,7 +664,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )  # noqa
 
@@ -685,7 +685,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1032,7 +1032,7 @@ class SolicitacaoDietaEspecialViewSet(
                 ids_dietas=ids_dietas,
             )
             return Response(
-                dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+                {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
                 status=status.HTTP_200_OK,
             )
         except ValidationError as error:
@@ -1416,7 +1416,7 @@ class SolicitacaoDietaEspecialViewSet(
                 serializer.data, dietas["total_dietas"], data_dieta
             )
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -1439,11 +1439,11 @@ class SolicitacaoDietaEspecialViewSet(
                 data=json.dumps(data),
             )
             return Response(
-                dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+                {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
                 status=status.HTTP_200_OK,
             )
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -1466,11 +1466,11 @@ class SolicitacaoDietaEspecialViewSet(
                 data=json.dumps(data),
             )
             return Response(
-                dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+                {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
                 status=status.HTTP_200_OK,
             )
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -1495,7 +1495,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
 
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -1512,11 +1512,11 @@ class SolicitacaoDietaEspecialViewSet(
                 params=request.data,
             )
             return Response(
-                dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+                {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
                 status=status.HTTP_200_OK,
             )
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
     @action(
         detail=False,
@@ -1533,11 +1533,11 @@ class SolicitacaoDietaEspecialViewSet(
                 params=request.data,
             )
             return Response(
-                dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+                {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
                 status=status.HTTP_200_OK,
             )
         except ValidationError as e:
-            return Response(dict(detail=e.messages[0]), status=HTTP_400_BAD_REQUEST)
+            return Response({"detail": e.messages[0]}, status=HTTP_400_BAD_REQUEST)
 
 
 MSG_DRE_NAO_INFORMADA = "(DRE não informada)"

@@ -569,7 +569,7 @@ def test_url_endpoint_negar_cancelamento_dieta(
         "justificativa": "Uma justificativa fajuta",
         "motivo_negacao": motivos_negacao[0].id,
     }
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     response = client.post(
         f"/solicitacoes-dieta-especial/{obj.uuid}/negar-cancelamento-dieta-especial/",
         content_type="application/json",
@@ -1414,7 +1414,7 @@ def test_relatorio_recreio_exportar_xlsx(
 def test_logs_dieta_recreio_nas_ferias_escola_sem_log(
     client_autenticado_vinculo_codae_gestao_alimentacao_dieta, escola
 ):
-    client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+    client, _ = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     response = client.get(
         f"/log-quantidade-dietas-autorizadas-recreio-nas-ferias/?escola_uuid={str(escola.uuid)}&mes=12&ano=2025"
     )

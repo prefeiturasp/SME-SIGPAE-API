@@ -358,7 +358,7 @@ class TermoRecebimentoProvisorioViewSet(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return get_pdf_termo_recebimento_provisorio(request, termo)
+        return get_pdf_termo_recebimento_provisorio(termo)
 
     def create(self, request, *args, **kwargs):
         """Cria o termo (valida, persiste e retorna 201 com o serializador

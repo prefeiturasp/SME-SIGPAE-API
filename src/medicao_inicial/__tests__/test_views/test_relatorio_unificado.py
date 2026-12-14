@@ -176,7 +176,7 @@ class TestGeraRelatorioUnificado:
         - Mocka o .delay para executar a task sincronamente
         - Valida o conteúdo HTML gerado com asserts específicos para cada escola.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -290,7 +290,7 @@ class TestGeraRelatorioUnificado:
         Verifica que a escola com histórico usa o tipo de unidade correto
         baseado na data de referência da medição.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -332,7 +332,7 @@ class TestGeraRelatorioUnificado:
         Testa que o HistoricoEscola tem os valores corretos configurados.
         """
 
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -361,7 +361,7 @@ class TestGeraRelatorioUnificado:
         """
         Verifica que a escola sem histórico não tem registros de HistoricoEscola.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_sem_historico = self.setup_escola_sem_historico(
@@ -380,7 +380,7 @@ class TestGeraRelatorioUnificado:
     def test_gera_relatorio_unificado_com_recreio(
         self, mock_delay, mock_relatorio_cemei, client_autenticado_codae_medicao
     ):
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -443,7 +443,7 @@ class TestGeraRelatorioUnificado:
     def test_gera_relatorio_unificado_sem_recreio_nao_passa_flag(
         self, mock_delay, client_autenticado_codae_medicao
     ):
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola = self.setup_escola_com_historico(
@@ -491,7 +491,7 @@ class TestGeraRelatorioUnificado:
         Quando uuid_recreio NÃO é passado, solicitações com recreio_nas_ferias
         preenchido devem ser excluídas da consulta.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola = self.setup_escola_com_historico(
@@ -552,7 +552,7 @@ class TestGeraRelatorioUnificado:
         recreio_nas_ferias = null devem ser incluídas. Solicitações com
         recreio_nas_ferias preenchido devem ser excluídas.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola = self.setup_escola_com_historico(

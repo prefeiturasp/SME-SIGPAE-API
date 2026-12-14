@@ -55,37 +55,33 @@ def gera_relatorio_consolidado_xlsx(
         bytes: Conteúdo binário do arquivo Excel gerado, pronto para ser salvo em disco ou enviado como resposta HTTP.
     """
     solicitacoes = SolicitacaoMedicaoInicial.objects.filter(uuid__in=solicitacoes_uuid)
-    try:
-        if contem_recreio:
-            modulo_da_unidade, parametros = _obter_modulo_da_unidade_recreio(
-                tipos_de_unidade
-            )
-            colunas = modulo_da_unidade.get_alimentacoes_por_periodo(
-                solicitacoes, query_params=query_params
-            )
-            linhas = modulo_da_unidade.get_valores_tabela(
-                solicitacoes, colunas, *parametros, query_params=query_params
-            )
-        else:
-            modulo_da_unidade, parametros = _obter_modulo_da_unidade(tipos_de_unidade)
-            colunas = modulo_da_unidade.get_alimentacoes_por_periodo(
-                solicitacoes, query_params=query_params
-            )
-            linhas = modulo_da_unidade.get_valores_tabela(
-                solicitacoes, colunas, *parametros, query_params=query_params
-            )
-
-        arquivo_excel = _gera_excel(
-            tipos_de_unidade,
-            query_params,
-            colunas,
-            linhas,
-            modulo_da_unidade,
-            contem_recreio,
+    if contem_recreio:
+        modulo_da_unidade, parametros = _obter_modulo_da_unidade_recreio(
+            tipos_de_unidade
         )
-    except Exception as e:
-        raise e
-    return arquivo_excel
+        colunas = modulo_da_unidade.get_alimentacoes_por_periodo(
+            solicitacoes, query_params=query_params
+        )
+        linhas = modulo_da_unidade.get_valores_tabela(
+            solicitacoes, colunas, *parametros, query_params=query_params
+        )
+    else:
+        modulo_da_unidade, parametros = _obter_modulo_da_unidade(tipos_de_unidade)
+        colunas = modulo_da_unidade.get_alimentacoes_por_periodo(
+            solicitacoes, query_params=query_params
+        )
+        linhas = modulo_da_unidade.get_valores_tabela(
+            solicitacoes, colunas, *parametros, query_params=query_params
+        )
+
+    return _gera_excel(
+        tipos_de_unidade,
+        query_params,
+        colunas,
+        linhas,
+        modulo_da_unidade,
+        contem_recreio,
+    )
 
 
 def _obter_modulo_da_unidade(tipos_de_unidade: list[str]) -> tuple:
@@ -111,7 +107,7 @@ def _obter_modulo_da_unidade(tipos_de_unidade: list[str]) -> tuple:
         {
             "unidades": ORDEM_UNIDADES_GRUPO_EMEF | ORDEM_UNIDADES_GRUPO_EMEI,
             "modulo": relatorio_consolidado_emei_emef,
-            "parametros": [tipos_de_unidade],
+            "parametros": [],
         },
         {
             "unidades": ORDEM_UNIDADES_GRUPO_CEI,
