@@ -7680,12 +7680,8 @@ def _cria_valores_faixas_recreio_cemei(
 def _cria_valores_recreio_cemei_por_dia(
     dia,
     data,
-    medicao_4_a_14,
-    medicao_0_a_3,
-    medicao_colaboradores,
-    categoria_medicao,
-    categoria_dieta_a,
-    categoria_dieta_aminoacidos,
+    medicoes,
+    categorias,
     classificacao_dieta,
     solicitacao_recreio_nas_ferias,
     participante_cei,
@@ -7694,6 +7690,8 @@ def _cria_valores_recreio_cemei_por_dia(
     frequencia_por_faixa,
     faixas_etarias_ativas,
 ):
+    medicao_4_a_14, medicao_0_a_3, medicao_colaboradores = medicoes
+    categoria_medicao, categoria_dieta_a, categoria_dieta_aminoacidos = categorias
     baker.make(
         "ValorMedicao",
         medicao=medicao_4_a_14,
@@ -7882,12 +7880,16 @@ def solicitacao_recreio_cemei(
         _cria_valores_recreio_cemei_por_dia(
             dia=dia,
             data=data,
-            medicao_4_a_14=medicao_recreio_nas_ferias_4_a_14_anos,
-            medicao_0_a_3=medicao_recreio_nas_ferias_0_a_3_anos,
-            medicao_colaboradores=medicao_colaboradores,
-            categoria_medicao=categoria_medicao,
-            categoria_dieta_a=categoria_medicao_dieta_a,
-            categoria_dieta_aminoacidos=categoria_medicao_dieta_a_enteral_aminoacidos,
+            medicoes=(
+                medicao_recreio_nas_ferias_4_a_14_anos,
+                medicao_recreio_nas_ferias_0_a_3_anos,
+                medicao_colaboradores,
+            ),
+            categorias=(
+                categoria_medicao,
+                categoria_medicao_dieta_a,
+                categoria_medicao_dieta_a_enteral_aminoacidos,
+            ),
             classificacao_dieta=classificacao_dieta_tipo_a_enteral,
             solicitacao_recreio_nas_ferias=solicitacao_recreio_nas_ferias,
             participante_cei=participante_cei,
@@ -8372,48 +8374,48 @@ def pdf_com_estilos(monkeypatch):
 
 
 RELATORIO_GRUPOS = {
-    "grupo_1_cei": dict(
-        relatorio="relatorio_financeiro_cei",
-        parametrizacao="parametrizacao_financeira_cei",
-        consumo="relatorio_consolidado_xlsx_cei",
-        tipo_calculo="faixa_etaria",
-        fixtures_extras=["faixas_etarias_ativas"],
-    ),
-    "grupo_2_cemei": dict(
-        relatorio="relatorio_financeiro_cemei",
-        parametrizacao="parametrizacao_financeira_cemei",
-        consumo="relatorio_consolidado_xlsx_cemei",
-        tipo_calculo=None,
-        fixtures_extras=["faixas_etarias_ativas", "vinculo_alimentacao_cemei"],
-    ),
-    "grupo_3_emei": dict(
-        relatorio="relatorio_financeiro_emei",
-        parametrizacao="parametrizacao_financeira_emei",
-        consumo="relatorio_consolidado_xlsx_emei",
-        tipo_calculo="tipo_alimentacao",
-        fixtures_extras=["vinculo_alimentacao_emei"],
-    ),
-    "grupo_4_emef": dict(
-        relatorio="relatorio_financeiro_emef",
-        parametrizacao="parametrizacao_financeira_emef",
-        consumo="relatorio_consolidado_xlsx_emef",
-        tipo_calculo="tipo_alimentacao",
-        fixtures_extras=["vinculo_alimentacao_emef"],
-    ),
-    "grupo_5_emebs": dict(
-        relatorio="relatorio_financeiro_emebs",
-        parametrizacao="parametrizacao_financeira_emebs",
-        consumo="relatorio_consolidado_xlsx_emebs",
-        tipo_calculo="tipo_alimentacao",
-        fixtures_extras=["vinculo_alimentacao_emebs"],
-    ),
-    "grupo_6_cieja_cmct": dict(
-        relatorio="relatorio_financeiro_cieja",
-        parametrizacao="parametrizacao_financeira_cieja",
-        consumo="relatorio_consolidado_xlsx_cieja",
-        tipo_calculo="tipo_alimentacao",
-        fixtures_extras=["vinculo_alimentacao_cieja"],
-    ),
+    "grupo_1_cei": {
+        "relatorio": "relatorio_financeiro_cei",
+        "parametrizacao": "parametrizacao_financeira_cei",
+        "consumo": "relatorio_consolidado_xlsx_cei",
+        "tipo_calculo": "faixa_etaria",
+        "fixtures_extras": ["faixas_etarias_ativas"],
+    },
+    "grupo_2_cemei": {
+        "relatorio": "relatorio_financeiro_cemei",
+        "parametrizacao": "parametrizacao_financeira_cemei",
+        "consumo": "relatorio_consolidado_xlsx_cemei",
+        "tipo_calculo": None,
+        "fixtures_extras": ["faixas_etarias_ativas", "vinculo_alimentacao_cemei"],
+    },
+    "grupo_3_emei": {
+        "relatorio": "relatorio_financeiro_emei",
+        "parametrizacao": "parametrizacao_financeira_emei",
+        "consumo": "relatorio_consolidado_xlsx_emei",
+        "tipo_calculo": "tipo_alimentacao",
+        "fixtures_extras": ["vinculo_alimentacao_emei"],
+    },
+    "grupo_4_emef": {
+        "relatorio": "relatorio_financeiro_emef",
+        "parametrizacao": "parametrizacao_financeira_emef",
+        "consumo": "relatorio_consolidado_xlsx_emef",
+        "tipo_calculo": "tipo_alimentacao",
+        "fixtures_extras": ["vinculo_alimentacao_emef"],
+    },
+    "grupo_5_emebs": {
+        "relatorio": "relatorio_financeiro_emebs",
+        "parametrizacao": "parametrizacao_financeira_emebs",
+        "consumo": "relatorio_consolidado_xlsx_emebs",
+        "tipo_calculo": "tipo_alimentacao",
+        "fixtures_extras": ["vinculo_alimentacao_emebs"],
+    },
+    "grupo_6_cieja_cmct": {
+        "relatorio": "relatorio_financeiro_cieja",
+        "parametrizacao": "parametrizacao_financeira_cieja",
+        "consumo": "relatorio_consolidado_xlsx_cieja",
+        "tipo_calculo": "tipo_alimentacao",
+        "fixtures_extras": ["vinculo_alimentacao_cieja"],
+    },
 }
 
 

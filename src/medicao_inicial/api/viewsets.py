@@ -1284,7 +1284,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1316,7 +1316,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1363,7 +1363,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1395,7 +1395,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1445,7 +1445,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(MedicaoSerializer(medicao).data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1480,7 +1480,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1515,7 +1515,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1566,7 +1566,7 @@ class SolicitacaoMedicaoInicialViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1889,7 +1889,7 @@ class MedicaoViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1921,7 +1921,7 @@ class MedicaoViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1939,7 +1939,7 @@ class MedicaoViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1970,7 +1970,7 @@ class MedicaoViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2116,7 +2116,7 @@ class MedicaoViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2212,7 +2212,7 @@ class OcorrenciaViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2236,7 +2236,7 @@ class OcorrenciaViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2257,7 +2257,7 @@ class OcorrenciaViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2278,7 +2278,7 @@ class OcorrenciaViewSet(
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

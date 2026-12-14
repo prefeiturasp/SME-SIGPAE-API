@@ -175,7 +175,7 @@ def test_tipos_ocorrencias_edital_ou_escola_uuid_invalido(
     escola_factory,
     edital_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     edital = edital_factory.create()
     escola = escola_factory.create()
 
@@ -828,11 +828,7 @@ def test_get_respostas_nao_se_aplica(
 
 def test_get_pdf_formulario_supervisao(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
-    edital_factory,
-    escola_factory,
-    lote_factory,
-    contrato_factory,
-    log_solicitacoes_usuario_factory,
+    factories_base_respostas,
     categoria_ocorrencia_factory,
     formulario_supervisao_factory,
     tipo_resposta_modelo_factory,
@@ -847,10 +843,10 @@ def test_get_pdf_formulario_supervisao(
 
     client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
-    edital = edital_factory.create(numero="78/SME/2016")
-    lote = lote_factory.create()
-    escola_ = escola_factory.create(lote=lote)
-    contrato = contrato_factory.create(
+    edital = factories_base_respostas["edital"].create(numero="78/SME/2016")
+    lote = factories_base_respostas["lote"].create()
+    escola_ = factories_base_respostas["escola"].create(lote=lote)
+    contrato = factories_base_respostas["contrato"].create(
         edital=edital,
     )
     contrato.lotes.add(lote)
@@ -862,7 +858,7 @@ def test_get_pdf_formulario_supervisao(
         escola=escola_,
         status=FormularioSupervisao.workflow_class.NUTRIMANIFESTACAO_A_VALIDAR,
     )
-    log_solicitacoes_usuario_factory.create(
+    factories_base_respostas["log_solicitacoes_usuario"].create(
         uuid_original=formulario_supervisao.uuid,
         status_evento=LogSolicitacoesUsuario.RELATORIO_ENVIADO_PARA_CODAE,
         usuario=usuario,

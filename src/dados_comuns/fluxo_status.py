@@ -1058,7 +1058,7 @@ class FluxoSolicitacaoRemessa(xwf_models.WorkflowEnabled, models.Model):
             vinculos__data_inicial__isnull=False,
             vinculos__data_final__isnull=True,
         )
-        return [usuario for usuario in queryset]
+        return list(queryset)
 
     @xworkflows.after_transition("inicia_fluxo")
     def _inicia_fluxo_hook(self, *args, **kwargs):
@@ -1246,7 +1246,7 @@ class FluxoSolicitacaoDeAlteracao(xwf_models.WorkflowEnabled, models.Model):
             vinculos__data_inicial__isnull=False,
             vinculos__data_final__isnull=True,
         )
-        return [usuario for usuario in queryset]
+        return list(queryset)
 
     def _preenche_template_e_cria_notificacao(
         self,

@@ -46,7 +46,7 @@ def test_atualizar_email(users_admin_escola):
 
 
 def test_atualizar_senha_logado(users_admin_escola):
-    client, email, password, rf, user = users_admin_escola
+    client, _, password, rf, _ = users_admin_escola
     data = {
         "senha_atual": password,
         "senha": "adminadmin123",
@@ -63,7 +63,7 @@ def test_atualizar_senha_logado(users_admin_escola):
 
 
 def test_atualizar_senha_logado_senha_atual_incorreta(users_admin_escola):
-    client, email, password, rf, user = users_admin_escola
+    client, _, _, _, _ = users_admin_escola
     data = {
         "senha_atual": "senhaincorreta",
         "senha": "adminadmin123",
@@ -126,7 +126,7 @@ def test_get_meus_dados_admin_escola(users_admin_escola):
 
 
 def test_get_meus_dados_diretor_escola(users_diretor_escola):
-    client, email, password, rf, cpf, user = users_diretor_escola
+    client, email, _, rf, _, _ = users_diretor_escola
     response = client.get("/usuarios/meus-dados/")
     assert response.status_code == status.HTTP_200_OK
     assert isinstance(response.json(), dict)

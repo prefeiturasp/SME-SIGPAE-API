@@ -320,16 +320,12 @@ def _sort_and_merge(
         }
     """
     periodos_alimentacoes = {
-        chave: sorted(
-            list(set(valores)), key=lambda valor: ORDEM_CAMPOS_RECREIO.index(valor)
-        )
+        chave: sorted(set(valores), key=lambda valor: ORDEM_CAMPOS_RECREIO.index(valor))
         for chave, valores in periodos_alimentacoes.items()
     }
 
     dietas_alimentacoes = {
-        chave: sorted(
-            list(set(valores)), key=lambda valor: ORDEM_CAMPOS_RECREIO.index(valor)
-        )
+        chave: sorted(set(valores), key=lambda valor: ORDEM_CAMPOS_RECREIO.index(valor))
         for chave, valores in dietas_alimentacoes.items()
     }
 

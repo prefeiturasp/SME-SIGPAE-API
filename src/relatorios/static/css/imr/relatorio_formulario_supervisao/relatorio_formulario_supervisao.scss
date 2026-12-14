@@ -46,9 +46,6 @@ h2.subtitulo {
   font-size: 12px;
   width: 100%;
 
-  table, th, td {
-  }
-
   .title-cabecalho {
     padding: 5px;
   }
@@ -130,10 +127,6 @@ table.formulario-supervisao {
     }
 
     &.tipo-ocorrencia {
-      td:not(:last-child) {
-
-      }
-
       td {
         padding: 1em;
         border-right: 1px solid $grayIcon;

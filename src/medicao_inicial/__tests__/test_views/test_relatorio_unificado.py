@@ -290,7 +290,7 @@ class TestGeraRelatorioUnificado:
         Verifica que a escola com histórico usa o tipo de unidade correto
         baseado na data de referência da medição.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -332,7 +332,7 @@ class TestGeraRelatorioUnificado:
         Testa que o HistoricoEscola tem os valores corretos configurados.
         """
 
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_com_historico = self.setup_escola_com_historico(
@@ -361,7 +361,7 @@ class TestGeraRelatorioUnificado:
         """
         Verifica que a escola sem histórico não tem registros de HistoricoEscola.
         """
-        tipo_emei, tipo_cemei, grupo = self.setup_tipos_unidade_e_grupo()
+        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_sem_historico = self.setup_escola_sem_historico(

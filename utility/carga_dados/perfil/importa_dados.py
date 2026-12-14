@@ -723,7 +723,7 @@ class ProcessadorPlanilhaUsuarioPerfilCodae:
             codae = None
 
         if not codae:
-            raise Exception(
+            raise ValueError(
                 f"Instituição CODAE não encontrada para perfil: {usuario_schema.perfil}."
             )
         return codae

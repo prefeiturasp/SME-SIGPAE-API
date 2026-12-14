@@ -199,7 +199,7 @@ def _sort_and_merge(periodos_alimentacoes, dietas_alimentacoes):
     return dict_periodos_dietas
 
 
-def get_valores_tabela(solicitacoes, colunas, tipos_de_unidade, query_params=None):
+def get_valores_tabela(solicitacoes, colunas, query_params=None):
     dietas_especiais = CategoriaMedicao.objects.filter(
         nome__icontains=CategoriaMedicao.CATEGORIA_CONTEM_DIETA_ESPECIAL
     ).values_list("nome", flat=True)
@@ -405,6 +405,12 @@ def _get_total_pagamento(medicao, nome_campo, tipo_unidade, query_params=None):
         return _total_pagamento_emei(medicao, nome_campo, query_params)
 
 
+def _obter_valor_comparativo(matriculados, numero_de_alunos):
+    if matriculados:
+        return matriculados.valor
+    return numero_de_alunos.valor if numero_de_alunos else 0
+
+
 def calcula_totais_pagamento_emef(
     primeira_oferta, repeticao_primeira, segunda_oferta, repeticao_segunda, medicao, dia
 ):
@@ -416,11 +422,7 @@ def calcula_totais_pagamento_emef(
         numero_de_alunos = medicao.valores_medicao.filter(
             nome_campo="numero_de_alunos", dia=f"{dia:02d}"
         ).first()
-        valor_comparativo = (
-            matriculados.valor
-            if matriculados
-            else numero_de_alunos.valor if numero_de_alunos else 0
-        )
+        valor_comparativo = _obter_valor_comparativo(matriculados, numero_de_alunos)
     else:
         participantes = medicao.valores_medicao.filter(
             nome_campo="participantes", dia=f"{dia:02d}"

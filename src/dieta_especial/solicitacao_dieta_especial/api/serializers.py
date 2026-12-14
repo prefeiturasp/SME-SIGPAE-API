@@ -192,7 +192,7 @@ class SolicitacaoDietaEspecialAutorizarSerializer(
                 elif Produto.objects.filter(uuid=substituto).first():
                     produtos_substitutos.append(substituto)
                 else:
-                    raise Exception("Substituto não encontrado.")
+                    raise ValueError("Substituto não encontrado.")
 
             substituicao["alimentos_substitutos"] = alimentos_substitutos
             substituicao["substitutos"] = produtos_substitutos

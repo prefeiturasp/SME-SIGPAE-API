@@ -126,7 +126,7 @@ def test_inclusoes_continuas_autorizadas(
     inclusao_alimentacao_continua_unico_mes,
     inclusao_alimentacao_continua_varios_meses,
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     response_mes_03 = client.get(
         f"/escola-solicitacoes/{INCLUSOES_AUTORIZADAS}/"
         f"?escola_uuid={escola.uuid}&tipo_solicitacao=Inclusão de&mes=03&ano=2023"
@@ -320,7 +320,7 @@ def test_solicitacoes_detalhadas_inc_alimentacao(
     eolservicosgp_get_lista_alunos,
     periodo_escolar_factory,
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     periodo_escolar_factory.create(tipo_turno=1, nome="INTEGRAL")
     response = client.get(
         "/solicitacoes-genericas/solicitacoes-detalhadas/"
@@ -346,7 +346,7 @@ def test_solicitacoes_detalhadas_kit_lanche(
     eolservicosgp_get_lista_alunos,
     periodo_escolar_factory,
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     periodo_escolar_factory.create(tipo_turno=1, nome="INTEGRAL")
     response = client.get(
         "/solicitacoes-genericas/solicitacoes-detalhadas/"

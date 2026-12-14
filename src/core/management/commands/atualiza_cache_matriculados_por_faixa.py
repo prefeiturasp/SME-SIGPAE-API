@@ -152,9 +152,9 @@ class Command(BaseCommand):
             if aluno["tipoTurno"] == periodo_do_log:
                 faixa = FaixaEtaria.objects.get(uuid=faixa_etaria_do_log.uuid)
                 aluno_data_nascimento = dt_nascimento_from_api(aluno["dataNascimento"])
-                if faixa.data_pertence_a_faixa(aluno_data_nascimento, date.today()):
-                    lista_filtrada_alunos_eol.append(aluno)
-                elif aluno_data_nascimento < seis_anos_atras and faixa.fim == 73:
+                if faixa.data_pertence_a_faixa(aluno_data_nascimento, date.today()) or (
+                    aluno_data_nascimento < seis_anos_atras and faixa.fim == 73
+                ):
                     lista_filtrada_alunos_eol.append(aluno)
         return lista_filtrada_alunos_eol
 

@@ -203,7 +203,7 @@ class SolicitacaoCancelamentoModelViewSet(viewsets.ModelViewSet):
                 self.cancela_guias(num_solicitacao, guias, usuario)
 
                 return Response(
-                    dict(detail="Cancelamento realizado com sucesso", status=True),
+                    {"detail": "Cancelamento realizado com sucesso", "status": True},
                     status=HTTP_200_OK,
                 )
             except InvalidTransitionError as e:
@@ -675,7 +675,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             list_guias=guias,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 
@@ -701,7 +701,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             list_guias=lista_id_guias,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 
@@ -748,7 +748,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             list_guias=list_guias,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 
@@ -780,7 +780,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
         )
 
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 
@@ -810,7 +810,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             status_guia=status_guia,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 
@@ -991,7 +991,7 @@ class GuiaDaRequisicaoModelViewSet(viewsets.ModelViewSet):
             user=user, nome_arquivo="guias_da_requisicao.pdf", list_guias=[guia.id]
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=HTTP_200_OK,
         )
 

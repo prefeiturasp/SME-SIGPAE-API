@@ -39,7 +39,7 @@ def test_authenticate_falha_sem_modelo():
 
 
 def test_authenticate_falha_no_strtoken(token_valido):
-    usuario, token, model = token_valido
+    usuario, _, model = token_valido
     with pytest.raises(
         exceptions.AuthenticationFailed,
         match="Falha na autenticação. StrToken não foi informado.",
