@@ -3204,6 +3204,30 @@ class FluxoDietaEspecialPartindoDaEscola(xwf_models.WorkflowEnabled, models.Mode
             self.rastro_terceirizada = escola.lote.terceirizada
         self.save()
 
+    @property
+    def _eh_alteracao_ue(self):
+        return self.tipo_solicitacao == constants.TIPO_SOLICITACAO_DIETA["ALTERACAO_UE"]
+
+    @property
+    def terceirizada_atendimento(self):
+        """Empresa responsável por atender o aluno.
+
+        Na Alteração de U.E é a empresa da escola de destino. O rastro guarda a
+        empresa da escola de origem, que continua responsável pela dieta original.
+        """
+        if not self._eh_alteracao_ue:
+            return self.rastro_terceirizada
+        escola = self.escola_destino
+        if not escola or escola.eh_parceira or not escola.lote:
+            return None
+        return escola.lote.terceirizada
+
+    def _emails_terceirizada_atendimento(self):
+        terceirizada = self.terceirizada_atendimento
+        if self._eh_alteracao_ue and not terceirizada:
+            return []
+        return terceirizada.emails_por_modulo(MODULO_DIETA_ESPECIAL)
+
     def termina(self, usuario):
         if not self.ativo or self.status not in [
             self.workflow_class.CODAE_AUTORIZADO,
@@ -3254,9 +3278,7 @@ class FluxoDietaEspecialPartindoDaEscola(xwf_models.WorkflowEnabled, models.Mode
         """
         escola = self.rastro_escola
         try:
-            emails_terceirizada = self.rastro_terceirizada.emails_por_modulo(
-                MODULO_DIETA_ESPECIAL
-            )
+            emails_terceirizada = self._emails_terceirizada_atendimento()
             email_escola_eol = [escola.contato.email]
             email_lista = emails_terceirizada + email_escola_eol
         except AttributeError:
@@ -3289,9 +3311,7 @@ class FluxoDietaEspecialPartindoDaEscola(xwf_models.WorkflowEnabled, models.Mode
         except AttributeError:
             email_escola_destino_eol = []
         try:
-            emails_terceirizadas = self.rastro_terceirizada.emails_por_modulo(
-                MODULO_DIETA_ESPECIAL
-            )
+            emails_terceirizadas = self._emails_terceirizada_atendimento()
         except AttributeError:
             emails_terceirizadas = []
         return email_escola_destino_eol + emails_terceirizadas
@@ -3300,9 +3320,7 @@ class FluxoDietaEspecialPartindoDaEscola(xwf_models.WorkflowEnabled, models.Mode
     def _partes_interessadas_codae_cancela(self):
         escola = self.escola_destino
         try:
-            emails_terceirizadas = self.rastro_terceirizada.emails_por_modulo(
-                MODULO_DIETA_ESPECIAL
-            )
+            emails_terceirizadas = self._emails_terceirizada_atendimento()
             email_escola_eol = [escola.contato.email]
             email_lista = emails_terceirizadas + email_escola_eol
         except AttributeError:
