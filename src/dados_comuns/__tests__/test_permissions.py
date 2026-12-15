@@ -9,6 +9,7 @@ from src.dados_comuns.permissions import (
     PermissaoParaCriarUsuarioComCoresso,
     PermissaoParaDashboardCronograma,
     PermissaoParaListarDashboardSolicitacaoAlteracaoCronograma,
+    PermissaoParaRecuperarDietaEspecial,
     PermissaoParaVisualizarCalendarioCronograma,
     PermissaoParaVisualizarCronograma,
     PermissaoParaVisualizarRelatorioCronograma,
@@ -16,9 +17,15 @@ from src.dados_comuns.permissions import (
     PermissaoRelatorioRecreioNasFerias,
     UsuarioAdministradorContratos,
     UsuarioDilogAbastecimento,
+    UsuarioEmpresaGenerico,
     PermissaoParaGerenciarCategoriasPerguntaFrequente,
     PermissaoParaGerenciarPerguntasFrequentes,
 )
+from src.core.fixtures.factories.escola_factory import EscolaFactory
+from src.dieta_especial.fixtures.factories.dieta_especial_base_factory import (
+    SolicitacaoDietaEspecialFactory,
+)
+from src.terceirizada.fixtures.factories.terceirizada_factory import EmpresaFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -206,3 +213,50 @@ def test_usuario_com_perfil_nao_autorizado_nao_pode_gerenciar_duvidas_frequentes
     permissao = PermissaoParaGerenciarPerguntasFrequentes()
 
     assert not permissao.has_permission(request, None)
+
+
+def _request_da_instituicao(instituicao):
+    request = MagicMock()
+    request.user.vinculo_atual.instituicao = instituicao
+    return request
+
+
+@pytest.mark.parametrize(
+    "classe_permissao", [PermissaoParaRecuperarDietaEspecial, UsuarioEmpresaGenerico]
+)
+@pytest.mark.parametrize("origem_sem_lote", [False, True])
+def test_empresa_de_destino_acessa_alteracao_ue(classe_permissao, origem_sem_lote):
+    origem = EscolaFactory.create()
+    empresa_origem = origem.lote.terceirizada
+    if origem_sem_lote:
+        origem.lote = None
+    alteracao = SolicitacaoDietaEspecialFactory.create(
+        tipo_solicitacao="ALTERACAO_UE",
+        rastro_escola=origem,
+        rastro_terceirizada=empresa_origem,
+    )
+    empresa_destino = alteracao.escola_destino.lote.terceirizada
+    permissao = classe_permissao()
+
+    for empresa, esperado in (
+        (empresa_destino, True),
+        (empresa_origem, True),
+        (EmpresaFactory.create(), False),
+    ):
+        request = _request_da_instituicao(empresa)
+        assert permissao.has_object_permission(request, None, alteracao) is esperado
+
+
+@pytest.mark.parametrize(
+    "classe_permissao", [PermissaoParaRecuperarDietaEspecial, UsuarioEmpresaGenerico]
+)
+def test_empresa_da_escola_de_destino_nao_acessa_dieta_comum(classe_permissao):
+    origem = EscolaFactory.create()
+    dieta = SolicitacaoDietaEspecialFactory.create(
+        tipo_solicitacao="COMUM",
+        rastro_escola=origem,
+        rastro_terceirizada=origem.lote.terceirizada,
+    )
+    request = _request_da_instituicao(dieta.escola_destino.lote.terceirizada)
+
+    assert not classe_permissao().has_object_permission(request, None, dieta)
