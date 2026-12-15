@@ -2021,7 +2021,7 @@ class SolicitacoesTerceirizada(MoldeConsolidado):
         terceirizada_uuid = kwargs.get("terceirizada_uuid")
         return (
             cls.objects.filter(
-                cls._filtro_terceirizada_atendimento(terceirizada_uuid),
+                terceirizada_uuid=terceirizada_uuid,
                 status_atual__in=cls.AUTORIZADO_STATUS_DIETA_ESPECIAL,
                 status_evento__in=cls.AUTORIZADO_EVENTO_DIETA_ESPECIAL,
                 tipo_doc=cls.TP_SOL_DIETA_ESPECIAL,
@@ -2037,7 +2037,7 @@ class SolicitacoesTerceirizada(MoldeConsolidado):
         terceirizada_uuid = kwargs.get("terceirizada_uuid")
         return (
             cls.objects.filter(
-                terceirizada_uuid=terceirizada_uuid,
+                cls._filtro_terceirizada_atendimento(terceirizada_uuid),
                 status_atual__in=cls.AUTORIZADO_STATUS_DIETA_ESPECIAL,
                 status_evento__in=cls.AUTORIZADO_EVENTO_DIETA_ESPECIAL,
                 tipo_doc=cls.TP_SOL_DIETA_ESPECIAL,

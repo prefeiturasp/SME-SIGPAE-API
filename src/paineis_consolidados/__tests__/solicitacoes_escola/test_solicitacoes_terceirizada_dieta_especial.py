@@ -36,14 +36,14 @@ TERMINADO = (
     LogSolicitacoesUsuario.TERMINADA_AUTOMATICAMENTE_SISTEMA,
 )
 
-CARDS_ALTERACAO_UE = [
-    pytest.param(
-        "get_aguardando_vigencia_dieta_especial",
-        PERIODO_FUTURO,
-        AUTORIZADO,
-        False,
-        id="aguardando-vigencia",
-    ),
+CARD_AGUARDANDO_VIGENCIA = pytest.param(
+    "get_aguardando_vigencia_dieta_especial",
+    PERIODO_FUTURO,
+    AUTORIZADO,
+    False,
+    id="aguardando-vigencia",
+)
+CARDS_EMPRESA_DE_ORIGEM = [
     pytest.param(
         "get_autorizadas_temporariamente_dieta_especial",
         PERIODO_VIGENTE,
@@ -118,7 +118,7 @@ def uuids_no_card(card, escola):
     return set(dietas.values_list("uuid", flat=True))
 
 
-@pytest.mark.parametrize("card, periodo, situacao, ativo", CARDS_ALTERACAO_UE)
+@pytest.mark.parametrize("card, periodo, situacao, ativo", [CARD_AGUARDANDO_VIGENCIA])
 def test_alteracao_ue_aparece_apenas_para_empresa_da_escola_de_destino(
     escola_origem, escola_destino, card, periodo, situacao, ativo
 ):
@@ -136,7 +136,28 @@ def test_alteracao_ue_aparece_apenas_para_empresa_da_escola_de_destino(
     assert alteracao.uuid not in uuids_no_card(card, escola_origem)
 
 
-@pytest.mark.parametrize("card, periodo, situacao, ativo", CARDS_ALTERACAO_UE)
+@pytest.mark.parametrize("card, periodo, situacao, ativo", CARDS_EMPRESA_DE_ORIGEM)
+def test_alteracao_ue_nos_demais_cards_segue_a_empresa_de_origem(
+    escola_origem, escola_destino, card, periodo, situacao, ativo
+):
+    alteracao = cria_dieta(
+        escola_origem,
+        escola_destino,
+        periodo,
+        situacao,
+        ativo,
+        tipo_solicitacao=SolicitacaoDietaEspecial.ALTERACAO_UE,
+        dieta_alterada=cria_dieta_original(escola_origem, ativo=False),
+    )
+
+    assert uuids_no_card(card, escola_origem) == {alteracao.uuid}
+    assert uuids_no_card(card, escola_destino) == set()
+
+
+@pytest.mark.parametrize(
+    "card, periodo, situacao, ativo",
+    [CARD_AGUARDANDO_VIGENCIA, *CARDS_EMPRESA_DE_ORIGEM],
+)
 def test_alteracao_ue_aparece_uma_vez_quando_empresa_atende_origem_e_destino(
     escola_origem, card, periodo, situacao, ativo
 ):
