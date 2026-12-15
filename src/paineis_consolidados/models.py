@@ -31,6 +31,7 @@ from ..dados_comuns.behaviors import TemIdentificadorExternoAmigavel, TemPriorid
 from ..dados_comuns.constants import (
     DAQUI_A_SETE_DIAS,
     DAQUI_A_TRINTA_DIAS,
+    TIPOS_GESTAO,
     StringsModelosGestaoAlimentacao,
     StringsValidationErrors,
 )
@@ -1927,6 +1928,26 @@ class SolicitacoesDRE(MoldeConsolidado):
 
 # TODO: voltar quando tiver o Rastro implementado
 class SolicitacoesTerceirizada(MoldeConsolidado):
+    @staticmethod
+    def _filtro_terceirizada_atendimento(terceirizada_uuid):
+        """Filtra as dietas pela empresa responsável por atender o aluno.
+
+        Na Alteração de U.E é a empresa da escola de destino; nos demais tipos, a
+        empresa do rastro. Os ids são materializados para que o banco aplique o
+        filtro dentro da view, antes do union.
+        """
+        escolas_destino = list(
+            Escola.objects.filter(lote__terceirizada__uuid=terceirizada_uuid)
+            .exclude(tipo_gestao__nome=TIPOS_GESTAO.PARCEIRA.value)
+            .values_list("id", flat=True)
+        )
+        eh_alteracao_ue = Q(
+            tipo_solicitacao_dieta=SolicitacaoDietaEspecial.ALTERACAO_UE
+        )
+        return Q(eh_alteracao_ue, escola_destino_id__in=escolas_destino) | Q(
+            ~eh_alteracao_ue, terceirizada_uuid=terceirizada_uuid
+        )
+
     @classmethod
     def get_pendentes_dieta_especial(cls, **kwargs):
         terceirizada_uuid = kwargs.get("terceirizada_uuid")
@@ -2000,7 +2021,7 @@ class SolicitacoesTerceirizada(MoldeConsolidado):
         terceirizada_uuid = kwargs.get("terceirizada_uuid")
         return (
             cls.objects.filter(
-                terceirizada_uuid=terceirizada_uuid,
+                cls._filtro_terceirizada_atendimento(terceirizada_uuid),
                 status_atual__in=cls.AUTORIZADO_STATUS_DIETA_ESPECIAL,
                 status_evento__in=cls.AUTORIZADO_EVENTO_DIETA_ESPECIAL,
                 tipo_doc=cls.TP_SOL_DIETA_ESPECIAL,
