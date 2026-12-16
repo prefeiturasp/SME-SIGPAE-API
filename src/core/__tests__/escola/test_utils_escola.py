@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-from django.conf import settings
 
 from src.core.escola.utils_escola import (
     EOLException,
@@ -30,6 +29,12 @@ from src.core.utils import cria_arquivo_excel
 from src.dados_comuns.constants import StatusProcessamentoArquivo
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def diretorio_arquivos_erro(monkeypatch, tmp_path):
+    monkeypatch.setattr("src.core.escola.utils_escola.PATH", str(tmp_path))
+    return tmp_path
 
 
 def test_get_codigo_eol_escola():
@@ -65,19 +70,11 @@ def test_gera_dict_codigos_escolas():
 
 
 @pytest.mark.parametrize("valor", ["12345", "67890"])
-def test_grava_codescola_nao_existentes(valor):
-    os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
-    caminho_do_arquivo = os.path.join(
-        settings.MEDIA_ROOT, "codescola_nao_existentes.txt"
-    )
+def test_grava_codescola_nao_existentes(valor, diretorio_arquivos_erro):
     grava_codescola_nao_existentes(valor)
-    with open(caminho_do_arquivo, "r") as f:
-        linhas = f.readlines()
-    assert f"{valor}\n" in linhas
 
-    if os.path.exists(caminho_do_arquivo):
-        os.remove(caminho_do_arquivo)
-    Path(caminho_do_arquivo).unlink(missing_ok=True)
+    caminho_do_arquivo = diretorio_arquivos_erro / "codescola_nao_existentes.txt"
+    assert caminho_do_arquivo.read_text() == f"{valor}\n"
 
 
 def test_gera_dict_codigo_aluno_por_codigo_escola(variaveis_globais_escola):
@@ -204,13 +201,11 @@ def test_get_informacoes_escola_turma_aluno_vazio():
     Path(caminho_do_arquivo).unlink(missing_ok=True)
 
 
-def test_get_informacoes_escola_turma_aluno_api_erro():
-    os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
-
+def test_get_informacoes_escola_turma_aluno_api_erro(diretorio_arquivos_erro):
     with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tmp:
         caminho_do_arquivo = tmp.name
-    caminho_arquiro_erro_api = os.path.join(
-        settings.MEDIA_ROOT, "codigo_eol_erro_da_api_eol.txt"
+    caminho_arquivo_erro_api = (
+        diretorio_arquivos_erro / "codigo_eol_erro_da_api_eol.txt"
     )
     codigo_eol = "9999995991919"
 
@@ -223,14 +218,9 @@ def test_get_informacoes_escola_turma_aluno_api_erro():
         )
 
     assert resultado is None
-    with open(caminho_arquiro_erro_api, "r") as f:
-        conteudo = f.readlines()
+    assert caminho_arquivo_erro_api.read_text() == f"{codigo_eol}\n"
 
-    assert f"{codigo_eol}\n" in conteudo
-
-    for caminho in [caminho_do_arquivo, caminho_arquiro_erro_api]:
-        if os.path.exists(caminho):
-            os.remove(caminho)
+    Path(caminho_do_arquivo).unlink(missing_ok=True)
 
 
 def test_create_tempfile():
