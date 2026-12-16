@@ -98,6 +98,11 @@ class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
             ~self.MEDICAO_DIVIDIDA | Q(rastro_terceirizada__uuid=terceirizada_uuid)
         )
 
+    def visiveis_para_terceirizada(self, terceirizada):
+        return self.filter(
+            Q(rastro_terceirizada__isnull=True) | Q(rastro_terceirizada=terceirizada)
+        )
+
     def filtrar_por_terceirizada_responsavel(self, terceirizada):
         """
         Medições divididas por transferência de lote guardam a empresa em
