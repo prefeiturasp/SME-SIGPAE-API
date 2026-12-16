@@ -74,16 +74,24 @@ def _copiar_anexos(dieta_original, nova_dieta):
 def _copiar_substituicoes(dieta_original, nova_dieta):
     substituicoes = SubstituicaoAlimento.objects.filter(
         solicitacao_dieta_especial=dieta_original
-    )
+    ).order_by("id")
+    through_substitutos = SubstituicaoAlimento._meta.get_field(
+        "substitutos"
+    ).remote_field.through
     for substituicao in substituicoes:
-        substitutos = list(substituicao.substitutos.all())
+        substitutos_ids = list(
+            through_substitutos.objects.filter(
+                substituicaoalimento=substituicao
+            ).values_list("produto_id", flat=True)
+        )
         alimentos_substitutos = list(substituicao.alimentos_substitutos.all())
         nova_substituicao = deepcopy(substituicao)
         nova_substituicao.id = None
         nova_substituicao._state.adding = True
         nova_substituicao.solicitacao_dieta_especial = nova_dieta
         nova_substituicao.save()
-        nova_substituicao.substitutos.add(*substitutos)
+        if substitutos_ids:
+            nova_substituicao.substitutos.add(*substitutos_ids)
         nova_substituicao.alimentos_substitutos.add(*alimentos_substitutos)
 
 
@@ -122,6 +130,7 @@ def duplicar_dieta_especial(dieta_original, escola):
     nova_dieta = deepcopy(dieta_original)
     nova_dieta.id = None
     nova_dieta.uuid = uuid.uuid4()
+    nova_dieta.status = str(dieta_original.status)
     nova_dieta._state.adding = True
     _atualizar_rastro_para_nova_escola(nova_dieta, escola)
     nova_dieta.save()
