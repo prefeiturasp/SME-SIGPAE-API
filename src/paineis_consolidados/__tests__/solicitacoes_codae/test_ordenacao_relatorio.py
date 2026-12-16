@@ -62,6 +62,7 @@ URL_XLSX = "/codae-solicitacoes/exportar-xlsx/"
 URL_PDF = "/codae-solicitacoes/exportar-pdf/"
 COLUNA_ID_SOLICITACAO_XLSX = 4
 LINHA_INICIAL_DADOS_XLSX = 5
+MOMENTO_CONGELADO = "2025-03-03 12:00:00"
 DATA_PADRAO = datetime.date(2025, 3, 10)
 TIPOS_BASE_NA_ORDEM = [
     "KIT_LANCHE_AVULSA",
@@ -260,6 +261,39 @@ def cria_solicitacao(client_autenticado_codae_paineis_consolidados):
     return _cria_solicitacao
 
 
+@pytest.fixture
+@freeze_time(MOMENTO_CONGELADO)
+def solicitacoes(cria_escola, cria_solicitacao):
+    primeira_ue = cria_escola("CEMEI ALFA", nome_lote="LOTE 9")
+    segunda_ue = cria_escola("EMEF BETA", nome_lote="LOTE 1")
+    for escola in (segunda_ue, primeira_ue):
+        for tipo_doc in reversed(CRIADORES):
+            cria_solicitacao(tipo_doc, escola)
+    cria_solicitacao(
+        "KIT_LANCHE_UNIFICADA",
+        segunda_ue,
+        datetime.date(2025, 3, 1),
+        outras_escolas=[primeira_ue],
+    )
+
+
+@pytest.fixture
+def arquivos_gerados(monkeypatch):
+    arquivos = {}
+
+    def _guarda_arquivo(_, nome_arquivo, conteudo):
+        arquivos[nome_arquivo] = conteudo
+
+    def _guarda_solicitacoes_pdf(solicitacoes, _):
+        arquivos["solicitacoes_pdf"] = solicitacoes
+        return b""
+
+    modulo = "src.paineis_consolidados.tasks"
+    monkeypatch.setattr(f"{modulo}.atualiza_central_download", _guarda_arquivo)
+    monkeypatch.setattr(f"{modulo}.build_pdf", _guarda_solicitacoes_pdf)
+    return arquivos
+
+
 def _post(client, url, **filtros):
     response = client.post(
         url,
@@ -278,7 +312,7 @@ def _uuids(resposta):
     return [solicitacao["uuid"] for solicitacao in resposta["results"]]
 
 
-@freeze_time("2025-03-03 12:00:00")
+@freeze_time(MOMENTO_CONGELADO)
 class TestOrdenacaoNaTela:
     def test_tipos_seguem_ordem_predefinida(
         self, cliente_codae, cria_escola, cria_solicitacao
@@ -430,38 +464,8 @@ class TestOrdenacaoNaTela:
         ]
 
 
-@freeze_time("2025-03-03 12:00:00")
+@freeze_time(MOMENTO_CONGELADO)
 class TestConsistenciaEntreFormatos:
-    @pytest.fixture
-    def solicitacoes(self, cria_escola, cria_solicitacao):
-        primeira_ue = cria_escola("CEMEI ALFA", nome_lote="LOTE 9")
-        segunda_ue = cria_escola("EMEF BETA", nome_lote="LOTE 1")
-        for escola in (segunda_ue, primeira_ue):
-            for tipo_doc in reversed(CRIADORES):
-                cria_solicitacao(tipo_doc, escola)
-        cria_solicitacao(
-            "KIT_LANCHE_UNIFICADA",
-            segunda_ue,
-            datetime.date(2025, 3, 1),
-            outras_escolas=[primeira_ue],
-        )
-
-    @pytest.fixture
-    def arquivos_gerados(self, monkeypatch):
-        arquivos = {}
-
-        def _guarda_arquivo(_, nome_arquivo, conteudo):
-            arquivos[nome_arquivo] = conteudo
-
-        def _guarda_solicitacoes_pdf(solicitacoes, _):
-            arquivos["solicitacoes_pdf"] = solicitacoes
-            return b""
-
-        modulo = "src.paineis_consolidados.tasks"
-        monkeypatch.setattr(f"{modulo}.atualiza_central_download", _guarda_arquivo)
-        monkeypatch.setattr(f"{modulo}.build_pdf", _guarda_solicitacoes_pdf)
-        return arquivos
-
     @staticmethod
     def _linhas_xlsx(arquivos):
         conteudo = arquivos["relatorio_solicitacoes_alimentacao.xlsx"]
