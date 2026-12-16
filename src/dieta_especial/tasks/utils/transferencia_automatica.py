@@ -1,9 +1,6 @@
 import uuid
 from copy import deepcopy
 
-from django.core.management import BaseCommand
-from django.db.models import F
-
 from src.dados_comuns.fluxo_status import DietaEspecialWorkflow
 from src.dados_comuns.models import (
     AnexoLogSolicitacoesUsuario,
@@ -156,51 +153,19 @@ def duplicar_dieta_especial(dieta_original, escola):
     return nova_dieta
 
 
-class Command(BaseCommand):
-    help = (
-        "Duplica dietas especiais autorizadas e comuns de alunos que mudaram "
-        "para uma unidade educacional compatível."
-    )
-
-    def _dietas_candidatas(self):
-        return (
-            SolicitacaoDietaEspecial.objects.filter(
-                status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
-                tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
-                aluno__escola__isnull=False,
-                rastro_escola__isnull=False,
-            )
-            .exclude(rastro_escola_id=F("aluno__escola_id"))
-            .select_related(
-                "aluno__escola__tipo_unidade",
-                "rastro_escola__tipo_unidade",
-                "rastro_escola__diretoria_regional",
-                "rastro_escola__lote__terceirizada",
-                "aluno__escola__diretoria_regional",
-                "aluno__escola__lote__terceirizada",
-                "aluno__escola__tipo_gestao",
-            )
-            .order_by("pk")
-        )
-
-    def _deve_duplicar(self, dieta):
-        aluno = dieta.aluno
-        escola_destino = aluno.escola
-        tipo_origem = _tipo_unidade_escola(dieta.escola)
-        tipo_destino = _tipo_unidade_escola(escola_destino)
-        if not transferencia_permitida(tipo_origem, tipo_destino):
-            return False
-        return not _dieta_ja_duplicada(aluno, escola_destino)
-
-    def handle(self, *args, **options):
-        total_duplicadas = 0
-        for dieta in self._dietas_candidatas():
-            if not self._deve_duplicar(dieta):
-                continue
-            duplicar_dieta_especial(dieta, dieta.aluno.escola)
-            total_duplicadas += 1
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Total de dietas especiais duplicadas: {total_duplicadas}"
-            )
-        )
+def deve_duplicar_dieta_especial(dieta_original, aluno):
+    if dieta_original.status != DietaEspecialWorkflow.CODAE_AUTORIZADO:
+        return False
+    if dieta_original.tipo_solicitacao != SolicitacaoDietaEspecial.COMUM:
+        return False
+    escola_destino = aluno.escola
+    escola_origem = dieta_original.escola
+    if not escola_origem or not escola_destino:
+        return False
+    if escola_origem.id == escola_destino.id:
+        return False
+    tipo_origem = _tipo_unidade_escola(escola_origem)
+    tipo_destino = _tipo_unidade_escola(escola_destino)
+    if not transferencia_permitida(tipo_origem, tipo_destino):
+        return False
+    return not _dieta_ja_duplicada(aluno, escola_destino)
