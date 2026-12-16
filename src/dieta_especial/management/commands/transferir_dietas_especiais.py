@@ -18,6 +18,7 @@ from src.dieta_especial.solicitacao_dieta_especial.models import (
     Anexo,
     SolicitacaoDietaEspecial,
 )
+from src.perfil.models import Usuario
 
 
 def transferencia_permitida(tipo_unidade_origem, tipo_unidade_destino):
@@ -108,7 +109,11 @@ def _copiar_anexos_log(log_original, novo_log):
 
 def _copiar_logs(dieta_original, nova_dieta):
     logs = LogSolicitacoesUsuario.objects.filter(
-        uuid_original=dieta_original.uuid
+        uuid_original=dieta_original.uuid,
+        status_evento__in=[
+            LogSolicitacoesUsuario.INICIO_FLUXO,
+            LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        ],
     ).order_by("criado_em", "id")
     for log in logs:
         novo_log = LogSolicitacoesUsuario.objects.create(
@@ -126,6 +131,14 @@ def _copiar_logs(dieta_original, nova_dieta):
         _copiar_anexos_log(log, novo_log)
 
 
+def _registrar_log_transferencia_automatica(nova_dieta):
+    usuario_sistema = Usuario.objects.get(pk=1)
+    nova_dieta.salvar_log_transicao(
+        status_evento=LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
+        usuario=usuario_sistema,
+    )
+
+
 def duplicar_dieta_especial(dieta_original, escola):
     nova_dieta = deepcopy(dieta_original)
     nova_dieta.id = None
@@ -139,6 +152,7 @@ def duplicar_dieta_especial(dieta_original, escola):
     _copiar_anexos(dieta_original, nova_dieta)
     _copiar_substituicoes(dieta_original, nova_dieta)
     _copiar_logs(dieta_original, nova_dieta)
+    _registrar_log_transferencia_automatica(nova_dieta)
     return nova_dieta
 
 
