@@ -110,6 +110,7 @@ def _copiar_logs(dieta_original, nova_dieta):
         status_evento__in=[
             LogSolicitacoesUsuario.INICIO_FLUXO,
             LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+            LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
         ],
     ).order_by("criado_em", "id")
     for log in logs:
@@ -141,7 +142,7 @@ def duplicar_dieta_especial(dieta_original, escola):
     nova_dieta.id = None
     nova_dieta.uuid = uuid.uuid4()
     nova_dieta.status = str(dieta_original.status)
-    nova_dieta.dieta_origem = dieta_original
+    nova_dieta.dieta_origem_id = dieta_original.dieta_origem_id or dieta_original.id
     nova_dieta._state.adding = True
     _atualizar_rastro_para_nova_escola(nova_dieta, escola)
     nova_dieta.save()
