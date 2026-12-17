@@ -241,8 +241,8 @@ def test_deve_duplicar_dieta_especial_quando_ja_existe_copia():
 
 def test_duplicar_dieta_especial_copia_tudo_e_registra_transferencia():
     usuario_sistema = UsuarioFactory.create(id=1, nome="System Admin")
-    usuario_escola = UsuarioFactory.create(nome="Usuario Escola")
-    usuario_nutricionista = UsuarioFactory.create(nome="Nutricionista CODAE")
+    usuario_escola = UsuarioFactory.create(id=9001, nome="Usuario Escola")
+    usuario_nutricionista = UsuarioFactory.create(id=9002, nome="Nutricionista CODAE")
 
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
     escola_destino = cria_escola("EMEBS DESTINO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value)
@@ -411,8 +411,8 @@ def test_duplicar_dieta_especial_copia_tudo_e_registra_transferencia():
 
 def test_duplicar_dieta_especial_em_retransferencia_mantem_origem_e_logs():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario_escola = UsuarioFactory.create(nome="Usuario Escola")
-    usuario_nutricionista = UsuarioFactory.create(nome="Nutricionista CODAE")
+    usuario_escola = UsuarioFactory.create(id=9001, nome="Usuario Escola")
+    usuario_nutricionista = UsuarioFactory.create(id=9002, nome="Nutricionista CODAE")
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
     escola_intermediaria = cria_escola(
         "EMEBS INTERMEDIARIA", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
@@ -534,7 +534,7 @@ def test_numero_solicitacao_dieta_origem_retorna_none_sem_origem():
 
 def test_pdf_protocolo_dieta_transferida_automaticamente():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario_aprovador = UsuarioFactory.create()
+    usuario_aprovador = UsuarioFactory.create(id=9001)
     escola_origem = cria_escola(
         "EMEF PERICLES ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value
     )
@@ -598,7 +598,7 @@ def test_pdf_protocolo_dieta_transferida_automaticamente():
 
 def test_relatorio_sigpae_dieta_transferida_exibe_ajustes_da_timeline():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario_aprovador = UsuarioFactory.create(nome="Nutricionista CODAE")
+    usuario_aprovador = UsuarioFactory.create(id=9002, nome="Nutricionista CODAE")
     escola_origem = cria_escola(
         "EMEF ORIGEM RELATORIO", TIPOS_UNIDADE_ESCOLAR.EMEF.value
     )

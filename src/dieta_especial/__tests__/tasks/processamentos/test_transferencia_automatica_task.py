@@ -82,7 +82,7 @@ def cria_dieta_autorizada(aluno, escola_origem, usuario):
 
 def test_task_duplica_dieta_antes_de_cancelar_quando_transferencia_permitida():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario = UsuarioFactory.create()
+    usuario = UsuarioFactory.create(id=9001)
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
     escola_destino = cria_escola("EMEBS DESTINO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value)
     aluno = AlunoFactory.create(escola=escola_destino)
@@ -123,7 +123,7 @@ def test_task_duplica_dieta_antes_de_cancelar_quando_transferencia_permitida():
 
 def test_task_nao_duplica_quando_transferencia_nao_permitida():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario = UsuarioFactory.create()
+    usuario = UsuarioFactory.create(id=9001)
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
     escola_destino = cria_escola("EMEI DESTINO", TIPOS_UNIDADE_ESCOLAR.EMEI.value)
     aluno = AlunoFactory.create(escola=escola_destino)
@@ -141,7 +141,7 @@ def test_task_nao_duplica_quando_transferencia_nao_permitida():
 
 def test_task_nao_duplica_quando_direcao_inversa_nao_permitida():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario = UsuarioFactory.create()
+    usuario = UsuarioFactory.create(id=9001)
     escola_origem = cria_escola("EMEI ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEI.value)
     escola_destino = cria_escola("CEMEI DESTINO", TIPOS_UNIDADE_ESCOLAR.CEMEI.value)
     aluno = AlunoFactory.create(escola=escola_destino)
@@ -156,7 +156,7 @@ def test_task_nao_duplica_quando_direcao_inversa_nao_permitida():
 
 def test_task_processa_nova_transferencia_continuamente():
     UsuarioFactory.create(id=1, nome="System Admin")
-    usuario = UsuarioFactory.create()
+    usuario = UsuarioFactory.create(id=9001)
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
     escola_intermediaria = cria_escola(
         "EMEBS INTERMEDIARIA", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
