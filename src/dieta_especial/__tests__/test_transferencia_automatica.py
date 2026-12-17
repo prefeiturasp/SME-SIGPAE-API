@@ -1,4 +1,5 @@
 import datetime
+from unittest.mock import PropertyMock, patch
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -12,6 +13,7 @@ from src.core.fixtures.factories.escola_factory import (
     PeriodoEscolarFactory,
     TipoUnidadeEscolarFactory,
 )
+from src.core.models import Aluno
 from src.dados_comuns.constants import TIPOS_GESTAO, TIPOS_UNIDADE_ESCOLAR
 from src.dados_comuns.fluxo_status import DietaEspecialWorkflow
 from src.dados_comuns.models import (
@@ -40,7 +42,10 @@ from src.dieta_especial.tasks.utils.transferencia_automatica import (
 )
 from src.perfil.fixtures.factories.perfil_base_factories import UsuarioFactory
 from src.produto.fixtures.factories.produto_factory import ProdutoFactory
-from src.relatorios.relatorios import relatorio_dieta_especial_protocolo
+from src.relatorios.relatorios import (
+    relatorio_dieta_especial_conteudo,
+    relatorio_dieta_especial_protocolo,
+)
 from src.terceirizada.fixtures.factories.terceirizada_factory import EmpresaFactory
 
 pytestmark = pytest.mark.django_db
@@ -589,3 +594,58 @@ def test_pdf_protocolo_dieta_transferida_automaticamente():
     assert html.index("info-transferencia-automatica") < html.index(
         "Orientações Gerais"
     )
+
+
+def test_relatorio_sigpae_dieta_transferida_exibe_ajustes_da_timeline():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    usuario_aprovador = UsuarioFactory.create(nome="Nutricionista CODAE")
+    escola_origem = cria_escola(
+        "EMEF ORIGEM RELATORIO", TIPOS_UNIDADE_ESCOLAR.EMEF.value
+    )
+    escola_destino = cria_escola(
+        "EMEBS DESTINO RELATORIO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
+    )
+    aluno = AlunoFactory.create(
+        escola=escola_destino,
+        periodo_escolar=PeriodoEscolarFactory.create(nome="TARDE"),
+    )
+    dieta_origem = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+        data_inicio=datetime.date(2026, 1, 1),
+        data_termino=datetime.date(2026, 12, 31),
+    )
+    cria_log(
+        dieta_origem,
+        usuario_aprovador,
+        LogSolicitacoesUsuario.INICIO_FLUXO,
+        criado_em=timezone.now() - datetime.timedelta(days=2),
+    )
+    cria_log(
+        dieta_origem,
+        usuario_aprovador,
+        LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        criado_em=timezone.now() - datetime.timedelta(days=1),
+    )
+    nova_dieta = duplicar_dieta_especial(dieta_origem, escola_destino)
+
+    with patch.object(
+        Aluno,
+        "foto_aluno_base64",
+        new_callable=PropertyMock,
+        return_value=None,
+    ):
+        html = relatorio_dieta_especial_conteudo(nova_dieta)
+
+    assert "Unidade Educacional de Atendimento:" in html
+    assert escola_destino.nome in html
+    assert escola_origem.nome in html
+    assert "Solicitação Realizada" in html
+    assert "Transferida automaticamente" in html
+    assert "System Admin" in html
+    assert "Período" in html
+    assert "Tarde" in html
