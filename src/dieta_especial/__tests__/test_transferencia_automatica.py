@@ -9,6 +9,7 @@ from src.core.fixtures.factories.escola_factory import (
     DiretoriaRegionalFactory,
     EscolaFactory,
     LoteFactory,
+    PeriodoEscolarFactory,
     TipoUnidadeEscolarFactory,
 )
 from src.dados_comuns.constants import TIPOS_GESTAO, TIPOS_UNIDADE_ESCOLAR
@@ -39,6 +40,7 @@ from src.dieta_especial.tasks.utils.transferencia_automatica import (
 )
 from src.perfil.fixtures.factories.perfil_base_factories import UsuarioFactory
 from src.produto.fixtures.factories.produto_factory import ProdutoFactory
+from src.relatorios.relatorios import relatorio_dieta_especial_protocolo
 from src.terceirizada.fixtures.factories.terceirizada_factory import EmpresaFactory
 
 pytestmark = pytest.mark.django_db
@@ -465,4 +467,68 @@ def test_numero_solicitacao_dieta_origem_retorna_none_sem_origem():
     assert dieta.numero_solicitacao_dieta_origem is None
     assert (
         SolicitacaoDietaEspecialSerializer().get_nome_escola_dieta_origem(dieta) is None
+    )
+
+
+def test_pdf_protocolo_dieta_transferida_automaticamente():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    usuario_aprovador = UsuarioFactory.create()
+    escola_origem = cria_escola(
+        "EMEF PERICLES ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value
+    )
+    escola_destino = cria_escola(
+        "EMEBS DESTINO PROTOCOLO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
+    )
+    aluno = AlunoFactory.create(
+        escola=escola_destino,
+        periodo_escolar=PeriodoEscolarFactory.create(nome="TARDE"),
+    )
+    dieta_origem = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+        classificacao=ClassificacaoDietaFactory.create(
+            nome="Tipo B - PROTOCOLO TRANSFERIDO"
+        ),
+        nome_protocolo="PROTOCOLO TESTE PDF",
+        orientacoes_gerais="Orientacao original do protocolo",
+        data_inicio=datetime.date(2026, 1, 1),
+        data_termino=datetime.date(2026, 12, 31),
+    )
+    cria_log(
+        dieta_origem,
+        usuario_aprovador,
+        LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        criado_em=timezone.make_aware(datetime.datetime(2026, 1, 1, 12, 0)),
+    )
+
+    nova_dieta = duplicar_dieta_especial(dieta_origem, escola_destino)
+    log_transferencia = LogSolicitacoesUsuario.objects.get(
+        uuid_original=nova_dieta.uuid,
+        status_evento=LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
+    )
+    LogSolicitacoesUsuario.objects.filter(pk=log_transferencia.pk).update(
+        criado_em=timezone.make_aware(datetime.datetime(2026, 3, 15, 12, 0))
+    )
+
+    html = relatorio_dieta_especial_protocolo(None, nova_dieta, sem_foto=True)
+
+    assert escola_destino.nome in html
+    assert escola_destino.diretoria_regional.nome in html
+    assert (
+        "Dieta Especial transferida automaticamente da Unidade Educacional "
+        f"{escola_origem.nome}"
+    ) in html
+    assert "15/03/2026" in html
+    assert "01/01/2026" not in html
+    assert "31/12/2026" in html
+    assert "Tarde" in html
+    assert "Tipo B - PROTOCOLO TRANSFERIDO" in html
+    assert "PROTOCOLO TESTE PDF" in html
+    assert "Orientacao original do protocolo" in html
+    assert html.index("info-transferencia-automatica") < html.index(
+        "Orientações Gerais"
     )
