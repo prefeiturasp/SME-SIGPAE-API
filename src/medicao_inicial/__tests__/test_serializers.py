@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 from unittest.mock import patch
 
@@ -803,24 +804,34 @@ def test_valida_ocorrencia_obrigatoria_erro_quando_imr_sem_ocorrencia(escola):
     assert excinfo.value.detail == [
         {
             "periodo_escolar": "OCORRENCIAS",
-            "erro": StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value,
-        }
+            "erro": "Falta anexar o arquivo em PDF",
+        },
+        {
+            "periodo_escolar": "OCORRENCIAS",
+            "erro": "Falta anexar o arquivo em Excel",
+        },
     ]
 
 
-def test_valida_ocorrencia_obrigatoria_permite_quando_ha_ocorrencia(escola):
+def test_valida_ocorrencia_obrigatoria_permite_quando_ha_pdf_e_excel(escola):
     _cria_contrato_imr(escola)
     solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
-    serializer = SolicitacaoMedicaoInicialCreateSerializer(
-        context=_serializer_finalizacao_context()
+    contexto = _serializer_finalizacao_context()
+    contexto["request"].data["anexos"] = json.dumps(
+        [
+            {
+                "nome": "ocorrencias.pdf",
+                "base64": "data:application/pdf;base64,JVBERi0xLjQKVGVzdGU=",
+            },
+            {
+                "nome": "ocorrencias.xls",
+                "base64": "data:application/vnd.ms-excel;base64,UGxhbmlsaGE=",
+            },
+        ]
     )
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
 
-    with patch(
-        "src.imr.api.services.solicitacao_possui_ocorrencias", return_value=True
-    ):
-        serializer._valida_ocorrencia_obrigatoria(
-            solicitacao, {"com_ocorrencias": True}
-        )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
