@@ -404,6 +404,63 @@ def test_duplicar_dieta_especial_copia_tudo_e_registra_transferencia():
     assert dieta_original.status == DietaEspecialWorkflow.CODAE_AUTORIZADO
 
 
+def test_duplicar_dieta_especial_em_retransferencia_mantem_origem_e_logs():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    usuario_escola = UsuarioFactory.create(nome="Usuario Escola")
+    usuario_nutricionista = UsuarioFactory.create(nome="Nutricionista CODAE")
+    escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
+    escola_intermediaria = cria_escola(
+        "EMEBS INTERMEDIARIA", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
+    )
+    escola_final = cria_escola("EMEF FINAL", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
+    aluno = AlunoFactory.create(escola=escola_intermediaria)
+    dieta_origem = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+    )
+    cria_log(
+        dieta_origem,
+        usuario_escola,
+        LogSolicitacoesUsuario.INICIO_FLUXO,
+        criado_em=timezone.now() - datetime.timedelta(days=3),
+    )
+    cria_log(
+        dieta_origem,
+        usuario_nutricionista,
+        LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        criado_em=timezone.now() - datetime.timedelta(days=2),
+    )
+
+    primeira_copia = duplicar_dieta_especial(dieta_origem, escola_intermediaria)
+    assert primeira_copia.dieta_origem_id == dieta_origem.id
+    log_transferencia_primeira = LogSolicitacoesUsuario.objects.get(
+        uuid_original=primeira_copia.uuid,
+        status_evento=LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
+    )
+
+    segunda_copia = duplicar_dieta_especial(primeira_copia, escola_final)
+
+    assert segunda_copia.dieta_origem_id == dieta_origem.id
+    logs_segunda = list(
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=segunda_copia.uuid
+        ).order_by("criado_em", "id")
+    )
+    assert [log.status_evento for log in logs_segunda] == [
+        LogSolicitacoesUsuario.INICIO_FLUXO,
+        LogSolicitacoesUsuario.CODAE_AUTORIZOU,
+        LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
+        LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
+    ]
+    assert logs_segunda[2].criado_em == log_transferencia_primeira.criado_em
+    assert logs_segunda[2].usuario_id == log_transferencia_primeira.usuario_id
+    assert logs_segunda[3].usuario_id == 1
+
+
 def test_duplicar_dieta_especial_para_escola_parceira_limpa_lote_e_terceirizada():
     UsuarioFactory.create(id=1, nome="System Admin")
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)

@@ -178,9 +178,27 @@ def test_task_processa_nova_transferencia_continuamente():
 
     primeira_copia.refresh_from_db()
     assert primeira_copia.status == (DietaEspecialWorkflow.CANCELADO_ALUNO_MUDOU_ESCOLA)
-    segunda_copia = SolicitacaoDietaEspecial.objects.get(dieta_origem=primeira_copia)
+    assert primeira_copia.dieta_origem_id == dieta_origem.id
+    segunda_copia = SolicitacaoDietaEspecial.objects.get(
+        dieta_origem=dieta_origem,
+        rastro_escola=escola_final,
+    )
     assert segunda_copia.aluno_id == aluno.id
     assert segunda_copia.rastro_escola_id == escola_final.id
     assert segunda_copia.escola_destino_id == escola_final.id
     assert segunda_copia.status == DietaEspecialWorkflow.CODAE_AUTORIZADO
+    assert segunda_copia.dieta_origem_id == dieta_origem.id
+    logs_segunda_copia = list(
+        LogSolicitacoesUsuario.objects.filter(
+            uuid_original=segunda_copia.uuid
+        ).order_by("criado_em", "id")
+    )
+    logs_transferencia = [
+        log
+        for log in logs_segunda_copia
+        if log.status_evento == LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE
+    ]
+    assert len(logs_transferencia) == 2
+    assert logs_transferencia[0].criado_em < logs_transferencia[1].criado_em
+    assert logs_transferencia[1].usuario_id == 1
     assert SolicitacaoDietaEspecial.objects.count() == 3
