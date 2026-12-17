@@ -141,6 +141,7 @@ def duplicar_dieta_especial(dieta_original, escola):
     nova_dieta.id = None
     nova_dieta.uuid = uuid.uuid4()
     nova_dieta.status = str(dieta_original.status)
+    nova_dieta.dieta_origem = dieta_original
     nova_dieta._state.adding = True
     _atualizar_rastro_para_nova_escola(nova_dieta, escola)
     nova_dieta.save()

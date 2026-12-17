@@ -474,6 +474,7 @@ class SolicitacaoDietaEspecialViewSet(
         solicitacao_cancelamento.uuid = uuid_generator.uuid4()
         solicitacao_cancelamento.tipo_solicitacao = "CANCELAMENTO_DIETA"
         solicitacao_cancelamento.dieta_alterada = dieta_cancelada
+        solicitacao_cancelamento.dieta_origem = None
         solicitacao_cancelamento.save()
         solicitacao_cancelamento.alergias_intolerancias.add(
             *dieta_cancelada.alergias_intolerancias.all()

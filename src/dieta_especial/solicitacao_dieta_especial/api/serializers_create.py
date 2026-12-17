@@ -280,6 +280,7 @@ class AlteracaoUESerializer(serializers.ModelSerializer):
         solicitacao_alteracao.motivo_alteracao_ue = motivo_alteracao
         solicitacao_alteracao.escola_destino = escola_destino
         solicitacao_alteracao.dieta_alterada = dieta_alterada
+        solicitacao_alteracao.dieta_origem = None
         solicitacao_alteracao.data_termino = data_termino
         solicitacao_alteracao.data_inicio = data_inicio
         solicitacao_alteracao.observacoes_alteracao = observacoes_alteracao
