@@ -20,6 +20,7 @@ EM_PREENCHIMENTO = (
     SolicitacaoMedicaoInicialWorkflow.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
 )
 VIRADA = datetime.date(2026, 6, 18)
+VIRADA_DIA_1 = datetime.date(2026, 6, 1)
 
 
 @pytest.fixture
@@ -127,7 +128,7 @@ class TestDividirMedicoes:
     ):
         anterior, nova, virada = empresa_anterior, empresa_nova, VIRADA
         if cenario == "virada_no_dia_1":
-            virada = datetime.date(2026, 6, 1)
+            virada = VIRADA_DIA_1
         elif cenario == "sem_empresa_anterior":
             anterior = None
         else:
@@ -203,6 +204,74 @@ class TestDividirMedicoes:
             )
             == []
         )
+
+
+class TestViradaNoDia1:
+    """No dia 1 não há o que dividir: o mês inteiro é da empresa nova."""
+
+    @pytest.mark.parametrize("iniciais", ["EMEF", "CEI DIRET"])
+    @pytest.mark.parametrize("com_rastro", [True, False])
+    def test_medicao_do_mes_passa_para_a_empresa_nova(
+        self,
+        escola,
+        medicao_junho,
+        empresa_anterior,
+        empresa_nova,
+        iniciais,
+        com_rastro,
+    ):
+        escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais=iniciais)
+        escola.save()
+        if not com_rastro:
+            SolicitacaoMedicaoInicial.objects.filter(pk=medicao_junho.pk).update(
+                rastro_terceirizada=None
+            )
+
+        escola.lote.transferir_lote(empresa_nova, data_da_virada=VIRADA_DIA_1)
+
+        medicao = _medicoes_de_junho(escola).get()
+        assert medicao == medicao_junho
+        assert medicao.rastro_terceirizada == empresa_nova
+        assert medicao.data_inicial is None
+        assert medicao.data_final is None
+
+    def test_nao_altera_outros_meses_nem_recreio(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova
+    ):
+        maio = baker.make(
+            SolicitacaoMedicaoInicial,
+            escola=escola,
+            mes="05",
+            ano="2026",
+            rastro_terceirizada=empresa_anterior,
+        )
+        recreio = baker.make(
+            SolicitacaoMedicaoInicial,
+            escola=escola,
+            mes="06",
+            ano="2026",
+            recreio_nas_ferias=baker.make("RecreioNasFerias"),
+            rastro_terceirizada=empresa_anterior,
+        )
+
+        escola.lote.transferir_lote(empresa_nova, data_da_virada=VIRADA_DIA_1)
+
+        maio.refresh_from_db()
+        recreio.refresh_from_db()
+        assert maio.rastro_terceirizada == empresa_anterior
+        assert recreio.rastro_terceirizada == empresa_anterior
+
+    @pytest.mark.parametrize("iniciais", ["CEMEI", "EMEBS"])
+    def test_nao_altera_escola_fora_do_escopo(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova, iniciais
+    ):
+        escola.tipo_unidade = baker.make("TipoUnidadeEscolar", iniciais=iniciais)
+        escola.save()
+
+        escola.lote.transferir_lote(empresa_nova, data_da_virada=VIRADA_DIA_1)
+
+        medicao_junho.refresh_from_db()
+        assert medicao_junho.rastro_terceirizada == empresa_anterior
 
 
 class TestTransferirLote:
