@@ -556,7 +556,7 @@ def relatorio_dieta_especial_conteudo(solicitacao, request=None):
             LogSolicitacoesUsuario.CODAE_AUTORIZOU_CANCELAMENTO_DIETA_ESPECIAL,
         ]
     ]
-    usuario = request.user
+    usuario = request.user if request else None
     html_string = render_to_string(
         "solicitacao_dieta_especial.html",
         {
