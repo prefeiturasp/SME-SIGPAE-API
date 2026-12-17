@@ -57,6 +57,9 @@ def test_class_css():
     solicitacao_codae_quest = FakeSolicitacao(
         status_dic.get(LogSolicitacoesUsuario.CODAE_QUESTIONOU)
     )
+    solicitacao_transferida = FakeSolicitacao(
+        status_dic.get(LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE)
+    )
 
     assert class_css(solicitacao_terc_quest) == "questioned"
     assert class_css(solicitacao_dre_revisou) == "active"
@@ -65,6 +68,7 @@ def test_class_css():
     assert class_css(solicitacao_codae_neg) == "disapproved"
     assert class_css(solicitacao_escola_canc) == "cancelled"
     assert class_css(solicitacao_codae_quest) == "questioned"
+    assert class_css(solicitacao_transferida) == "active"
 
 
 def test_fim_de_fluxo():

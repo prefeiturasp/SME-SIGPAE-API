@@ -14,7 +14,7 @@
         <p style="font-size: 14px; margin: 0;">Nº DA SOLICITAÇÃO</p>
       </div>
       <div class="col-5">
-        <p>Escola Solicitante:</p>
+        <p>{% if solicitacao.dieta_origem %}Unidade Educacional de Atendimento:{% else %}Escola Solicitante:{% endif %}</p>
         <p><b>{{ escola.nome }}</b></p>
       </div>
       <div class="col-2">

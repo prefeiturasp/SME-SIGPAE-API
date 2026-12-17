@@ -509,12 +509,24 @@ def relatorio_alteracao_alimentacao_cemei(request, solicitacao):  # noqa C901
     )
 
 
+def _escola_relatorio_dieta(solicitacao):
+    if solicitacao.tipo_solicitacao == "COMUM" and not solicitacao.dieta_origem_id:
+        return solicitacao.rastro_escola
+    return solicitacao.escola_destino
+
+
+def _nome_escola_dieta_origem(solicitacao):
+    if not solicitacao.dieta_origem_id:
+        return None
+    if not solicitacao.dieta_origem or not solicitacao.dieta_origem.rastro_escola:
+        return None
+    return solicitacao.dieta_origem.rastro_escola.nome
+
+
 def relatorio_dieta_especial_conteudo(solicitacao, request=None):
-    if solicitacao.tipo_solicitacao == "COMUM":
-        escola = solicitacao.rastro_escola
-    else:
-        escola = solicitacao.escola_destino
+    escola = _escola_relatorio_dieta(solicitacao)
     escola_origem = solicitacao.rastro_escola
+    nome_escola_dieta_origem = _nome_escola_dieta_origem(solicitacao)
     logs = solicitacao.logs
     if solicitacao.logs.filter(
         status_evento=LogSolicitacoesUsuario.INICIO_FLUXO_INATIVACAO
@@ -555,6 +567,7 @@ def relatorio_dieta_especial_conteudo(solicitacao, request=None):
             "fluxo": fluxo,
             "width": get_width(fluxo, solicitacao.logs),
             "logs": formata_logs(logs),
+            "nome_escola_dieta_origem": nome_escola_dieta_origem,
             "eh_importado": eh_importado,
             "foto_aluno": solicitacao.aluno.foto_aluno_base64,
             "justificativa_cancelamento": (
