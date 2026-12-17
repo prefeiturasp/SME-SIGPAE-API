@@ -813,7 +813,23 @@ def test_valida_ocorrencia_obrigatoria_erro_quando_imr_sem_ocorrencia(escola):
     ]
 
 
-def test_valida_ocorrencia_obrigatoria_permite_quando_ha_pdf_e_excel(escola):
+@pytest.mark.parametrize(
+    "extensao, tipo",
+    [
+        ("xls", "application/vnd.ms-excel"),
+        (
+            "xlsx",
+            (
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            ),
+        ),
+        ("xlsm", "application/vnd.ms-excel.sheet.macroEnabled.12"),
+    ],
+)
+def test_valida_ocorrencia_obrigatoria_permite_quando_ha_pdf_e_excel(
+    escola, extensao, tipo
+):
     _cria_contrato_imr(escola)
     solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
     contexto = _serializer_finalizacao_context()
@@ -824,14 +840,16 @@ def test_valida_ocorrencia_obrigatoria_permite_quando_ha_pdf_e_excel(escola):
                 "base64": "data:application/pdf;base64,JVBERi0xLjQKVGVzdGU=",
             },
             {
-                "nome": "ocorrencias.xls",
-                "base64": "data:application/vnd.ms-excel;base64,UGxhbmlsaGE=",
+                "nome": f"ocorrencias.{extensao}",
+                "base64": f"data:{tipo};base64,UGxhbmlsaGE=",
             },
         ]
     )
     serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
 
-    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
+    serializer._valida_ocorrencia_obrigatoria(
+        solicitacao, {"com_ocorrencias": True}
+    )
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
@@ -840,7 +858,9 @@ def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
         context=_serializer_finalizacao_context()
     )
 
-    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
+    serializer._valida_ocorrencia_obrigatoria(
+        solicitacao, {"com_ocorrencias": True}
+    )
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_sem_finalizacao(escola):
@@ -850,4 +870,124 @@ def test_valida_ocorrencia_obrigatoria_ignora_sem_finalizacao(escola):
         context=_serializer_finalizacao_context(finaliza_medicao=False)
     )
 
-    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
+    serializer._valida_ocorrencia_obrigatoria(
+        solicitacao, {"com_ocorrencias": True}
+    )
+
+
+@pytest.mark.parametrize("dados", [{"com_ocorrencias": False}, {}])
+def test_valida_ocorrencia_obrigatoria_dispensa_anexos_sem_ocorrencias(
+    escola, dados
+):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context()
+    )
+
+    resultado = serializer._valida_ocorrencia_obrigatoria(solicitacao, dados)
+
+    assert resultado is None
+
+
+def test_valida_ocorrencia_obrigatoria_ignora_contrato_imr_encerrado(escola):
+    contrato = _cria_contrato_imr(escola)
+    contrato.encerrado = True
+    contrato.save(update_fields=["encerrado"])
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(
+        context=_serializer_finalizacao_context()
+    )
+
+    serializer._valida_ocorrencia_obrigatoria(
+        solicitacao, {"com_ocorrencias": True}
+    )
+
+
+def test_valida_ocorrencia_obrigatoria_ignora_finalizacao_nao_informada(
+    escola,
+):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    contexto = _serializer_finalizacao_context()
+    contexto["request"].data.pop("finaliza_medicao")
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
+
+    serializer._valida_ocorrencia_obrigatoria(
+        solicitacao, {"com_ocorrencias": True}
+    )
+
+
+def test_valida_ocorrencia_obrigatoria_rejeita_json_invalido(escola):
+    _cria_contrato_imr(escola)
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
+    contexto = _serializer_finalizacao_context()
+    contexto["request"].data["anexos"] = "json invalido"
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
+
+    with pytest.raises(serializers.ValidationError) as erro:
+        serializer._valida_ocorrencia_obrigatoria(
+            solicitacao, {"com_ocorrencias": True}
+        )
+
+    assert erro.value.detail == {"anexos": "Formato inválido para os anexos."}
+
+
+@pytest.mark.parametrize(
+    "tipo_anexo, mensagens",
+    [
+        (
+            None,
+            [
+                "Falta anexar o arquivo em PDF",
+                "Falta anexar o arquivo em Excel",
+            ],
+        ),
+        ("pdf", ["Falta anexar o arquivo em Excel"]),
+        ("xls", ["Falta anexar o arquivo em PDF"]),
+    ],
+)
+def test_finaliza_medicao_imr_preserva_status_quando_faltam_anexos(
+    escola, tipo_anexo, mensagens
+):
+    _cria_contrato_imr(escola)
+    fluxo = SolicitacaoMedicaoInicial.workflow_class
+    status_inicial = fluxo.MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE
+    solicitacao = SolicitacaoMedicaoInicialFactory.create(
+        escola=escola,
+        recreio_nas_ferias=None,
+        status=status_inicial,
+    )
+    contexto = _serializer_finalizacao_context()
+    anexos = []
+    if tipo_anexo == "pdf":
+        anexos.append(
+            {
+                "nome": "ocorrencias.pdf",
+                "base64": "data:application/pdf;base64,JVBERi0xLjQKVGVzdGU=",
+            }
+        )
+    elif tipo_anexo == "xls":
+        anexos.append(
+            {
+                "nome": "ocorrencias.xls",
+                "base64": "data:application/vnd.ms-excel;base64,UGxhbmlsaGE=",
+            }
+        )
+    contexto["request"].data["anexos"] = json.dumps(anexos)
+    serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
+
+    with patch.object(solicitacao, "ue_envia") as enviar_medicao:
+        with pytest.raises(serializers.ValidationError) as erro:
+            serializer._finaliza_medicao_se_necessario(
+                solicitacao, {"com_ocorrencias": True}, None
+            )
+
+        enviar_medicao.assert_not_called()
+
+    assert erro.value.detail == [
+        {"periodo_escolar": "OCORRENCIAS", "erro": mensagem}
+        for mensagem in mensagens
+    ]
+    solicitacao.refresh_from_db()
+    assert solicitacao.status == status_inicial
