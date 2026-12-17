@@ -4273,6 +4273,30 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span> <span class="o">=</span> <span class="n">escola</span><span class="o">.</span><span class="n">lote</span><span class="o">.</span><span class="n">terceirizada</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
 
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_eh_alteracao_ue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">tipo_solicitacao</span> <span class="o">==</span> <span class="n">constants</span><span class="o">.</span><span class="n">TIPO_SOLICITACAO_DIETA</span><span class="p">[</span><span class="s2">"ALTERACAO_UE"</span><span class="p">]</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">terceirizada_atendimento</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Empresa responsável por atender o aluno.</span>
+
+<span class="sd">        Na Alteração de U.E é a empresa da escola de destino. O rastro guarda a</span>
+<span class="sd">        empresa da escola de origem, que continua responsável pela dieta original.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eh_alteracao_ue</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span>
+        <span class="n">escola</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">escola_destino</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">escola</span> <span class="ow">or</span> <span class="n">escola</span><span class="o">.</span><span class="n">eh_parceira</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">escola</span><span class="o">.</span><span class="n">lote</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">escola</span><span class="o">.</span><span class="n">lote</span><span class="o">.</span><span class="n">terceirizada</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_emails_terceirizada_atendimento</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">terceirizada</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">terceirizada_atendimento</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_eh_alteracao_ue</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">terceirizada</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="k">return</span> <span class="n">terceirizada</span><span class="o">.</span><span class="n">emails_por_modulo</span><span class="p">(</span><span class="n">MODULO_DIETA_ESPECIAL</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">termina</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">usuario</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ativo</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">workflow_class</span><span class="o">.</span><span class="n">CODAE_AUTORIZADO</span><span class="p">,</span>
@@ -4323,9 +4347,7 @@
 <span class="sd">        """</span>
         <span class="n">escola</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rastro_escola</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">emails_terceirizada</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span><span class="o">.</span><span class="n">emails_por_modulo</span><span class="p">(</span>
-                <span class="n">MODULO_DIETA_ESPECIAL</span>
-            <span class="p">)</span>
+            <span class="n">emails_terceirizada</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emails_terceirizada_atendimento</span><span class="p">()</span>
             <span class="n">email_escola_eol</span> <span class="o">=</span> <span class="p">[</span><span class="n">escola</span><span class="o">.</span><span class="n">contato</span><span class="o">.</span><span class="n">email</span><span class="p">]</span>
             <span class="n">email_lista</span> <span class="o">=</span> <span class="n">emails_terceirizada</span> <span class="o">+</span> <span class="n">email_escola_eol</span>
         <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
@@ -4358,9 +4380,7 @@
         <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
             <span class="n">email_escola_destino_eol</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">emails_terceirizadas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span><span class="o">.</span><span class="n">emails_por_modulo</span><span class="p">(</span>
-                <span class="n">MODULO_DIETA_ESPECIAL</span>
-            <span class="p">)</span>
+            <span class="n">emails_terceirizadas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emails_terceirizada_atendimento</span><span class="p">()</span>
         <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
             <span class="n">emails_terceirizadas</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">return</span> <span class="n">email_escola_destino_eol</span> <span class="o">+</span> <span class="n">emails_terceirizadas</span>
@@ -4369,9 +4389,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_partes_interessadas_codae_cancela</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">escola</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">escola_destino</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">emails_terceirizadas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span><span class="o">.</span><span class="n">emails_por_modulo</span><span class="p">(</span>
-                <span class="n">MODULO_DIETA_ESPECIAL</span>
-            <span class="p">)</span>
+            <span class="n">emails_terceirizadas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_emails_terceirizada_atendimento</span><span class="p">()</span>
             <span class="n">email_escola_eol</span> <span class="o">=</span> <span class="p">[</span><span class="n">escola</span><span class="o">.</span><span class="n">contato</span><span class="o">.</span><span class="n">email</span><span class="p">]</span>
             <span class="n">email_lista</span> <span class="o">=</span> <span class="n">emails_terceirizadas</span> <span class="o">+</span> <span class="n">email_escola_eol</span>
         <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
