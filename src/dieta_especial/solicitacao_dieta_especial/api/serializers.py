@@ -222,6 +222,7 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     motivo_negacao = MotivoNegacaoSerializer()
     motivo_alteracao_ue = MotivoAlteracaoUESerializer()
     substituicoes = serializers.SerializerMethodField()
+    numero_solicitacao_dieta_origem = serializers.ReadOnlyField()
 
     tem_solicitacao_cadastro_produto = serializers.SerializerMethodField()
     protocolo_padrao = serializers.SlugRelatedField(
@@ -277,6 +278,8 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "conferido",
             "eh_importado",
             "dieta_alterada",
+            "dieta_origem",
+            "numero_solicitacao_dieta_origem",
             "dieta_para_recreio_ferias",
         )
 
