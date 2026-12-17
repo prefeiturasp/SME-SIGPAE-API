@@ -1,5 +1,6 @@
 import calendar
 import datetime
+from unittest.mock import patch
 
 import pytest
 from dateutil.relativedelta import relativedelta
@@ -493,6 +494,49 @@ class TestMesReferenciaPorTerceirizada:
         assert uuids == {str(solicitacao.uuid) for solicitacao in esperadas}
         assert str(medicoes.uuid) in uuids
         assert len(uuids) == 2
+
+    def _gerar_relatorio_unificado(self, client, escola, parametros_extras=""):
+        grupo = baker.make("GrupoUnidadeEscolar")
+        grupo.tipos_unidades.set([escola.tipo_unidade])
+        with patch(
+            "src.medicao_inicial.api.viewsets.gera_pdf_relatorio_unificado_async.delay"
+        ) as delay:
+            response = client.get(
+                f"{self.URL}relatorio-unificado/?mes=06&ano=2026"
+                f"&status={EM_PREENCHIMENTO}"
+                f"&dre={escola.diretoria_regional.uuid}"
+                f"&grupo_escolar={grupo.uuid}{parametros_extras}"
+            )
+        return response, delay
+
+    @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
+    def test_relatorio_unificado_traz_somente_a_medicao_da_terceirizada(
+        self, request, client_autenticado_codae_medicao, medicoes, escola, empresa
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        response, delay = self._gerar_relatorio_unificado(
+            client_autenticado_codae_medicao,
+            escola,
+            f"&terceirizada_medicao_dividida={terceirizada.uuid}",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        esperada = _medicoes_de_junho(escola).get(rastro_terceirizada=terceirizada)
+        assert delay.call_args.kwargs["ids_solicitacoes"] == [esperada.uuid]
+
+    def test_relatorio_unificado_sem_terceirizada_traz_todas_as_medicoes_do_mes(
+        self, client_autenticado_codae_medicao, medicoes, escola
+    ):
+        response, delay = self._gerar_relatorio_unificado(
+            client_autenticado_codae_medicao, escola
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert set(delay.call_args.kwargs["ids_solicitacoes"]) == set(
+            _medicoes_de_junho(escola).values_list("uuid", flat=True)
+        )
+        assert len(delay.call_args.kwargs["ids_solicitacoes"]) == 2
 
     def test_dashboard_sem_terceirizada_traz_todas_as_medicoes_do_mes(
         self, client_autenticado_codae_medicao, medicoes
