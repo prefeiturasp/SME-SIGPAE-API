@@ -926,7 +926,7 @@ class SolicitacaoMedicaoInicialViewSet(
         else:
             filtros["recreio_nas_ferias__isnull"] = True
 
-        query_set = (
+        query_set = self._filtrar_medicoes_divididas_por_terceirizada(
             self._solicitacoes_acessiveis()
             .filter(**filtros)
             .exclude(
