@@ -462,6 +462,10 @@ class UsuarioEmpresaGenerico(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         usuario = request.user
+        if usuario.vinculo_atual.instituicao == getattr(
+            obj, "terceirizada_atendimento", None
+        ):
+            return True
         # TODO: ver uma melhor forma de organizar esse try-except
         try:  # solicitacoes normais
             retorno = usuario.vinculo_atual.instituicao in [
@@ -643,8 +647,9 @@ class PermissaoParaRecuperarDietaEspecial(BasePermission):
             ]
         elif isinstance(usuario.vinculo_atual.instituicao, Terceirizada):
             return usuario.vinculo_atual.instituicao in [
-                obj.escola.lote.terceirizada,
+                getattr(obj.escola.lote, "terceirizada", None),
                 obj.rastro_terceirizada,
+                obj.terceirizada_atendimento,
             ]
 
 

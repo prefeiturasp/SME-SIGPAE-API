@@ -25,6 +25,9 @@ from src.paineis_consolidados.models import (
     MoldeConsolidado,
     SolicitacoesCODAE,
 )
+from src.paineis_consolidados.utils.ordenacao_relatorio import (
+    ordena_pela_sequencia_de_uuids,
+)
 
 from ..perfil.models import Usuario
 from ..relatorios.utils import html_to_pdf_file
@@ -495,6 +498,9 @@ def gera_xls_relatorio_solicitacoes_alimentacao_async(
             if resultado.uuid not in aux:
                 aux.append(resultado.uuid)
                 sem_uuid_repetido.append(resultado)
+        sem_uuid_repetido = ordena_pela_sequencia_de_uuids(
+            sem_uuid_repetido, uuids, lambda solicitacao: solicitacao.uuid
+        )
 
         status_ = data.get("status")
         serializer = SolicitacoesExportXLSXSerializer(
@@ -553,11 +559,12 @@ def gera_pdf_relatorio_solicitacoes_alimentacao_async(
 
     try:
         instituicao = Usuario.objects.get(username=user).vinculo_atual.instituicao
-        solicitacoes = SolicitacoesCODAE.objects.filter(uuid__in=uuids).order_by(
-            "lote_nome", "escola_nome", "terceirizada_nome"
-        )
-        solicitacoes = set(
-            list(solicitacoes.values_list("tipo_doc", "uuid").distinct())
+        solicitacoes = ordena_pela_sequencia_de_uuids(
+            SolicitacoesCODAE.objects.filter(uuid__in=uuids)
+            .values_list("tipo_doc", "uuid")
+            .distinct(),
+            uuids,
+            lambda solicitacao: solicitacao[uuid],
         )
         lista_solicitacoes_dict = []
         for solicitacao in solicitacoes:
@@ -570,13 +577,6 @@ def gera_pdf_relatorio_solicitacoes_alimentacao_async(
                     instituicao,
                 )
             )
-        lista_solicitacoes_dict = sorted(
-            lista_solicitacoes_dict,
-            key=lambda solicitacao_: (
-                solicitacao_["lote"],
-                solicitacao_["unidade_educacional"],
-            ),
-        )
         arquivo = build_pdf(lista_solicitacoes_dict, status)
         atualiza_central_download(obj_central_download, nome_arquivo, arquivo)
     except Exception as e:
