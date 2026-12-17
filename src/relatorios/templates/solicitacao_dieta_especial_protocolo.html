@@ -93,7 +93,7 @@
         <th scope="col" class="w-30">Classificação da Dieta Especial</th>
       </tr>
       <tr style="height: 2em">
-        <td>{{ solicitacao.data_inicio|date:"SHORT_DATE_FORMAT"|default:'Sem data de início' }}</td>
+        <td>{{ data_autorizacao|date:"SHORT_DATE_FORMAT"|default:'Sem data de início' }}</td>
         <td>{{ solicitacao.data_termino|date:"SHORT_DATE_FORMAT"|default:'Sem data de término' }}</td>
         <td>{{ solicitacao.classificacao }}</td>
       </tr>
@@ -109,6 +109,11 @@
       {% endif %}
     </table>
   </div>
+  {% if nome_unidade_origem_transferencia %}
+  <div class="info-transferencia-automatica">
+    Dieta Especial transferida automaticamente da Unidade Educacional {{ nome_unidade_origem_transferencia }}
+  </div>
+  {% endif %}
   <h5>
     {% if solicitacao.nome_protocolo %}{{ solicitacao.nome_protocolo | upper }}{% elif solicitacao.protocolo_padrao %}{{ solicitacao.protocolo_padrao.nome_protocolo | upper }}{% endif %}
   </h5>

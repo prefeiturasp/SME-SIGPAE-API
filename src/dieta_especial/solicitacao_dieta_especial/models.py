@@ -302,6 +302,14 @@ class SolicitacaoDietaEspecial(
         "self", blank=True, null=True, on_delete=models.CASCADE
     )
 
+    dieta_origem = models.ForeignKey(
+        "self",
+        blank=True,
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="dietas_geradas_por_transferencia",
+    )
+
     data_inicio = models.DateField(null=True, blank=True)
 
     tipo_solicitacao = models.CharField(
@@ -547,6 +555,13 @@ class SolicitacaoDietaEspecial(
             QuerySet[Anexo]: Queryset com os anexos da solicitação.
         """
         return self.anexo_set.all()
+
+    @property
+    def numero_solicitacao_dieta_origem(self) -> str | None:
+        """Retorna o número externo da dieta de origem da transferência automática."""
+        if not self.dieta_origem:
+            return None
+        return self.dieta_origem.id_externo
 
     @property
     def numero_alunos(self) -> str:

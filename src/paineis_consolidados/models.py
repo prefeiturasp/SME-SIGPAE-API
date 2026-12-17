@@ -137,6 +137,7 @@ class MoldeConsolidado(models.Model, TemPrioridade, TemIdentificadorExternoAmiga
         LogSolicitacoesUsuario.INICIO_FLUXO,
         LogSolicitacoesUsuario.INICIO_FLUXO_ALTERACAO_UE_DIETA_ESPECIAL,
         LogSolicitacoesUsuario.CODAE_AUTORIZOU_ALTERACAO_UE_DIETA_ESPECIAL,
+        LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE,
     ]
 
     NEGADOS_STATUS_DIETA_ESPECIAL = [

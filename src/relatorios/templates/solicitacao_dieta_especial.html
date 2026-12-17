@@ -47,12 +47,19 @@
             {% endif %}
           </div>
           <div class="col-10">
+            {% with periodo=solicitacao.aluno.periodo %}
             <table>
               <tr>
                 <th scope="col" class="w-25">Cód. EOL do Aluno</th>
+                {% if solicitacao.status == 'CODAE_AUTORIZADO' and solicitacao.ativo and not solicitacao.dieta_alterada and periodo %}
+                  <th scope="col" class="w-25">Período</th>
+                {% endif %}
               </tr>
               <tr>
                 <td>{{ solicitacao.aluno.codigo_eol }}</td>
+                {% if solicitacao.status == 'CODAE_AUTORIZADO' and solicitacao.ativo and not solicitacao.dieta_alterada and periodo %}
+                  <td>{{ periodo|title }}</td>
+                {% endif %}
               </tr>
               <tr>
                 <th scope="col" class="w-25">Nome completo do Aluno</th>
@@ -63,6 +70,7 @@
                   <td>{{ solicitacao.aluno.data_nascimento|date:"SHORT_DATE_FORMAT" }}</td>
               </tr>
             </table>
+            {% endwith %}
           </div>
         </div>
       {% endif %}

@@ -163,7 +163,9 @@ class LogSolicitacoesUsuario(models.Model):
         RELATORIO_EM_PREENCHIMENTO,
         RELATORIO_CORRIGIDO_PELA_SUPERVISAO,
         RELATORIO_APROVADO,
-    ) = range(127)
+        # DIETA ESPECIAL - TRANSFERÊNCIA AUTOMÁTICA
+        TRANSFERIDA_AUTOMATICAMENTE,
+    ) = range(128)
 
     STATUS_POSSIVEIS = (
         (INICIO_FLUXO, "Solicitação Realizada"),
@@ -377,6 +379,7 @@ class LogSolicitacoesUsuario(models.Model):
             "Relatório corrigido pela Supervisão",
         ),
         (RELATORIO_APROVADO, "Relatório aprovado"),
+        (TRANSFERIDA_AUTOMATICAMENTE, "Transferida automaticamente"),
     )
     (  # DA ESCOLA
         SOLICITACAO_KIT_LANCHE_AVULSA,
