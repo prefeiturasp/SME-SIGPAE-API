@@ -22,6 +22,7 @@ def escola_permite_busca_frequencia(escola: Escola) -> bool:
 def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial | None:     
     """
     Busca a última medição aprovada pela CODAE para a escola.
+    
     Em caso de empate ( 2 ou mais medições no mesmo mês/ano ), considera a data de criação
     mais recente. A data de aprovação pela CODAE não é utilizada
     na ordenação.
@@ -43,6 +44,9 @@ def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial 
 def buscar_maior_frequencia(solicitacao: SolicitacaoMedicaoInicial) -> int | None:
     """
     Busca a maior frequência registrada para a solicitação de medição inicial.
+
+    Nos CEIs, compara os registros de todas as faixas etárias e
+    retorna o maior valor encontrado.
     """
     resultado = (
         ValorMedicao.objects.filter(
