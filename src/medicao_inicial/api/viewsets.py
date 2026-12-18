@@ -207,6 +207,11 @@ from .serializers_create import (
     SolicitacaoMedicaoInicialCreateSerializer,
 )
 
+from src.medicao_inicial.services.anexos_ocorrencia import (
+    escola_possui_imr,
+    validar_anexos_ocorrencia,
+)
+
 calendario = BrazilSaoPauloCity()
 
 DEFAULT_PAGE = 1
@@ -1571,10 +1576,18 @@ class SolicitacaoMedicaoInicialViewSet(
             SolicitacaoMedicaoInicial.workflow_class.MEDICAO_CORRECAO_SOLICITADA_CODAE
         )
         try:
-            anexos_processados = process_anexos_from_request(request)
-            com_ocorrencias = request.data.get("com_ocorrencias", None)
+            com_ocorrencias = request.data.get("com_ocorrencias")
             justificativa = request.data.get("justificativa", "")
-            if com_ocorrencias == "true" and anexos_processados:
+
+            possui_ocorrencias = com_ocorrencias in (True, "true")
+
+            if possui_ocorrencias and escola_possui_imr(
+                solicitacao_medicao_inicial.escola
+            ):
+                validar_anexos_ocorrencia(request.data.get("anexos"))
+
+            anexos_processados = process_anexos_from_request(request)
+            if possui_ocorrencias and anexos_processados:
                 solicitacao_medicao_inicial.com_ocorrencias = True
                 atualizar_anexos_ocorrencia(
                     anexos_processados, solicitacao_medicao_inicial
