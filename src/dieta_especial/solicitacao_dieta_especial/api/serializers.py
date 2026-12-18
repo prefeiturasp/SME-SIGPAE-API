@@ -222,6 +222,8 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     motivo_negacao = MotivoNegacaoSerializer()
     motivo_alteracao_ue = MotivoAlteracaoUESerializer()
     substituicoes = serializers.SerializerMethodField()
+    numero_solicitacao_dieta_origem = serializers.ReadOnlyField()
+    nome_escola_dieta_origem = serializers.SerializerMethodField()
 
     tem_solicitacao_cadastro_produto = serializers.SerializerMethodField()
     protocolo_padrao = serializers.SlugRelatedField(
@@ -233,6 +235,11 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     def get_substituicoes(self, obj):
         substituicoes = obj.substituicoes.order_by("alimento__nome")
         return SubstituicaoAlimentoSerializer(substituicoes, many=True).data
+
+    def get_nome_escola_dieta_origem(self, obj):
+        if obj.dieta_origem and obj.dieta_origem.rastro_escola:
+            return obj.dieta_origem.rastro_escola.nome
+        return None
 
     def get_tem_solicitacao_cadastro_produto(self, obj):
         return SolicitacaoCadastroProdutoDieta.objects.filter(
@@ -277,6 +284,9 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "conferido",
             "eh_importado",
             "dieta_alterada",
+            "dieta_origem",
+            "numero_solicitacao_dieta_origem",
+            "nome_escola_dieta_origem",
             "dieta_para_recreio_ferias",
         )
 

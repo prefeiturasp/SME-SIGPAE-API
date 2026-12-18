@@ -9,33 +9,42 @@
   <div>
     <ul class="progressbar-titles">
       {% for status in fluxo|or_logs:logs %}
-      <li style="width: {{ width }}">
-        {% if logs|index_exists:forloop.counter %}
-        {{ logs|get_element_by_index:forloop.counter0|get_attribute:'status_evento_explicacao' }}
-        {% else %}{{ status.titulo }}{% endif %}
-        {% endfor %}
+        <li style="width: {{ width }}">
+          {% if logs|index_exists:forloop.counter %}
+            {% with log=logs|get_element_by_index:forloop.counter0 %}
+              {{ log.status_evento_explicacao }}
+            {% endwith %}
+          {% else %}{{ status.titulo }}{% endif %}
+        </li>
+      {% endfor %}
     </ul>
     <ul class="progressbar">
       {% for status in fluxo|or_logs:logs %}
-      <li class="{% if logs|index_exists:forloop.counter %}
-                {{ logs|get_element_by_index:forloop.counter0|class_css }}
-                {% else %}{% if logs|fim_de_fluxo %} {% else %}pending{% endif %}{% endif %}"
-          style="width: {{ width }}">
-        {% if logs|index_exists:forloop.counter %}
-        {{ logs|get_element_by_index:forloop.counter0|get_attribute:'criado_em' }}
-        <br/>
-        <span>
-          {% if logs|get_element_by_index:forloop.counter0|get_attribute:'status_evento_explicacao' == 'CODAE negou' and tipo_usuario|check_tipo_usuario %}
-          {% else %}
-            {% if eh_importado|check_importada %}
-            RF: {{ logs|get_element_by_index:forloop.counter0|get_attribute:'usuario'|get_attribute:'registro_funcional' }}
-            <br/>
-            {% endif %}
-            {{ logs|get_element_by_index:forloop.counter0|get_attribute:'usuario'|get_attribute:'nome' }}
+        <li class="{% if logs|index_exists:forloop.counter %}
+                  {{ logs|get_element_by_index:forloop.counter0|class_css }}
+                  {% else %}{% if logs|fim_de_fluxo %} {% else %}pending{% endif %}{% endif %}"
+            style="width: {{ width }}">
+          {% if logs|index_exists:forloop.counter %}
+            {% with log=logs|get_element_by_index:forloop.counter0 %}
+              {{ log.criado_em }}
+              <br/>
+              <span>
+                {% if log.status_evento_explicacao == 'Solicitação Realizada' and solicitacao.dieta_origem %}
+                  {{ nome_escola_dieta_origem }}
+                {% elif log.status_evento_explicacao == 'CODAE negou' and tipo_usuario|check_tipo_usuario %}
+                {% else %}
+                  {% if log.status_evento_explicacao != 'Transferida automaticamente' %}
+                    {% if eh_importado|check_importada and log.usuario.registro_funcional %}
+                      RF: {{ log.usuario.registro_funcional }}
+                      <br/>
+                    {% endif %}
+                  {% endif %}
+                  {{ log.usuario.nome }}
+                {% endif %}
+              </span>
+            {% endwith %}
           {% endif %}
-        </span>
-        {% endif %}
-      </li>
+        </li>
       {% endfor %}
     </ul>
   </div>

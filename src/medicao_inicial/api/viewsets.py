@@ -207,6 +207,11 @@ from .serializers_create import (
     SolicitacaoMedicaoInicialCreateSerializer,
 )
 
+from src.medicao_inicial.services.anexos_ocorrencia import (
+    escola_possui_imr,
+    validar_anexos_ocorrencia,
+)
+
 calendario = BrazilSaoPauloCity()
 
 DEFAULT_PAGE = 1
@@ -382,7 +387,33 @@ class DiaSobremesaDoceViewSet(ViewSetActionPermissionMixin, ModelViewSet):
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class RestringeMedicoesDaTerceirizadaMixin:
+    """Impede a Terceirizada de acessar medições de outra empresa."""
+
+    campo_solicitacao = "solicitacao_medicao_inicial"
+
+    def _eh_terceirizada(self):
+        return self.request.user.tipo_usuario == "terceirizada"
+
+    def _solicitacoes_acessiveis(self):
+        queryset = SolicitacaoMedicaoInicial.objects.all()
+        if not self._eh_terceirizada():
+            return queryset
+        return queryset.visiveis_para_terceirizada(
+            self.request.user.vinculo_atual.instituicao
+        )
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if not self._eh_terceirizada():
+            return queryset
+        return queryset.filter(
+            **{f"{self.campo_solicitacao}__in": self._solicitacoes_acessiveis()}
+        )
+
+
 class SolicitacaoMedicaoInicialViewSet(
+    RestringeMedicoesDaTerceirizadaMixin,
     mixins.RetrieveModelMixin,
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -405,7 +436,7 @@ class SolicitacaoMedicaoInicialViewSet(
     filterset_class = SolicitacaoMedicaoInicialFilter
 
     def get_queryset(self):
-        return self.filter_queryset(self.queryset)
+        return self.filter_queryset(self._solicitacoes_acessiveis())
 
     def get_serializer_class(self):
         if self.action in ["create", "update", "partial_update"]:
@@ -816,7 +847,9 @@ class SolicitacaoMedicaoInicialViewSet(
     def historico_ocorrencias_pdf(self, request):
         user = request.user.get_username()
         uuid_sol_medicao = request.query_params["uuid"]
-        solicitacao = SolicitacaoMedicaoInicial.objects.get(uuid=uuid_sol_medicao)
+        solicitacao = get_object_or_404(
+            self._solicitacoes_acessiveis(), uuid=uuid_sol_medicao
+        )
         gera_pdf_historico_ocorrencias_medicao_inicial_async.delay(
             user=user,
             nome_arquivo=f"Relatório Historico Medição Inicial Com Ocorrencia - {solicitacao.escola.nome_historico(solicitacao.data_referencia)} - "
@@ -832,7 +865,9 @@ class SolicitacaoMedicaoInicialViewSet(
     def relatorio_pdf(self, request):
         user = request.user.get_username()
         uuid_sol_medicao = request.query_params["uuid"]
-        solicitacao = SolicitacaoMedicaoInicial.objects.get(uuid=uuid_sol_medicao)
+        solicitacao = get_object_or_404(
+            self._solicitacoes_acessiveis(), uuid=uuid_sol_medicao
+        )
         sufixo_recreio = " Recreio nas Férias" if solicitacao.recreio_nas_ferias else ""
         sufixo_empresa = (
             f" ({solicitacao.rastro_terceirizada.razao_social})"
@@ -896,8 +931,12 @@ class SolicitacaoMedicaoInicialViewSet(
         else:
             filtros["recreio_nas_ferias__isnull"] = True
 
-        query_set = SolicitacaoMedicaoInicial.objects.filter(**filtros).exclude(
-            medicoes__status=SolicitacaoMedicaoInicial.workflow_class.MEDICAO_SEM_LANCAMENTOS
+        query_set = (
+            self._solicitacoes_acessiveis()
+            .filter(**filtros)
+            .exclude(
+                medicoes__status=SolicitacaoMedicaoInicial.workflow_class.MEDICAO_SEM_LANCAMENTOS
+            )
         )
         tipos_de_unidade_do_grupo = [
             tipo_unidade.iniciais
@@ -1035,7 +1074,8 @@ class SolicitacaoMedicaoInicialViewSet(
         ).filter(Q(data_inicial__lte=data_referencia) | Q(data_inicial__isnull=True))
 
         solicitacoes_com_filtro = (
-            SolicitacaoMedicaoInicial.objects.filter(**filtros)
+            self._solicitacoes_acessiveis()
+            .filter(**filtros)
             .annotate(tem_historico_valido=Exists(historico_valido))
             .filter(
                 Q(tem_historico_valido=True)
@@ -1096,7 +1136,7 @@ class SolicitacaoMedicaoInicialViewSet(
     )
     def periodos_grupos_medicao(self, request):
         uuid = request.query_params.get("uuid_solicitacao")
-        solicitacao = SolicitacaoMedicaoInicial.objects.get(uuid=uuid)
+        solicitacao = get_object_or_404(self._solicitacoes_acessiveis(), uuid=uuid)
         retorno = []
         for medicao in solicitacao.medicoes.all():
             nome = medicao.nome_periodo_grupo
@@ -1536,10 +1576,18 @@ class SolicitacaoMedicaoInicialViewSet(
             SolicitacaoMedicaoInicial.workflow_class.MEDICAO_CORRECAO_SOLICITADA_CODAE
         )
         try:
-            anexos_processados = process_anexos_from_request(request)
-            com_ocorrencias = request.data.get("com_ocorrencias", None)
+            com_ocorrencias = request.data.get("com_ocorrencias")
             justificativa = request.data.get("justificativa", "")
-            if com_ocorrencias == "true" and anexos_processados:
+
+            possui_ocorrencias = com_ocorrencias in (True, "true")
+
+            if possui_ocorrencias and escola_possui_imr(
+                solicitacao_medicao_inicial.escola
+            ):
+                validar_anexos_ocorrencia(request.data.get("anexos"))
+
+            anexos_processados = process_anexos_from_request(request)
+            if possui_ocorrencias and anexos_processados:
                 solicitacao_medicao_inicial.com_ocorrencias = True
                 atualizar_anexos_ocorrencia(
                     anexos_processados, solicitacao_medicao_inicial
@@ -1776,7 +1824,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        solicitacao = SolicitacaoMedicaoInicial.objects.filter(uuid=uuid).first()
+        solicitacao = self._solicitacoes_acessiveis().filter(uuid=uuid).first()
         if not solicitacao:
             return Response(
                 {"detail": "A solicitação não foi encontrada."},
@@ -1842,9 +1890,13 @@ class DataFinalizaMedicaoDezembroViewSet(GenericViewSet):
 
 
 class ValorMedicaoViewSet(
-    mixins.ListModelMixin, mixins.DestroyModelMixin, GenericViewSet
+    RestringeMedicoesDaTerceirizadaMixin,
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    GenericViewSet,
 ):
     lookup_field = "uuid"
+    campo_solicitacao = "medicao__solicitacao_medicao_inicial"
     queryset = ValorMedicao.objects.all()
     serializer_class = ValorMedicaoSerializer
     filter_backends = (filters.DjangoFilterBackend,)
@@ -1852,7 +1904,7 @@ class ValorMedicaoViewSet(
     pagination_class = None
 
     def destroy(self, request, *args, **kwargs):
-        instance = ValorMedicao.objects.get(uuid=kwargs.get("uuid"))
+        instance = get_object_or_404(self.get_queryset(), uuid=kwargs.get("uuid"))
         medicao = instance.medicao
         self.perform_destroy(instance)
         if not medicao.valores_medicao.all().exists():
@@ -1861,6 +1913,7 @@ class ValorMedicaoViewSet(
 
 
 class MedicaoViewSet(
+    RestringeMedicoesDaTerceirizadaMixin,
     mixins.RetrieveModelMixin,
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -1874,6 +1927,11 @@ class MedicaoViewSet(
         if self.action == "dre_aprova_medicao":
             return MedicaoSerializer
         return MedicaoCreateUpdateSerializer
+
+    def perform_create(self, serializer):
+        solicitacao = serializer.validated_data["solicitacao_medicao_inicial"]
+        get_object_or_404(self._solicitacoes_acessiveis(), pk=solicitacao.pk)
+        serializer.save()
 
     @action(
         detail=True,
@@ -2182,6 +2240,7 @@ class MedicaoViewSet(
 
 
 class OcorrenciaViewSet(
+    RestringeMedicoesDaTerceirizadaMixin,
     mixins.RetrieveModelMixin,
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -2522,7 +2581,10 @@ class PermissaoLancamentoEspecialViewSet(ModelViewSet):
         return Response(data)
 
 
-class DiasParaCorrigirViewSet(mixins.ListModelMixin, GenericViewSet):
+class DiasParaCorrigirViewSet(
+    RestringeMedicoesDaTerceirizadaMixin, mixins.ListModelMixin, GenericViewSet
+):
+    campo_solicitacao = "medicao__solicitacao_medicao_inicial"
     permission_classes = (IsAuthenticated,)
     queryset = DiaParaCorrigir.objects.filter(habilitado_correcao=True)
     serializer_class = DiaParaCorrigirSerializer
