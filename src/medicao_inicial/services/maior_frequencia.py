@@ -21,7 +21,11 @@ def escola_permite_busca_frequencia(escola: Escola) -> bool:
 
 def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial | None:     
     """
-    Busca a última medição aprovada pela CODAE para a escola."""
+    Busca a última medição aprovada pela CODAE para a escola.
+    Em caso de empate ( 2 ou mais medições no mesmo mês/ano ), considera a data de criação
+    mais recente. A data de aprovação pela CODAE não é utilizada
+    na ordenação.
+    """
     fluxo = SolicitacaoMedicaoInicial.workflow_class
     return (
         SolicitacaoMedicaoInicial.objects.filter(
