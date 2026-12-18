@@ -69,6 +69,7 @@ from .serializers.serializers import (
     TipoPerguntaParametrizacaoOcorrencia,
     UtensilioCozinhaSerializer,
     UtensilioMesaSerializer,
+    ConsultaMaiorFrequenciaSerializer,
 )
 from .serializers.serializers_create import (
     AtualizacaoOcorrenciaDiretorSerializer,
@@ -80,6 +81,12 @@ from .services import (
     excluir_ocorrencia_diretor,
     listar_ocorrencias_diretor,
     obter_ocorrencia_diretor,
+)
+
+from src.medicao_inicial.services.maior_frequencia import (
+    buscar_maior_frequencia,
+    buscar_ultima_medicao_aprovada,
+    escola_permite_busca_frequencia
 )
 
 ROTULO_TODOS_OS_RELATORIOS = "Todos os Relatórios"
@@ -525,6 +532,65 @@ class FormularioSupervisaoModelViewSet(
 
         return filtro.qs
 
+    @action(
+        detail=False,
+        methods=["GET"],
+        url_path="maior-frequencia",
+        permission_classes=[UsuarioCODAENutriSupervisao]
+    )
+    def maior_frequencia(self, request) -> Response:
+        parametros = ConsultaMaiorFrequenciaSerializer(
+            data=request.query_params
+        )
+        parametros.is_valid(raise_exception=True)
+
+        escola = get_object_or_404(
+            Escola,
+            uuid=parametros.validated_data["escola_uuid"]
+        )
+
+        if not escola_permite_busca_frequencia(escola):
+            return Response(
+                {
+                    "detail": (
+                        "A frequência desta Unidade Educacional "
+                        "deve ser preenchida manualmente."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        medicao = buscar_ultima_medicao_aprovada(escola)
+
+        if medicao is None:
+            return Response(
+                {
+                    "maior_frequencia_no_periodo": None,
+                    "mensagem": (
+                        "Não foi localizada Medição Inicial aprovada "
+                        "pela CODAE para esta Unidade Educacional."
+                    )
+                }
+            )
+
+        maior_frequencia = buscar_maior_frequencia(medicao)
+        mensagem = ""
+
+        if maior_frequencia is None:
+            mensagem = (
+                "Não foram encontrados apontamentos de frequência "
+                "na Medição Inicial aprovada pela CODAE."
+            )
+
+        return Response(
+            {
+                "maior_frequencia_no_periodo": maior_frequencia,
+                "medicao_uuid": str(medicao.uuid),
+                "mes": medicao.mes,
+                "ano": medicao.ano,
+                "mensagem": mensagem
+            }
+        )
 
 class FormularioDiretorModelViewSet(
     mixins.CreateModelMixin,
