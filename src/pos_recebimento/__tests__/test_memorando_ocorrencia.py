@@ -949,6 +949,30 @@ def test_opcoes_retorna_todos_os_cinco_status(client_diretor_ue):
     ]
 
 
+URL_LISTAGEM = "/pos-recebimento/memorandos-ocorrencia/listagem/"
+
+
+def _cria_usuario_analise(django_user_model, nome_perfil, email, registro_funcional):
+    """Cria usuário com vínculo ativo na CODAE e perfil de Análise."""
+    usuario = django_user_model.objects.create_user(
+        username=email,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+        email=email,
+        registro_funcional=registro_funcional,
+        nome="Usuário CODAE",
+    )
+    perfil = baker.make("Perfil", nome=nome_perfil, ativo=True)
+    baker.make(
+        "Vinculo",
+        usuario=usuario,
+        instituicao=baker.make("Codae"),
+        perfil=perfil,
+        data_inicial=datetime.date.today(),
+        ativo=True,
+    )
+    return usuario
+
+
 def test_listar_memorandos_isola_escola_e_concatena_multiplas_ocorrencias(
     client_diretor_ue, django_user_model, unidade_medida
 ):
@@ -991,7 +1015,7 @@ def test_listar_memorandos_isola_escola_e_concatena_multiplas_ocorrencias(
         [{"produto": "PRODUTO DE OUTRA ESCOLA"}],
     )
 
-    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    response = _post_json(client, URL_LISTAGEM, {})
 
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
@@ -1012,6 +1036,37 @@ def test_listar_memorandos_isola_escola_e_concatena_multiplas_ocorrencias(
     assert item["data_registro"] == memorando_escola.criado_em.strftime("%d/%m/%Y")
     assert item["status"] == MemorandoOcorrencia.AGUARDANDO_ANALISE
     assert item["status_display"] == "Aguardando Análise"
+    assert "dre" not in item
+    assert "ue" not in item
+
+
+def test_listar_memorandos_escola_ignora_dre_e_ues_do_body(
+    client_diretor_ue, django_user_model, unidade_medida
+):
+    """Perfis Escola ignoram dre/unidades_educacionais e só veem a própria escola."""
+    client, (usuario, escola) = client_diretor_ue
+    outro_usuario, outra_escola = _cria_usuario_escola(
+        django_user_model,
+        constants.DIRETOR_UE,
+        "diretor.outra@test.com",
+        registro_funcional="7654323",
+    )
+    meu = _cria_memorando_com_ocorrencias(
+        escola, usuario, unidade_medida, [{"produto": "ARROZ"}]
+    )
+    _cria_memorando_com_ocorrencias(
+        outra_escola, outro_usuario, unidade_medida, [{"produto": "FEIJAO"}]
+    )
+
+    body = {
+        "dre": str(outra_escola.diretoria_regional.uuid),
+        "unidades_educacionais": [str(outra_escola.uuid)],
+    }
+    response = _post_json(client, URL_LISTAGEM, body)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["uuid"] == str(meu.uuid)
 
 
 def test_listar_memorandos_administrador_ue_permitido(
@@ -1030,46 +1085,174 @@ def test_listar_memorandos_administrador_ue_permitido(
         password=constants.DJANGO_ADMIN_PASSWORD,
     )
 
-    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    response = _post_json(client, URL_LISTAGEM, {})
 
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["count"] == 1
 
 
 def test_listar_memorandos_sem_permissao_e_anonimo(client, django_user_model):
-    response_anon = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    response_anon = _post_json(client, URL_LISTAGEM, {})
     assert response_anon.status_code in (
         status.HTTP_401_UNAUTHORIZED,
         status.HTTP_403_FORBIDDEN,
     )
 
-    usuario = django_user_model.objects.create_user(
-        username="codae.listagem@test.com",
-        password=constants.DJANGO_ADMIN_PASSWORD,
-        email="codae.listagem@test.com",
+    usuario = _cria_usuario_analise(
+        django_user_model,
+        constants.DILOG_CRONOGRAMA,
+        "codae.cronograma@test.com",
         registro_funcional="9988776",
-        nome="Usuário CODAE",
-    )
-    perfil = baker.make("Perfil", nome=constants.DILOG_CRONOGRAMA, ativo=True)
-    baker.make(
-        "Vinculo",
-        usuario=usuario,
-        instituicao=baker.make("Codae"),
-        perfil=perfil,
-        data_inicial=datetime.date.today(),
-        ativo=True,
     )
     client.login(
         username=usuario.username,
         password=constants.DJANGO_ADMIN_PASSWORD,
     )
 
-    response = client.get("/pos-recebimento/memorandos-ocorrencia/")
+    response = _post_json(client, URL_LISTAGEM, {})
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert (
         response.json()["detail"]
         == "O seu perfil não tem permissão para consultar ocorrências."
     )
+
+
+@pytest.mark.parametrize(
+    "perfil",
+    [constants.DILOG_QUALIDADE, constants.COORDENADOR_CODAE_DILOG_LOGISTICA],
+)
+def test_listar_memorandos_analise_retorna_dre_e_ue(
+    client, django_user_model, unidade_medida, perfil
+):
+    """DILOG_QUALIDADE e COORDENADOR_CODAE_DILOG_LOGISTICA filtram por DRE+UEs."""
+    diretor, escola = _cria_usuario_escola(
+        django_user_model,
+        constants.DIRETOR_UE,
+        f"diretor.{perfil}@test.com",
+        registro_funcional="1111222",
+    )
+    memorando = _cria_memorando_com_ocorrencias(
+        escola, diretor, unidade_medida, [{"produto": "ARROZ"}]
+    )
+
+    usuario_analise = _cria_usuario_analise(
+        django_user_model, perfil, f"analise.{perfil}@test.com", "3344556"
+    )
+    client.login(
+        username=usuario_analise.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    body = {
+        "dre": str(escola.diretoria_regional.uuid),
+        "unidades_educacionais": [str(escola.uuid)],
+    }
+    response = _post_json(client, URL_LISTAGEM, body)
+
+    assert response.status_code == status.HTTP_200_OK
+    results = response.json()["results"]
+    assert len(results) == 1
+    item = results[0]
+    assert item["uuid"] == str(memorando.uuid)
+    assert item["dre"] == escola.diretoria_regional.nome
+    assert item["ue"] == escola.nome
+
+
+def test_listar_memorandos_analise_sem_dre_retorna_400(client, django_user_model):
+    usuario = _cria_usuario_analise(
+        django_user_model,
+        constants.DILOG_QUALIDADE,
+        "analise.sem.dre@test.com",
+        "4455667",
+    )
+    client.login(
+        username=usuario.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    response = _post_json(
+        client,
+        URL_LISTAGEM,
+        {"unidades_educacionais": ["00000000-0000-0000-0000-000000000000"]},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "dre" in response.json()
+
+
+@pytest.mark.parametrize("valor_ues", [None, [], "nao-lista"])
+def test_listar_memorandos_analise_sem_unidades_retorna_400(
+    client, django_user_model, valor_ues
+):
+    usuario = _cria_usuario_analise(
+        django_user_model,
+        constants.COORDENADOR_CODAE_DILOG_LOGISTICA,
+        "analise.sem.ue@test.com",
+        "5566778",
+    )
+    client.login(
+        username=usuario.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    body = {"dre": "00000000-0000-0000-0000-000000000000"}
+    if valor_ues is not None:
+        body["unidades_educacionais"] = valor_ues
+
+    response = _post_json(client, URL_LISTAGEM, body)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "unidades_educacionais" in response.json()
+
+
+def test_listar_memorandos_analise_filtra_por_dre_e_unidades(
+    client, django_user_model, unidade_medida
+):
+    """Análise só vê memorandos da DRE informada e nas UEs selecionadas."""
+    diretor_a, escola_a = _cria_usuario_escola(
+        django_user_model, constants.DIRETOR_UE, "diretor.a@test.com", "1000001"
+    )
+    diretor_b, escola_b = _cria_usuario_escola(
+        django_user_model, constants.DIRETOR_UE, "diretor.b@test.com", "1000002"
+    )
+    diretor_c, escola_c = _cria_usuario_escola(
+        django_user_model, constants.DIRETOR_UE, "diretor.c@test.com", "1000003"
+    )
+
+    # Mesma DRE para A e B, DRE distinta para C
+    escola_b.diretoria_regional = escola_a.diretoria_regional
+    escola_b.save()
+
+    mem_a = _cria_memorando_com_ocorrencias(
+        escola_a, diretor_a, unidade_medida, [{"produto": "A"}]
+    )
+    _cria_memorando_com_ocorrencias(
+        escola_b, diretor_b, unidade_medida, [{"produto": "B"}]
+    )
+    _cria_memorando_com_ocorrencias(
+        escola_c, diretor_c, unidade_medida, [{"produto": "C"}]
+    )
+
+    usuario_analise = _cria_usuario_analise(
+        django_user_model,
+        constants.DILOG_QUALIDADE,
+        "analise.filtro@test.com",
+        "6677889",
+    )
+    client.login(
+        username=usuario_analise.username,
+        password=constants.DJANGO_ADMIN_PASSWORD,
+    )
+
+    body = {
+        "dre": str(escola_a.diretoria_regional.uuid),
+        "unidades_educacionais": [str(escola_a.uuid)],
+    }
+    response = _post_json(client, URL_LISTAGEM, body)
+
+    assert response.status_code == status.HTTP_200_OK
+    uuids = {item["uuid"] for item in response.json()["results"]}
+    assert uuids == {str(mem_a.uuid)}
 
 
 def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
@@ -1126,8 +1309,9 @@ def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
     )
 
     # Filtro por categoria múltipla sem duplicidade
-    resp_cat = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
+    resp_cat = _post_json(
+        client,
+        URL_LISTAGEM,
         {
             "categoria": [
                 OcorrenciaMemorando.CATEGORIA_NAO_PERECIVEIS,
@@ -1143,16 +1327,15 @@ def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
     }
 
     # Filtro por produto com acento (busca "feijão" encontra "FEIJAO") sem duplicar m1
-    resp_prod = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/", {"produto": "feijão"}
-    )
+    resp_prod = _post_json(client, URL_LISTAGEM, {"produto": "feijão"})
     assert resp_prod.status_code == status.HTTP_200_OK
     assert resp_prod.json()["count"] == 1
     assert resp_prod.json()["results"][0]["uuid"] == str(m1.uuid)
 
     # Filtro por tipo de ocorrência múltiplo
-    resp_tipo = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
+    resp_tipo = _post_json(
+        client,
+        URL_LISTAGEM,
         {
             "tipo_ocorrencia": [
                 OcorrenciaMemorando.TIPO_DEVOLUCAO_ALIMENTO_PROPRIO,
@@ -1166,8 +1349,9 @@ def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
     }
 
     # Filtro por status múltiplo
-    resp_status = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
+    resp_status = _post_json(
+        client,
+        URL_LISTAGEM,
         {
             "status": [
                 MemorandoOcorrencia.APROVADO,
@@ -1181,18 +1365,16 @@ def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
     }
 
     # Período apenas com De (inclusivo, sem limitar data final)
-    resp_de = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
-        {"data_inicial": "15/10/2026"},
-    )
+    resp_de = _post_json(client, URL_LISTAGEM, {"data_inicial": "15/10/2026"})
     assert {item["uuid"] for item in resp_de.json()["results"]} == {
         str(m2.uuid),
         str(m3.uuid),
     }
 
     # Período com De e Até (inclusivo nas duas pontas)
-    resp_periodo = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
+    resp_periodo = _post_json(
+        client,
+        URL_LISTAGEM,
         {"data_inicial": "01/10/2026", "data_final": "15/10/2026"},
     )
     assert {item["uuid"] for item in resp_periodo.json()["results"]} == {
@@ -1201,8 +1383,9 @@ def test_filtrar_memorandos_por_categoria_produto_tipo_status_e_periodo(
     }
 
     # Combinação de múltiplos filtros sem correspondência
-    resp_vazio = client.get(
-        "/pos-recebimento/memorandos-ocorrencia/",
+    resp_vazio = _post_json(
+        client,
+        URL_LISTAGEM,
         {
             "categoria": [OcorrenciaMemorando.CATEGORIA_FLV],
             "produto": "LEITE",
