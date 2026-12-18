@@ -1,4 +1,5 @@
 import io
+from collections.abc import Iterable
 from datetime import date
 from uuid import UUID
 
@@ -54,7 +55,11 @@ def gera_relatorio_consolidado_xlsx(
     Returns:
         bytes: Conteúdo binário do arquivo Excel gerado, pronto para ser salvo em disco ou enviado como resposta HTTP.
     """
-    solicitacoes = SolicitacaoMedicaoInicial.objects.filter(uuid__in=solicitacoes_uuid)
+    solicitacoes = SolicitacaoMedicaoInicial.objects.filter(
+        uuid__in=solicitacoes_uuid
+    ).select_related(
+        "rastro_terceirizada", "escola__lote__terceirizada", "recreio_nas_ferias"
+    )
     if contem_recreio:
         modulo_da_unidade, parametros = _obter_modulo_da_unidade_recreio(
             tipos_de_unidade
@@ -81,6 +86,7 @@ def gera_relatorio_consolidado_xlsx(
         linhas,
         modulo_da_unidade,
         contem_recreio,
+        solicitacoes,
     )
 
 
@@ -185,6 +191,7 @@ def _gera_excel(
     linhas: list[list[str | float]],
     modulo_da_unidade: object,
     contem_recreio: bool,
+    solicitacoes: Iterable[SolicitacaoMedicaoInicial] = (),
 ) -> bytes:
     """
     Gera arquivo Excel em memória com relatório consolidado formatado.
@@ -225,6 +232,7 @@ def _gera_excel(
             df.columns,
             tipos_de_unidade,
             contem_recreio,
+            solicitacoes,
         )
         modulo_da_unidade.ajusta_layout_tabela(workbook, worksheet, df)
         _formata_unidades_sem_lancamento(workbook, worksheet, df, tipos_de_unidade)
@@ -325,6 +333,7 @@ def _preenche_linha_dos_filtros_selecionados(
     colunas: pd.MultiIndex,
     tipos_de_unidade: list[str],
     contem_recreio: bool,
+    solicitacoes: Iterable[SolicitacaoMedicaoInicial] = (),
 ) -> None:
     """
     Adiciona e formata a linha de filtros selecionados na planilha Excel.
@@ -342,7 +351,9 @@ def _preenche_linha_dos_filtros_selecionados(
     Returns:
         None: A função modifica o worksheet in-place e não retorna valores.
     """
-    filtros = _formata_filtros(query_params, tipos_de_unidade, contem_recreio)
+    filtros = _formata_filtros(
+        query_params, tipos_de_unidade, contem_recreio, solicitacoes
+    )
     formatacao = workbook.add_format(
         {
             "align": "center",
@@ -357,21 +368,59 @@ def _preenche_linha_dos_filtros_selecionados(
     worksheet.set_row(1, 30)
 
 
+def _formata_empresas(solicitacoes: Iterable[SolicitacaoMedicaoInicial]) -> str:
+    empresas = {
+        solicitacao.terceirizada_responsavel
+        for solicitacao in solicitacoes
+        if solicitacao.terceirizada_responsavel
+    }
+    nomes = {empresa.nome_fantasia or empresa.razao_social for empresa in empresas}
+    return " / ".join(sorted(nome for nome in nomes if nome))
+
+
+def _obter_periodo_de_atendimento(
+    query_params: dict, solicitacoes: Iterable[SolicitacaoMedicaoInicial]
+) -> tuple[date, date] | None:
+    data_inicial = query_params.get("data_inicial")
+    data_final = query_params.get("data_final")
+    if data_inicial and data_final:
+        return date.fromisoformat(data_inicial), date.fromisoformat(data_final)
+
+    periodos = [
+        (
+            (
+                solicitacao.recreio_nas_ferias.data_inicio,
+                solicitacao.recreio_nas_ferias.data_fim,
+            )
+            if solicitacao.recreio_nas_ferias
+            else (solicitacao.data_inicio_apontamento, solicitacao.data_fim_apontamento)
+        )
+        for solicitacao in solicitacoes
+    ]
+    if not periodos:
+        return None
+    return min(inicio for inicio, _ in periodos), max(fim for _, fim in periodos)
+
+
 def _formata_filtros(
-    query_params: dict, tipos_de_unidade: list[str], contem_recreio: bool
+    query_params: dict,
+    tipos_de_unidade: list[str],
+    contem_recreio: bool,
+    solicitacoes: Iterable[SolicitacaoMedicaoInicial] = (),
 ) -> str:
     """
     Formata string descritiva dos filtros aplicados no relatório.
 
     Constrói uma string legível que descreve todos os filtros aplicados
-    na geração do relatório, incluindo período, DRE, lotes e tipos de unidade.
+    na geração do relatório, incluindo mês, empresas, DRE, lotes, tipos de unidade
+    e período de atendimento.
 
     Args:
         query_params (dict): Dicionário com parâmetros da query string contendo os filtros aplicados (mes, ano, dre, lotes).
         tipos_de_unidade (list[str]): Lista de tipos de unidade (siglas) selecionados para o relatório.
 
     Returns:
-        str: String formatada com a descrição dos filtros no formato: "Mês/Ano - DRE - Lotes - Tipos de Unidade"
+        str: String formatada com a descrição dos filtros no formato: "Mês/Ano - Empresas - DRE - Lotes - Tipos de Unidade - Período"
     """
     mes = query_params.get("mes")
     ano = query_params.get("ano")
@@ -379,6 +428,10 @@ def _formata_filtros(
     if contem_recreio:
         sufixo = "RECREIO NAS FÉRIAS - "
     filtros = f"{sufixo}{converte_numero_em_mes(int(mes))}/{ano}"
+
+    empresas = _formata_empresas(solicitacoes)
+    if empresas:
+        filtros += f" - {empresas}"
 
     dre_uuid = query_params.get("dre")
     if dre_uuid:
@@ -393,16 +446,10 @@ def _formata_filtros(
     if tipos_de_unidade:
         filtros += f" - {', '.join(tipos_de_unidade)}"
 
-    data_inicial = query_params.get("data_inicial")
-    data_final = query_params.get("data_final")
-    if data_inicial and data_final:
-        data_inicial_formatada = date.fromisoformat(data_inicial).strftime(
-            FORMATO_DATA_BRASILEIRO
-        )
-        data_final_formatada = date.fromisoformat(data_final).strftime(
-            FORMATO_DATA_BRASILEIRO
-        )
-        filtros += f" - {data_inicial_formatada} a {data_final_formatada}"
+    periodo = _obter_periodo_de_atendimento(query_params, solicitacoes)
+    if periodo:
+        inicio, fim = (data.strftime(FORMATO_DATA_BRASILEIRO) for data in periodo)
+        filtros += f" - {inicio} à {fim}"
     return filtros
 
 
