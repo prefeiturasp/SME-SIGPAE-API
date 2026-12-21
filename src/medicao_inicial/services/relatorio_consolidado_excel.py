@@ -422,35 +422,37 @@ def _formata_filtros(
     Returns:
         str: String formatada com a descrição dos filtros no formato: "Mês/Ano - Empresas - DRE - Lotes - Tipos de Unidade - Período"
     """
-    mes = query_params.get("mes")
-    ano = query_params.get("ano")
-    sufixo = ""
-    if contem_recreio:
-        sufixo = "RECREIO NAS FÉRIAS - "
-    filtros = f"{sufixo}{converte_numero_em_mes(int(mes))}/{ano}"
+    mes_ano = f"{converte_numero_em_mes(int(query_params.get('mes')))}/{query_params.get('ano')}"
+    partes = [
+        "RECREIO NAS FÉRIAS" if contem_recreio else None,
+        mes_ano,
+        _formata_empresas(solicitacoes) or None,
+        _formata_dre(query_params.get("dre")),
+        _formata_lotes(query_params.get("lotes")),
+        ", ".join(tipos_de_unidade) if tipos_de_unidade else None,
+        _formata_periodo(_obter_periodo_de_atendimento(query_params, solicitacoes)),
+    ]
+    return " - ".join(parte for parte in partes if parte is not None)
 
-    empresas = _formata_empresas(solicitacoes)
-    if empresas:
-        filtros += f" - {empresas}"
 
-    dre_uuid = query_params.get("dre")
-    if dre_uuid:
-        dre = DiretoriaRegional.objects.filter(uuid=dre_uuid).first()
-        filtros += f" - {dre.nome}"
+def _formata_dre(dre_uuid: str | None) -> str | None:
+    if not dre_uuid:
+        return None
+    return DiretoriaRegional.objects.filter(uuid=dre_uuid).first().nome
 
-    lotes_uuid = query_params.get("lotes")
-    if lotes_uuid:
-        lotes = Lote.objects.filter(uuid__in=lotes_uuid).values_list("nome", flat=True)
-        filtros += f" - {', '.join(lotes)}"
 
-    if tipos_de_unidade:
-        filtros += f" - {', '.join(tipos_de_unidade)}"
+def _formata_lotes(lotes_uuid: list[str] | None) -> str | None:
+    if not lotes_uuid:
+        return None
+    lotes = Lote.objects.filter(uuid__in=lotes_uuid).values_list("nome", flat=True)
+    return ", ".join(lotes)
 
-    periodo = _obter_periodo_de_atendimento(query_params, solicitacoes)
-    if periodo:
-        inicio, fim = (data.strftime(FORMATO_DATA_BRASILEIRO) for data in periodo)
-        filtros += f" - {inicio} à {fim}"
-    return filtros
+
+def _formata_periodo(periodo: tuple[date, date] | None) -> str | None:
+    if not periodo:
+        return None
+    inicio, fim = (data.strftime(FORMATO_DATA_BRASILEIRO) for data in periodo)
+    return f"{inicio} à {fim}"
 
 
 def _formata_unidades_sem_lancamento(workbook, worksheet, df, tipos_de_unidade):
