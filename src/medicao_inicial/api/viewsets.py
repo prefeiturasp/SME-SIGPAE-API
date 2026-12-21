@@ -577,7 +577,7 @@ class SolicitacaoMedicaoInicialViewSet(
         terceirizada = Terceirizada.objects.filter(uuid=terceirizada_uuid).first()
         if not terceirizada:
             return qs.none()
-        return qs.filtrar_por_terceirizada_responsavel(terceirizada)
+        return qs.nao_divididas_ou_da_terceirizada(terceirizada)
 
     def _ordenar_resultados(self, queryset: QuerySet) -> list:
         """Ordena os resultados do Acompanhamento de Lançamentos.
@@ -793,19 +793,6 @@ class SolicitacaoMedicaoInicialViewSet(
         if not terceirizadas:
             return [mes_ano_obj]
 
-        terceirizadas.extend(
-            Terceirizada.objects.filter(
-                Q(pk__in=qs_mes.values("rastro_terceirizada"))
-                | Q(
-                    pk__in=qs_mes.filter(rastro_terceirizada__isnull=True).values(
-                        "escola__lote__terceirizada"
-                    )
-                )
-            )
-            .exclude(pk__in=[terceirizada.pk for terceirizada in terceirizadas])
-            .order_by("nome_fantasia")
-        )
-
         return [
             {
                 **mes_ano_obj,
@@ -813,7 +800,7 @@ class SolicitacaoMedicaoInicialViewSet(
                     "uuid": str(terceirizada.uuid),
                     "nome_fantasia": terceirizada.nome_fantasia,
                 },
-                "status": qs_mes.filtrar_por_terceirizada_responsavel(terceirizada)
+                "status": qs_mes.nao_divididas_ou_da_terceirizada(terceirizada)
                 .values_list("status", flat=True)
                 .distinct(),
             }
