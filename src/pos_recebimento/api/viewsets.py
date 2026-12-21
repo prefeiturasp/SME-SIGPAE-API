@@ -1,11 +1,18 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.http import QueryDict
 from django_filters import rest_framework as filters
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from src.core.models import Escola
 from src.dados_comuns.api.paginations import DefaultPagination
+from src.dados_comuns.constants import (
+    COORDENADOR_CODAE_DILOG_LOGISTICA,
+    DILOG_QUALIDADE,
+)
 from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.pre_recebimento.cronograma_entrega.models import Cronograma
 from src.relatorios.relatorios import get_pdf_termo_recebimento_provisorio
@@ -374,7 +381,6 @@ class TermoRecebimentoProvisorioViewSet(
 
 class MemorandoOcorrenciaViewSet(
     mixins.CreateModelMixin,
-    mixins.ListModelMixin,
     viewsets.GenericViewSet,
 ):
     """Cadastro e listagem de ocorrências do Memorando de Ocorrências."""
@@ -383,13 +389,13 @@ class MemorandoOcorrenciaViewSet(
     queryset = MemorandoOcorrencia.objects.all()
     serializer_class = MemorandoOcorrenciaCreateSerializer
     permission_classes = (PermissaoParaRegistrarMemorandoOcorrencia,)
-    filter_backends = (filters.DjangoFilterBackend,)
-    filterset_class = MemorandoOcorrenciaFilter
     pagination_class = DefaultPagination
+
+    PERFIS_ANALISE = (DILOG_QUALIDADE, COORDENADOR_CODAE_DILOG_LOGISTICA)
 
     def get_permissions(self):
         """Usa mensagem adequada para ações de leitura e escrita."""
-        if self.action in ("list", "opcoes"):
+        if self.action in ("listagem", "opcoes"):
             return [PermissaoParaVisualizarMemorandoOcorrencia()]
         return [PermissaoParaRegistrarMemorandoOcorrencia()]
 
@@ -398,33 +404,9 @@ class MemorandoOcorrenciaViewSet(
         vinculo = getattr(self.request.user, "vinculo_atual", None)
         if not vinculo:
             return MemorandoOcorrencia.objects.none()
-        queryset = MemorandoOcorrencia.objects.filter(
-            escola=vinculo.instituicao
-        ).order_by("-criado_em", "-id")
-        if self.action == "list":
-            return queryset.prefetch_related("ocorrencias")
-        return queryset
-
-    def get_serializer_class(self):
-        """Retorna o serializer adequado conforme a ação."""
-        if self.action == "list":
-            return MemorandoOcorrenciaListagemSerializer
-        return MemorandoOcorrenciaCreateSerializer
-
-    def list(self, request, *args, **kwargs):
-        """Lista os memorandos de ocorrências da escola (paginado e filtrável)."""
-        queryset = (
-            self.filter_queryset(self.get_queryset())
-            .order_by("-criado_em", "-id")
-            .distinct()
+        return MemorandoOcorrencia.objects.filter(escola=vinculo.instituicao).order_by(
+            "-criado_em", "-id"
         )
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
 
     def create(self, request, *args, **kwargs):
         """Cria o memorando, persiste suas ocorrências, lotes e anexos e retorna 201."""
@@ -434,6 +416,94 @@ class MemorandoOcorrenciaViewSet(
 
         output_serializer = MemorandoOcorrenciaSerializer(instance)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["post"], url_path="listagem")
+    def listagem(self, request):
+        """Lista memorandos filtrando pelo body JSON (paginado).
+
+        - Perfis Escola: ``dre`` e ``unidades_educacionais`` do body são
+          ignorados e a listagem é restrita à escola do vínculo.
+        - Perfis da Análise (DILOG_QUALIDADE, COORDENADOR_CODAE_DILOG_LOGISTICA):
+          ``dre`` e ``unidades_educacionais`` (lista não vazia) são obrigatórios.
+        """
+        body = request.data if isinstance(request.data, dict) else {}
+        vinculo = request.user.vinculo_atual
+        eh_analise = vinculo.perfil.nome in self.PERFIS_ANALISE
+
+        if eh_analise:
+            self._validar_body_analise(body)
+        queryset = self._queryset_base_listagem(vinculo, eh_analise)
+
+        filterset = MemorandoOcorrenciaFilter(
+            data=self._body_to_querydict(body, aplicar_dre_ue=eh_analise),
+            queryset=queryset,
+            request=request,
+        )
+        if not filterset.is_valid():
+            raise ValidationError(filterset.errors)
+        queryset = filterset.qs.distinct()
+
+        contexto = {"eh_analise": eh_analise}
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = MemorandoOcorrenciaListagemSerializer(
+                page, many=True, context=contexto
+            )
+            return self.get_paginated_response(serializer.data)
+
+        serializer = MemorandoOcorrenciaListagemSerializer(
+            queryset, many=True, context=contexto
+        )
+        return Response(serializer.data)
+
+    @staticmethod
+    def _validar_body_analise(body):
+        """Garante ``dre`` e ``unidades_educacionais`` para perfis da Análise."""
+        if not body.get("dre"):
+            raise ValidationError({"dre": "Campo obrigatório."})
+        ue_uuids = body.get("unidades_educacionais")
+        if not isinstance(ue_uuids, list) or not ue_uuids:
+            raise ValidationError(
+                {
+                    "unidades_educacionais": (
+                        "Campo obrigatório: informe ao menos uma unidade."
+                    )
+                }
+            )
+
+    @staticmethod
+    def _queryset_base_listagem(vinculo, eh_analise):
+        """Queryset inicial da listagem conforme o perfil do usuário."""
+        if eh_analise:
+            queryset = MemorandoOcorrencia.objects.all()
+        elif isinstance(vinculo.instituicao, Escola):
+            queryset = MemorandoOcorrencia.objects.filter(escola=vinculo.instituicao)
+        else:
+            queryset = MemorandoOcorrencia.objects.none()
+        return (
+            queryset.order_by("-criado_em", "-id")
+            .select_related("escola__diretoria_regional")
+            .prefetch_related("ocorrencias")
+        )
+
+    @classmethod
+    def _body_to_querydict(cls, body, aplicar_dre_ue):
+        """Converte um body JSON em QueryDict compatível com o FilterSet."""
+        qd = QueryDict(mutable=True)
+        for key in ("categoria", "tipo_ocorrencia", "status"):
+            valor = body.get(key)
+            if valor is not None:
+                qd.setlist(key, valor if isinstance(valor, list) else [valor])
+        for key in ("produto", "data_inicial", "data_final"):
+            valor = body.get(key)
+            if valor is not None:
+                qd[key] = valor
+        if aplicar_dre_ue:
+            qd["dre"] = body["dre"]
+            qd["unidades_educacionais"] = ",".join(
+                str(uuid) for uuid in body["unidades_educacionais"]
+            )
+        return qd
 
     @action(detail=False, methods=["get"], url_path="opcoes")
     def opcoes(self, request):
