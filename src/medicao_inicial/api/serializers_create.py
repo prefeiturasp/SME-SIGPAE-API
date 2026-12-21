@@ -41,6 +41,7 @@ from src.dieta_especial.solicitacao_dieta_especial.api.validators import (
 )
 from src.dieta_especial.solicitacao_dieta_especial.models import ClassificacaoDieta
 from src.eol_servico.utils import MENSAGEM_RF_NAO_LOCALIZADO, EOLServicoSGP
+from src.imr.api.services import solicitacao_possui_ocorrencias
 from src.medicao_inicial.api.constants import CAMPOS_CONTROLADOS_PELO_FLUXO
 from src.medicao_inicial.models import (
     AlimentacaoLancamentoEspecial,
@@ -1450,6 +1451,24 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
             return
 
         if not escola_possui_imr(instance.escola):
+            return
+
+        ambiente = environ.Env().str("DJANGO_ENV", default="production")
+        if (
+            ambiente != "production"
+            and requisicao.data.get("modo_ocorrencias") == "registro"
+        ):
+            if not solicitacao_possui_ocorrencias(instance):
+                raise serializers.ValidationError(
+                    [
+                        {
+                            "periodo_escolar": "OCORRENCIAS",
+                            "erro": (
+                                StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value
+                            ),
+                        }
+                    ]
+                )
             return
 
         validar_anexos_ocorrencia(requisicao.data.get("anexos"))
