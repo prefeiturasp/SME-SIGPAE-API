@@ -1,5 +1,7 @@
 import calendar
 import datetime
+from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from dateutil.relativedelta import relativedelta
@@ -416,15 +418,28 @@ class TestMesReferenciaPorTerceirizada:
     URL = "/medicao-inicial/solicitacao-medicao-inicial/"
 
     @pytest.fixture
-    def medicoes(self, escola, medicao_junho, empresa_anterior, empresa_nova):
+    def outra_empresa(self):
+        return baker.make("Terceirizada", nome_fantasia="OUTRA EMPRESA")
+
+    @pytest.fixture
+    def medicoes(
+        self, escola, medicao_junho, empresa_anterior, empresa_nova, outra_empresa
+    ):
+        """Medição dividida da escola e a não dividida de outro lote da DRE."""
         dividir_medicoes_por_transferencia_de_lote(
             escola.lote, empresa_anterior, empresa_nova, VIRADA
         )
         medicao_normal = baker.make(
             SolicitacaoMedicaoInicial,
-            escola=baker.make("Escola", lote=baker.make("Lote")),
+            escola=baker.make(
+                "Escola",
+                lote=baker.make("Lote", terceirizada=outra_empresa),
+                diretoria_regional=escola.diretoria_regional,
+                tipo_unidade=escola.tipo_unidade,
+            ),
             mes="06",
             ano="2026",
+            rastro_terceirizada=outra_empresa,
             status=EM_PREENCHIMENTO,
         )
         for solicitacao in SolicitacaoMedicaoInicial.objects.filter(
@@ -450,7 +465,7 @@ class TestMesReferenciaPorTerceirizada:
         assert len(junho) == 1
         assert "terceirizada" not in junho[0]
 
-    def test_meses_anos_separa_o_mes_por_terceirizada_mais_recente_primeiro(
+    def test_meses_anos_lista_somente_as_empresas_das_medicoes_divididas(
         self,
         client_autenticado_codae_medicao,
         medicoes,
@@ -474,7 +489,7 @@ class TestMesReferenciaPorTerceirizada:
         ]
 
     @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
-    def test_dashboard_traz_a_medicao_da_terceirizada_e_as_nao_divididas(
+    def test_dashboard_traz_as_nao_divididas_e_a_dividida_da_terceirizada(
         self, request, client_autenticado_codae_medicao, medicoes, empresa
     ):
         terceirizada = request.getfixturevalue(empresa)
@@ -486,13 +501,112 @@ class TestMesReferenciaPorTerceirizada:
         )
 
         assert response.status_code == status.HTTP_200_OK
-        uuids = {item["uuid"] for item in response.data["results"]["dados"]}
-        esperadas = SolicitacaoMedicaoInicial.objects.filter(
-            mes="06", ano="2026"
-        ).nao_divididas_ou_da_terceirizada(terceirizada.uuid)
-        assert uuids == {str(solicitacao.uuid) for solicitacao in esperadas}
-        assert str(medicoes.uuid) in uuids
-        assert len(uuids) == 2
+        dividida = SolicitacaoMedicaoInicial.objects.get(
+            mes="06", ano="2026", rastro_terceirizada=terceirizada
+        )
+        assert {item["uuid"] for item in response.data["results"]["dados"]} == {
+            str(dividida.uuid),
+            str(medicoes.uuid),
+        }
+
+    def test_dashboard_com_terceirizada_inexistente_nao_traz_medicoes(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        response = client_autenticado_codae_medicao.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            f"&mes_ano=06_2026&terceirizada_medicao_dividida={uuid4()}"
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["results"]["total"] == 0
+
+    def _gerar_relatorio_unificado(self, client, escola, parametros_extras=""):
+        grupo = baker.make("GrupoUnidadeEscolar")
+        grupo.tipos_unidades.set([escola.tipo_unidade])
+        with patch(
+            "src.medicao_inicial.api.viewsets.gera_pdf_relatorio_unificado_async.delay"
+        ) as delay:
+            response = client.get(
+                f"{self.URL}relatorio-unificado/?mes=06&ano=2026"
+                f"&status={EM_PREENCHIMENTO}"
+                f"&dre={escola.diretoria_regional.uuid}"
+                f"&grupo_escolar={grupo.uuid}{parametros_extras}"
+            )
+        return response, delay
+
+    @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
+    def test_relatorio_unificado_traz_as_nao_divididas_e_a_dividida_da_terceirizada(
+        self, request, client_autenticado_codae_medicao, medicoes, escola, empresa
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        response, delay = self._gerar_relatorio_unificado(
+            client_autenticado_codae_medicao,
+            escola,
+            f"&terceirizada_medicao_dividida={terceirizada.uuid}",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        dividida = _medicoes_de_junho(escola).get(rastro_terceirizada=terceirizada)
+        assert set(delay.call_args.kwargs["ids_solicitacoes"]) == {
+            dividida.uuid,
+            medicoes.uuid,
+        }
+
+    def test_relatorio_unificado_sem_terceirizada_traz_todas_as_medicoes_do_mes(
+        self, client_autenticado_codae_medicao, medicoes, escola
+    ):
+        response, delay = self._gerar_relatorio_unificado(
+            client_autenticado_codae_medicao, escola
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert set(delay.call_args.kwargs["ids_solicitacoes"]) == {
+            medicoes.uuid,
+            *_medicoes_de_junho(escola).values_list("uuid", flat=True),
+        }
+        assert len(delay.call_args.kwargs["ids_solicitacoes"]) == 3
+
+    def _exportar_consolidado(self, client, escola, parametros_extras=""):
+        grupo = baker.make("GrupoUnidadeEscolar")
+        grupo.tipos_unidades.set([escola.tipo_unidade])
+        with patch(
+            "src.medicao_inicial.api.viewsets.exporta_relatorio_consolidado_xlsx.delay"
+        ) as delay:
+            response = client.get(
+                f"{self.URL}relatorio-consolidado/exportar-xlsx/?mes=06&ano=2026"
+                f"&status={EM_PREENCHIMENTO}"
+                f"&dre={escola.diretoria_regional.uuid}"
+                f"&grupo_escolar={grupo.uuid}{parametros_extras}"
+            )
+        assert response.status_code == status.HTTP_200_OK
+        return delay.call_args.kwargs["solicitacoes"]
+
+    @pytest.mark.parametrize("empresa", ["empresa_anterior", "empresa_nova"])
+    def test_consolidado_xlsx_traz_as_nao_divididas_e_a_dividida_da_terceirizada(
+        self, request, client_autenticado_codae_medicao, medicoes, escola, empresa
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        solicitacoes = self._exportar_consolidado(
+            client_autenticado_codae_medicao,
+            escola,
+            f"&terceirizada_medicao_dividida={terceirizada.uuid}",
+        )
+
+        dividida = SolicitacaoMedicaoInicial.objects.get(
+            mes="06", ano="2026", rastro_terceirizada=terceirizada
+        )
+        assert set(solicitacoes) == {dividida.uuid, medicoes.uuid}
+
+    def test_consolidado_xlsx_sem_terceirizada_traz_todas_as_medicoes_do_mes(
+        self, client_autenticado_codae_medicao, medicoes, escola
+    ):
+        solicitacoes = self._exportar_consolidado(
+            client_autenticado_codae_medicao, escola
+        )
+
+        assert len(solicitacoes) == 3
 
     def test_dashboard_sem_terceirizada_traz_todas_as_medicoes_do_mes(
         self, client_autenticado_codae_medicao, medicoes

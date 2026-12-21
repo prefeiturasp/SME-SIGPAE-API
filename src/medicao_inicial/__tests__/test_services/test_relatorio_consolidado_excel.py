@@ -1,3 +1,4 @@
+from datetime import date
 from io import BytesIO
 
 import openpyxl
@@ -15,7 +16,11 @@ from src.dados_comuns.constants import (
     FaixasEtarias,
     NomesParaTesteEscola,
 )
-from src.medicao_inicial.models import CategoriaMedicao, GrupoMedicao
+from src.medicao_inicial.models import (
+    CategoriaMedicao,
+    GrupoMedicao,
+    SolicitacaoMedicaoInicial,
+)
 from src.medicao_inicial.services.relatorio_consolidado_excel import (
     _formata_filtros,
     _formata_total_geral,
@@ -63,7 +68,7 @@ def test_gera_relatorio_consolidado_xlsx_emef(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF",
+        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -194,7 +199,7 @@ def test_gera_relatorio_consolidado_xlsx_emef_com_filtro_de_datas(
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 03/04/2025 A 05/04/2025",
+        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 03/04/2025 À 05/04/2025",
         None,
         None,
         None,
@@ -255,7 +260,7 @@ def test_gera_relatorio_consolidado_xlsx_emef_com_filtro_de_datas_sem_registro(
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 01/04/2025 A 02/04/2025",
+        "ABRIL/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 01/04/2025 À 02/04/2025",
         None,
         None,
         None,
@@ -365,7 +370,7 @@ def test_gera_relatorio_consolidado_xlsx_emei_com_filtro_de_datas_sem_registro(
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 01/04/2025 A 02/04/2025",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 01/04/2025 À 02/04/2025",
         None,
         None,
         None,
@@ -475,7 +480,7 @@ def test_gera_relatorio_consolidado_xlsx_cieja_cmct_com_filtro_de_datas_sem_regi
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CIEJA - 01/04/2025 A 01/04/2025",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CIEJA - 01/04/2025 À 01/04/2025",
         *([None] * 22),
     )
     assert rows[2] == (
@@ -615,7 +620,7 @@ def test_gera_relatorio_consolidado_xlsx_emei(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -800,7 +805,7 @@ def test_gera_relatorio_consolidado_xlsx_cei(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CEI DIRET",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CEI DIRET - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -1261,7 +1266,7 @@ def test_gera_relatorio_consolidado_xlsx_cemei(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -1830,7 +1835,7 @@ def test_gera_relatorio_consolidado_xlsx_emebs(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - EMEBS",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - EMEBS - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -2376,7 +2381,7 @@ def test_gera_relatorio_consolidado_xlsx_cieja_cmct(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CIEJA",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE -  - CIEJA - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -2936,7 +2941,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_emei(
         None,
     )
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 10/12/2025 À 30/12/2025",
         None,
         None,
         None,
@@ -3089,7 +3094,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_emei_com_filtro_de_datas(
         None,
     )
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 10/12/2025 A 11/12/2025",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEI - 10/12/2025 À 11/12/2025",
         None,
         None,
         None,
@@ -3224,7 +3229,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_cei_com_filtro_de_datas(
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE -  - CEI - 10/12/2025 A 11/12/2025",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE -  - CEI - 10/12/2025 À 11/12/2025",
         None,
         None,
         None,
@@ -3332,7 +3337,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_cemei_com_filtro_de_datas(
     rows = list(sheet.iter_rows(values_only=True))
 
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI - 10/12/2025 A 11/12/2025",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI - 10/12/2025 À 11/12/2025",
         *([None] * 31),
     )
     assert rows[5] == (
@@ -3476,7 +3481,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_cei(
         None,
     )
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE -  - CEI",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE -  - CEI - 10/12/2025 À 30/12/2025",
         None,
         None,
         None,
@@ -3689,7 +3694,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_emef(
         None,
     )
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL IPIRANGA - 1 - EMEF - 10/12/2025 À 30/12/2025",
         None,
         None,
         None,
@@ -3847,7 +3852,7 @@ def test_gera_relatorio_consolidado_xlsx_recreio_cemei(
     )
 
     assert rows[1] == (
-        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI",
+        "RECREIO NAS FÉRIAS - DEZEMBRO/2025 - DIRETORIA REGIONAL TESTE - LOTE 2 - CEMEI - 10/12/2025 À 30/12/2025",
         *([None] * 31),
     )
 
@@ -4080,7 +4085,7 @@ def test_gera_relatorio_consolidado_xlsx_unidades_sem_lancamento(
         None,
     )
     assert rows[1] == (
-        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEF",
+        "ABRIL/2025 - DIRETORIA REGIONAL TESTE - LOTE 1 - EMEF - 01/04/2025 À 30/04/2025",
         None,
         None,
         None,
@@ -4103,3 +4108,70 @@ def test_gera_relatorio_consolidado_xlsx_unidades_sem_lancamento(
         None,
     )
     assert rows[6] == ("TOTAL", None, None, 0, 0)
+
+
+class TestEmpresaEPeriodoNoCabecalho:
+    QUERY_PARAMS = {"mes": "06", "ano": "2026"}
+
+    @staticmethod
+    def _medicao(nome_fantasia, **kwargs):
+        return baker.prepare(
+            SolicitacaoMedicaoInicial,
+            mes="06",
+            ano="2026",
+            rastro_terceirizada=baker.make("Terceirizada", nome_fantasia=nome_fantasia),
+            **kwargs,
+        )
+
+    def _cabecalho(self, solicitacoes, **query_params):
+        return _formata_filtros(
+            {**self.QUERY_PARAMS, **query_params},
+            ["EMEF"],
+            contem_recreio=False,
+            solicitacoes=solicitacoes,
+        )
+
+    def test_uma_empresa_com_medicao_do_mes_inteiro(self):
+        assert (
+            self._cabecalho([self._medicao("ALIMENTAR")])
+            == "Junho/2026 - ALIMENTAR - EMEF - 01/06/2026 à 30/06/2026"
+        )
+
+    def test_medicao_dividida_mostra_o_periodo_da_empresa(self):
+        medicao = self._medicao("PETISTICO", data_inicial=date(2026, 6, 18))
+
+        assert (
+            self._cabecalho([medicao])
+            == "Junho/2026 - PETISTICO - EMEF - 18/06/2026 à 30/06/2026"
+        )
+
+    def test_varias_empresas_sao_listadas_sem_repetir(self):
+        medicoes = [
+            self._medicao("PETISTICO"),
+            self._medicao("ALIMENTAR", data_final=date(2026, 6, 17)),
+            self._medicao("ALIMENTAR"),
+        ]
+
+        assert (
+            self._cabecalho(medicoes)
+            == "Junho/2026 - ALIMENTAR / PETISTICO - EMEF - 01/06/2026 à 30/06/2026"
+        )
+
+    def test_datas_escolhidas_prevalecem_sobre_o_periodo_da_medicao(self):
+        cabecalho = self._cabecalho(
+            [self._medicao("ALIMENTAR")],
+            data_inicial="2026-06-03",
+            data_final="2026-06-10",
+        )
+
+        assert cabecalho == "Junho/2026 - ALIMENTAR - EMEF - 03/06/2026 à 10/06/2026"
+
+    def test_recreio_usa_o_periodo_do_recreio(self):
+        recreio = baker.prepare(
+            "RecreioNasFerias",
+            data_inicio=date(2026, 6, 8),
+            data_fim=date(2026, 6, 19),
+        )
+        medicao = self._medicao("ALIMENTAR", recreio_nas_ferias=recreio)
+
+        assert self._cabecalho([medicao]).endswith("08/06/2026 à 19/06/2026")
