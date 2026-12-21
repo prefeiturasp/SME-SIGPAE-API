@@ -93,6 +93,9 @@ class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
     def divididas(self):
         return self.filter(self.MEDICAO_DIVIDIDA)
 
+    def nao_divididas_ou_da_terceirizada(self, terceirizada):
+        return self.filter(~self.MEDICAO_DIVIDIDA | Q(rastro_terceirizada=terceirizada))
+
     def visiveis_para_terceirizada(self, terceirizada):
         return self.filter(
             Q(rastro_terceirizada__isnull=True) | Q(rastro_terceirizada=terceirizada)
