@@ -289,18 +289,62 @@ def converter_para_numero(quantidade_str):
         return None
 
 
+def _pares_etapas(etapas_antigas, etapas_novas):
+    """Pareia etapas antigas e novas priorizando a chave ``(etapa, parte)``.
+
+    Retorna os pares já formados, as etapas antigas sem par e as etapas novas
+    ainda livres para pareamento posicional.
+    """
+    novas_por_chave = {(etapa.etapa, etapa.parte): etapa for etapa in etapas_novas}
+    novas_usadas = set()
+    pares = []
+    antigas_sem_par = []
+
+    for etapa_antiga in etapas_antigas:
+        chave = (etapa_antiga.etapa, etapa_antiga.parte)
+        etapa_nova = novas_por_chave.get(chave)
+        if etapa_nova is not None and etapa_nova.pk not in novas_usadas:
+            novas_usadas.add(etapa_nova.pk)
+            pares.append((etapa_antiga, etapa_nova))
+        else:
+            antigas_sem_par.append(etapa_antiga)
+
+    novas_livres = [etapa for etapa in etapas_novas if etapa.pk not in novas_usadas]
+    return pares, antigas_sem_par, novas_livres
+
+
+def _desvincula_etapa(etapa):
+    etapa.cronograma = None
+    etapa.save(update_fields=["cronograma"])
+
+
 def migrar_fichas_para_etapas_novas(etapas_antigas, etapas_novas):
-    for indice, etapa_antiga in enumerate(etapas_antigas):
-        try:
-            etapa_nova = etapas_novas[indice]
-        except IndexError:
+    """Migra as fichas das etapas antigas para as novas e desvincula as antigas.
+
+    O pareamento principal é feito por ``(etapa, parte)``. Etapas antigas que
+    não tenham correspondência direta são pareadas posicionalmente com as
+    etapas novas ainda livres. Se uma etapa antiga com ficha continuar sem
+    correspondente, a alteração é interrompida com erro de validação.
+    """
+    pares, antigas_sem_par, novas_livres = _pares_etapas(etapas_antigas, etapas_novas)
+    novos_pares = list(zip(antigas_sem_par, novas_livres))
+    pares.extend(novos_pares)
+    antigas_sem_par = antigas_sem_par[len(novos_pares) :]
+
+    for etapa_antiga in antigas_sem_par:
+        if FichaDeRecebimento.objects.filter(etapa=etapa_antiga).exists():
             raise ValidationError(
-                f"Não foi possível migrar todas as fichas de recebimento. "
-                f"A etapa de índice {indice} não possui correspondente nas novas etapas."
+                "Não foi possível migrar as fichas de recebimento da "
+                f"etapa {etapa_antiga.etapa} - parte {etapa_antiga.parte}: "
+                "não há etapa correspondente nas novas etapas."
             )
+
+    for etapa_antiga, etapa_nova in pares:
         FichaDeRecebimento.objects.filter(etapa=etapa_antiga).update(etapa=etapa_nova)
-        etapa_antiga.cronograma = None
-        etapa_antiga.save(update_fields=["cronograma"])
+        _desvincula_etapa(etapa_antiga)
+
+    for etapa_antiga in antigas_sem_par:
+        _desvincula_etapa(etapa_antiga)
 
 
 def _aplica_etapas_e_programacoes(cronograma, solicitacao):
@@ -316,23 +360,25 @@ def _aplica_etapas_e_programacoes(cronograma, solicitacao):
 def aplicar_alteracao_cronograma(cronograma, solicitacao):
     """Aplica a alteração de cronograma conforme o status da solicitação.
 
-    - ``APROVADO_DILOG``: aplica com migração das fichas de recebimento
-      (fluxo do fornecedor, após aprovação da DILOG).
+    A alteração é aplicada com migração das fichas de recebimento nos status:
+    - ``APROVADO_DILOG``: fluxo do fornecedor, após aprovação da DILOG;
     - ``SOLICITACAO_CRIADA``, ``ALTERACAO_ENVIADA_FORNECEDOR`` e
-      ``FORNECEDOR_CIENTE``: aplica sem migração de fichas (fluxo
-      CODAE/DILOG, a alteração já nasce finalizada; o primeiro status
-      cobre a criação pela DILOG e o último o fallback de cronogramas
-      legados na ciência do fornecedor).
+      ``FORNECEDOR_CIENTE``: fluxo CODAE/DILOG, em que a alteração já nasce
+      finalizada (o primeiro cobre a criação pela DILOG e o último o fallback
+      de cronogramas legados na ciência do fornecedor).
     - demais status: não aplica (solicitações reprovadas/em análise).
     """
-    if solicitacao.status == solicitacao.workflow_class.APROVADO_DILOG:
-        etapas_antigas = list(solicitacao.etapas_antigas.all())
-        etapas_novas = list(solicitacao.etapas_novas.all())
-        migrar_fichas_para_etapas_novas(etapas_antigas, etapas_novas)
-        _aplica_etapas_e_programacoes(cronograma, solicitacao)
-    elif solicitacao.status in [
-        solicitacao.workflow_class.SOLICITACAO_CRIADA,
-        solicitacao.workflow_class.ALTERACAO_ENVIADA_FORNECEDOR,
-        solicitacao.workflow_class.FORNECEDOR_CIENTE,
-    ]:
-        _aplica_etapas_e_programacoes(cronograma, solicitacao)
+    workflow = solicitacao.workflow_class
+    status_aplicaveis = (
+        workflow.APROVADO_DILOG,
+        workflow.SOLICITACAO_CRIADA,
+        workflow.ALTERACAO_ENVIADA_FORNECEDOR,
+        workflow.FORNECEDOR_CIENTE,
+    )
+    if solicitacao.status not in status_aplicaveis:
+        return
+
+    etapas_antigas = list(solicitacao.etapas_antigas.all())
+    etapas_novas = list(solicitacao.etapas_novas.all())
+    migrar_fichas_para_etapas_novas(etapas_antigas, etapas_novas)
+    _aplica_etapas_e_programacoes(cronograma, solicitacao)

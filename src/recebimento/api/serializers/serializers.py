@@ -311,6 +311,12 @@ class DadosCronogramaSerializer(serializers.Serializer):
         source="cronograma.ficha_tecnica.sistema_vedacao_embalagem_secundaria"
     )
 
+    def to_representation(self, instance):
+        """Retorna ``None`` quando a etapa não está mais vinculada a um cronograma."""
+        if instance is None or instance.cronograma is None:
+            return None
+        return super().to_representation(instance)
+
 
 class ReposicaoCronogramaFichaRecebimentoSerializer(serializers.ModelSerializer):
     """Serializer do tipo de reposição de cronograma.
