@@ -1,10 +1,13 @@
 from datetime import date
 
 import pytest
+from rest_framework.exceptions import ValidationError
 
 from src.pre_recebimento.cronograma_entrega.api.helpers import (
+    aplicar_alteracao_cronograma,
     extrair_numero_quantidade,
     filtrar_etapas,
+    migrar_fichas_para_etapas_novas,
     parse_date,
     passa_filtro_data_etapa,
     totalizador_relatorio_cronograma,
@@ -12,7 +15,10 @@ from src.pre_recebimento.cronograma_entrega.api.helpers import (
 from src.pre_recebimento.cronograma_entrega.api.serializers.serializers import (
     CronogramaRelatorioSerializer,
 )
-from src.pre_recebimento.cronograma_entrega.models import Cronograma
+from src.pre_recebimento.cronograma_entrega.models import (
+    Cronograma,
+    SolicitacaoAlteracaoCronograma,
+)
 from src.pre_recebimento.ficha_tecnica.api.helpers import (
     formata_cnpj_ficha_tecnica,
     formata_telefone_ficha_tecnica,
@@ -171,3 +177,85 @@ def test_ordenacao_decrescente(cronogramas_multiplos_status_com_log):
     values = list(result.values())
 
     assert values == sorted(values, reverse=True)
+
+
+@pytest.mark.django_db
+def test_aplicar_alteracao_cronograma_status_codae_migra_ficha(
+    cronograma_factory,
+    etapas_do_cronograma_factory,
+    ficha_de_recebimento_factory,
+    user_codae_produto,
+):
+    cronograma = cronograma_factory.create(
+        status=Cronograma.workflow_class.ASSINADO_CODAE
+    )
+    etapa_antiga = etapas_do_cronograma_factory.create(
+        cronograma=cronograma, etapa=1, parte=1
+    )
+    etapa_nova = etapas_do_cronograma_factory.create(cronograma=None, etapa=1, parte=1)
+    ficha = ficha_de_recebimento_factory.create(etapa=etapa_antiga)
+
+    solicitacao = SolicitacaoAlteracaoCronograma.objects.create(
+        cronograma=cronograma,
+        usuario_solicitante=user_codae_produto,
+        status=SolicitacaoAlteracaoCronograma.workflow_class.SOLICITACAO_CRIADA,
+    )
+    solicitacao.etapas_antigas.set([etapa_antiga])
+    solicitacao.etapas_novas.set([etapa_nova])
+
+    aplicar_alteracao_cronograma(cronograma, solicitacao)
+
+    ficha.refresh_from_db()
+    etapa_antiga.refresh_from_db()
+
+    assert ficha.etapa_id == etapa_nova.id
+    assert etapa_antiga.cronograma_id is None
+
+
+@pytest.mark.django_db
+def test_migrar_fichas_para_etapas_novas_pareia_por_etapa_e_parte(
+    cronograma_factory,
+    etapas_do_cronograma_factory,
+    ficha_de_recebimento_factory,
+):
+    cronograma = cronograma_factory.create()
+    antiga_1 = etapas_do_cronograma_factory.create(
+        cronograma=cronograma, etapa=1, parte=1
+    )
+    antiga_2 = etapas_do_cronograma_factory.create(
+        cronograma=cronograma, etapa=2, parte=1
+    )
+    nova_1 = etapas_do_cronograma_factory.create(cronograma=None, etapa=1, parte=2)
+    nova_2 = etapas_do_cronograma_factory.create(cronograma=None, etapa=1, parte=3)
+    nova_3 = etapas_do_cronograma_factory.create(cronograma=None, etapa=2, parte=1)
+    ficha = ficha_de_recebimento_factory.create(etapa=antiga_2)
+
+    migrar_fichas_para_etapas_novas([antiga_1, antiga_2], [nova_1, nova_2, nova_3])
+
+    ficha.refresh_from_db()
+    antiga_2.refresh_from_db()
+
+    assert ficha.etapa_id == nova_3.id
+    assert antiga_2.cronograma_id is None
+
+
+@pytest.mark.django_db
+def test_migrar_fichas_para_etapas_novas_sem_correspondente_levanta_erro(
+    cronograma_factory,
+    etapas_do_cronograma_factory,
+    ficha_de_recebimento_factory,
+):
+    cronograma = cronograma_factory.create()
+    etapa_antiga = etapas_do_cronograma_factory.create(
+        cronograma=cronograma, etapa=1, parte=1
+    )
+    ficha = ficha_de_recebimento_factory.create(etapa=etapa_antiga)
+
+    with pytest.raises(ValidationError):
+        migrar_fichas_para_etapas_novas([etapa_antiga], [])
+
+    ficha.refresh_from_db()
+    etapa_antiga.refresh_from_db()
+
+    assert ficha.etapa_id == etapa_antiga.id
+    assert etapa_antiga.cronograma_id == cronograma.id

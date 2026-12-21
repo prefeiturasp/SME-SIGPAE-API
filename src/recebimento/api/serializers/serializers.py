@@ -312,9 +312,9 @@ class DadosCronogramaSerializer(serializers.Serializer):
     )
 
     def to_representation(self, instance):
-        """Retorna ``None`` quando a etapa não está mais vinculada a um cronograma."""
+        """Retorna vazio quando a etapa não está mais vinculada a um cronograma."""
         if instance is None or instance.cronograma is None:
-            return None
+            return {}
         return super().to_representation(instance)
 
 

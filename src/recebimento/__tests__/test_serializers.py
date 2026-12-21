@@ -214,6 +214,20 @@ def test_ficha_recebimento_detalhar_serializer(ficha_recebimento):
     assert isinstance(data["peso_embalagem_primaria_4"], float)
 
 
+def test_ficha_recebimento_detalhar_serializer_etapa_sem_cronograma(
+    ficha_recebimento,
+):
+    ficha_recebimento.etapa.cronograma = None
+    ficha_recebimento.etapa.save(update_fields=["cronograma"])
+
+    serializer = FichaDeRecebimentoDetalharSerializer(instance=ficha_recebimento)
+    data = serializer.data
+
+    assert data["uuid"] == str(ficha_recebimento.uuid)
+    assert data["dados_cronograma"] == {}
+    assert DadosCronogramaSerializer(instance=ficha_recebimento.etapa).data == {}
+
+
 def test_ficha_recebimento_serializer(ficha_recebimento):
     ficha_recebimento.etapa.cronograma.ficha_tecnica.programa = "LEVE_LEITE"
     serializer = FichaDeRecebimentoSerializer(instance=ficha_recebimento)
