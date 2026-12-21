@@ -71,10 +71,16 @@ class TermoRecebimentoProvisorioFilter(filters.FilterSet):
         fields = ("uuid", "status")
 
 
+class UUIDInFilter(filters.BaseInFilter, filters.UUIDFilter):
+    """Filtro de lista de UUIDs (values separados por vírgula)."""
+
+
 class MemorandoOcorrenciaFilter(filters.FilterSet):
     """Filtros para listagem de Memorandos de Ocorrências.
 
     Permite filtrar por:
+    - ``dre``: UUID da Diretoria Regional da escola do memorando.
+    - ``unidades_educacionais``: Lista de UUIDs de escolas.
     - ``categoria``: Uma ou mais categorias vinculadas às ocorrências.
     - ``produto``: Nome parcial do produto (insensível a caixa e acentos).
     - ``tipo_ocorrencia``: Um ou mais tipos de ocorrência.
@@ -82,6 +88,8 @@ class MemorandoOcorrenciaFilter(filters.FilterSet):
     - ``data_inicial`` / ``data_final``: Período de registro (inclusivo).
     """
 
+    dre = filters.UUIDFilter(field_name="escola__diretoria_regional__uuid")
+    unidades_educacionais = UUIDInFilter(field_name="escola__uuid", lookup_expr="in")
     categoria = filters.MultipleChoiceFilter(
         field_name="ocorrencias__categoria",
         choices=OcorrenciaMemorando.CATEGORIA_CHOICES,

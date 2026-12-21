@@ -115,13 +115,27 @@ class PermissaoParaRegistrarMemorandoOcorrencia(BasePermission):
         )
 
 
-class PermissaoParaVisualizarMemorandoOcorrencia(
-    PermissaoParaRegistrarMemorandoOcorrencia
-):
+class PermissaoParaVisualizarMemorandoOcorrencia(BasePermission):
     """Permissão para consultar ocorrências do Memorando de Ocorrências.
 
-    Mantém a mesma restrição de perfil (DIRETOR_UE e ADMINISTRADOR_UE
-    vinculados a uma Escola) com mensagem adequada às ações de leitura.
+    Aceita os perfis que registram (DIRETOR_UE, ADMINISTRADOR_UE) e os
+    perfis da Análise de Memorando de Ocorrências (DILOG_QUALIDADE,
+    COORDENADOR_CODAE_DILOG_LOGISTICA).
     """
 
     message = "O seu perfil não tem permissão para consultar ocorrências."
+
+    PERFIS_PERMITIDOS = [
+        DIRETOR_UE,
+        ADMINISTRADOR_UE,
+        DILOG_QUALIDADE,
+        COORDENADOR_CODAE_DILOG_LOGISTICA,
+    ]
+
+    def has_permission(self, request, view):
+        usuario = request.user
+        return (
+            not usuario.is_anonymous
+            and usuario.vinculo_atual
+            and usuario.vinculo_atual.perfil.nome in self.PERFIS_PERMITIDOS
+        )
