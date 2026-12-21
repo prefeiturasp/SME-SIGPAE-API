@@ -917,7 +917,7 @@ class HomologacaoProdutoViewSet(
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -941,7 +941,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -965,7 +965,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1014,7 +1014,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1078,7 +1078,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1102,7 +1102,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1126,7 +1126,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1156,7 +1156,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer_reclamacao.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1178,7 +1178,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1203,7 +1203,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1228,7 +1228,7 @@ class HomologacaoProdutoViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1306,7 +1306,7 @@ class HomologacaoProdutoViewSet(
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1390,7 +1390,7 @@ class HomologacaoProdutoViewSet(
             return Response("Homologação ativada")
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1407,7 +1407,7 @@ class HomologacaoProdutoViewSet(
             return Response("Reclamação respondida")
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1520,7 +1520,7 @@ class HomologacaoProdutoViewSet(
             )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1560,7 +1560,7 @@ class HomologacaoProdutoViewSet(
         homologacao_produto = self.get_object()
         if homologacao_produto.tem_copia or homologacao_produto.produto.eh_copia:
             return Response(
-                dict(detail="Produto já possui alteração de dados em andamento."),
+                {"detail": "Produto já possui alteração de dados em andamento."},
                 status=status.HTTP_409_CONFLICT,
             )
 
@@ -1627,24 +1627,17 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             elif Counter(filter_status) == Counter(
                 ["CODAE_SUSPENDEU", "CODAE_HOMOLOGADO"]
             ):
-                homologados = [
-                    q
-                    for q in queryset.filter(
-                        homologacao__status="CODAE_HOMOLOGADO"
-                    ).distinct()
-                ]
-                suspensos = [
-                    q
-                    for q in queryset.filter(
-                        homologacao__status="CODAE_SUSPENDEU"
-                    ).distinct()
-                ]
-                parcialmente_suspensos_status_homologado = [
-                    q
-                    for q in queryset.filter(
+                homologados = list(
+                    queryset.filter(homologacao__status="CODAE_HOMOLOGADO").distinct()
+                )
+                suspensos = list(
+                    queryset.filter(homologacao__status="CODAE_SUSPENDEU").distinct()
+                )
+                parcialmente_suspensos_status_homologado = list(
+                    queryset.filter(
                         homologacao__status="CODAE_HOMOLOGADO", vinculos__suspenso=True
                     ).distinct()
-                ]
+                )
                 queryset = (
                     homologados + suspensos + parcialmente_suspensos_status_homologado
                 )
@@ -2439,9 +2432,9 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             or request.query_params.getlist(PayloadVariaveis.EDITAIS.value) is None
         ):
             return Response(
-                dict(
-                    detail="É obrigatório selecionar pelo menos um edital para gerar o relatório."
-                ),
+                {
+                    "detail": "É obrigatório selecionar pelo menos um edital para gerar o relatório."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2548,9 +2541,9 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             or request.query_params.getlist(PayloadVariaveis.EDITAIS.value) is None
         ):
             return Response(
-                dict(
-                    detail="É obrigatório selecionar pelo menos um edital para gerar o relatório."
-                ),
+                {
+                    "detail": "É obrigatório selecionar pelo menos um edital para gerar o relatório."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -2708,16 +2701,16 @@ class ProdutosEditaisViewSet(viewsets.ModelViewSet):
             )
 
             return Response(
-                dict(
-                    produtos=produtos,
-                    editais=todos_editais.values("numero", "uuid"),
-                    editais_destino=list(editais_destino),
-                ),
+                {
+                    "produtos": produtos,
+                    "editais": todos_editais.values("numero", "uuid"),
+                    "editais_destino": list(editais_destino),
+                },
                 status=status.HTTP_200_OK,
             )
         except Exception as e:
             return Response(
-                dict(detail=f"Erro ao consultar filtros: {e}"),
+                {"detail": f"Erro ao consultar filtros: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -3202,7 +3195,7 @@ class RespostaAnaliseSensorialViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -3223,7 +3216,7 @@ class ReclamacaoProdutoViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -3326,7 +3319,7 @@ class ReclamacaoProdutoViewSet(viewsets.ModelViewSet):
                 )
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -3579,7 +3572,7 @@ class ReclamacaoProdutoViewSet(viewsets.ModelViewSet):
             return Response(serializer.data, status=status.HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

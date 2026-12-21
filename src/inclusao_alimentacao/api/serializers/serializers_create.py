@@ -329,9 +329,8 @@ class InclusaoAlimentacaoContinuaCreationSerializer(serializers.ModelSerializer)
         # Não está sendo utilizado atualmente, cliente pediu para não validar
         data_atual = data_inicial
         while data_atual <= data_final:
-            if dias_semana and data_atual.weekday() not in dias_semana:
-                pass
-            elif calendario.is_holiday(data_atual):
+            dia_valido = not dias_semana or data_atual.weekday() in dias_semana
+            if dia_valido and calendario.is_holiday(data_atual):
                 data_formatada = data_atual.strftime(FORMATO_DATA_BRASILEIRO)
                 raise ValidationError(
                     f"Não pode haver feriado na faixa escolhida. Feriado encontrado: {data_formatada}"

@@ -23,7 +23,10 @@ escola do lote é dividida em duas:
 - uma nova é criada para a empresa que assume o lote, com apontamentos a
   partir do dia da virada (``data_inicial``).
 
-Nesta etapa apenas escolas EMEF/EMEI/CIEJA e CEI são divididas.
+Quando a virada é no dia 1, não há o que dividir: a medição do mês, se já
+existir, passa inteira para a empresa que assume o lote.
+
+Nesta etapa apenas escolas EMEF/EMEI/CIEJA e CEI são tratadas.
 """
 
 
@@ -35,22 +38,25 @@ def dividir_medicoes_por_transferencia_de_lote(
 ) -> list[SolicitacaoMedicaoInicial]:
     """Divide as medições do mês da virada das escolas do lote.
 
+    Na virada no dia 1 nada é dividido; a medição do mês troca de empresa.
+
     Deve ser chamada dentro da transação da transferência, antes de
     ``lote.terceirizada`` ser atualizado para a empresa nova.
 
     Returns:
         Medições novas criadas para ``terceirizada_nova``.
     """
-    if (
-        data_virada.day == 1
-        or terceirizada_anterior is None
-        or terceirizada_anterior == terceirizada_nova
-    ):
+    if terceirizada_anterior is None or terceirizada_anterior == terceirizada_nova:
         return []
 
     novas = []
     for escola in lote.escolas.all():
         if not (escola.eh_emef_emei_cieja or escola.eh_cei):
+            continue
+        if data_virada.day == 1:
+            _passar_medicao_para_empresa_nova(
+                escola, terceirizada_anterior, terceirizada_nova, data_virada
+            )
             continue
         nova = _dividir_medicao_da_escola(
             escola, terceirizada_anterior, terceirizada_nova, data_virada
@@ -60,9 +66,10 @@ def dividir_medicoes_por_transferencia_de_lote(
     return novas
 
 
-def _dividir_medicao_da_escola(
+def _buscar_medicao_da_empresa_anterior(
     escola, terceirizada_anterior, terceirizada_nova, data_virada
 ):
+    """Medição do mês a tratar, ou ``None`` se a empresa nova já tiver a dela."""
     filtros_mes = {
         "escola": escola,
         "mes": f"{data_virada.month:02d}",
@@ -75,7 +82,7 @@ def _dividir_medicao_da_escola(
     ).exists():
         return None
 
-    original = (
+    return (
         SolicitacaoMedicaoInicial.objects.select_for_update()
         .filter(**filtros_mes, data_final__isnull=True)
         .filter(
@@ -83,6 +90,32 @@ def _dividir_medicao_da_escola(
             | Q(rastro_terceirizada=terceirizada_anterior)
         )
         .first()
+    )
+
+
+def _passar_medicao_para_empresa_nova(
+    escola, terceirizada_anterior, terceirizada_nova, data_virada
+):
+    medicao = _buscar_medicao_da_empresa_anterior(
+        escola, terceirizada_anterior, terceirizada_nova, data_virada
+    )
+    if medicao is None:
+        return
+
+    medicao.rastro_terceirizada = terceirizada_nova
+    medicao.save(update_fields=["rastro_terceirizada"])
+
+    logger.info(
+        f"Medição Inicial {medicao.mes}/{medicao.ano} da escola {escola.nome} "
+        f"passou de {terceirizada_anterior} para {terceirizada_nova}."
+    )
+
+
+def _dividir_medicao_da_escola(
+    escola, terceirizada_anterior, terceirizada_nova, data_virada
+):
+    original = _buscar_medicao_da_empresa_anterior(
+        escola, terceirizada_anterior, terceirizada_nova, data_virada
     )
     if original is None:
         return None

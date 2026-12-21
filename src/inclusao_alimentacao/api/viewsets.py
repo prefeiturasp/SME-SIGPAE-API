@@ -61,7 +61,7 @@ class EscolaIniciaCancela:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -136,7 +136,7 @@ class DREValida:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -155,7 +155,7 @@ class DREValida:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -181,7 +181,7 @@ class CodaeAutoriza:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -205,7 +205,7 @@ class CodaeAutoriza:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -230,7 +230,7 @@ class CodaeQuestionaTerceirizadaResponde:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -254,7 +254,7 @@ class CodaeQuestionaTerceirizadaResponde:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -276,7 +276,7 @@ class TerceirizadaTomaCiencia:
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -468,7 +468,7 @@ class InclusaoAlimentacaoContinuaViewSet(
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -561,7 +561,7 @@ class InclusaoAlimentacaoContinuaViewSet(
                 return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

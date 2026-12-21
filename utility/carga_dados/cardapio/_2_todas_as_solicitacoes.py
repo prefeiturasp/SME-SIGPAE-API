@@ -177,7 +177,7 @@ def fluxo_escola_loop(obj, user):
 
 def cria_inclusoes_continuas(qtd=50):
     user = Usuario.objects.get(email=EmailsParaTeste.ESCOLA_ADMIN.value)
-    for i in range(qtd):
+    for _ in range(qtd):
         try:
             inclusao_continua = InclusaoAlimentacaoContinua.objects.create(
                 motivo=_get_random_motivo_continuo(),

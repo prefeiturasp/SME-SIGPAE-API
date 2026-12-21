@@ -362,7 +362,7 @@ class FichaTecnicaModelViewSet(
     def gerar_pdf_ficha(self, request, uuid=None):
         ficha = self.get_object()
         try:
-            return get_pdf_ficha_tecnica(request, ficha)
+            return get_pdf_ficha_tecnica(ficha)
         except Exception:
             return Response(
                 dict(

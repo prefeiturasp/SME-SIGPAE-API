@@ -1452,7 +1452,7 @@ class AlunosMatriculadosPeriodoEscola(CriadoEm, TemAlteradoEm, TemChaveExterna):
             escola=escola, periodo_escolar=periodo_escolar, tipo_turma=tipo_turma
         ).first()
         if not alunos_matriculados:
-            alunos_matriculados = cls.objects.create(
+            cls.objects.create(
                 escola=escola,
                 periodo_escolar=periodo_escolar,
                 quantidade_alunos=quantidade_alunos,

@@ -1625,6 +1625,12 @@ class EscolaSolicitacoesViewSet(SolicitacoesViewSet):
 
         query_set = SolicitacoesEscola.get_autorizados(escola_uuid=escola_uuid)
         query_set = SolicitacoesEscola.busca_filtro(query_set, request.query_params)
+        query_set = query_set.exclude(
+            tipo_doc__in=[
+                SolicitacoesEscola.TP_SOL_SUSP_ALIMENTACAO,
+                SolicitacoesEscola.TP_SOL_SUSP_ALIMENTACAO_CEI,
+            ]
+        )
         query_set = query_set.distinct()
         query_set = query_set.filter(
             Q(data_evento__month=mes, data_evento__year=ano)

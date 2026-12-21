@@ -190,7 +190,7 @@ class TerceirizadaViewSet(viewsets.ModelViewSet):
         dados_relatorio = obtem_dados_relatorio_quantitativo(form.cleaned_data)
 
         return relatorio_quantitativo_por_terceirizada(
-            self.request, form.cleaned_data, dados_relatorio
+            form.cleaned_data, dados_relatorio
         )
 
     @action(detail=False, methods=["GET"], url_path="emails-por-modulo")

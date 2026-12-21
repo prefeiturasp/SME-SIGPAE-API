@@ -967,7 +967,7 @@ def test_url_endpoint_criar_item_cadastro_e_unidade_medida(
     from src.produto.models import ItemCadastro
 
     assert ItemCadastro.objects.count() == 0
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     payload = {"nome": "Kg", "tipo": "UNIDADE_MEDIDA"}
     response = client.post(
         "/itens-cadastros/", data=json.dumps(payload), content_type="application/json"
@@ -1047,7 +1047,7 @@ def test_url_endpoint_lista_unidades_de_medida_sem_paginacao(
 def test_url_endpoint_lista_embalagens_produto_sem_paginacao(
     client_autenticado_vinculo_escola_ue, embalagem_produto
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/embalagens-produto/")
     resultado = response.json()
 

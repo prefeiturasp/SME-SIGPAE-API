@@ -22,7 +22,7 @@ class TestGeraXlsxRelatorioHistoricoDietasEspeciaisAsync(BaseSetupHistoricoDieta
         self, client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     ):
         self.setup()
-        client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+        _, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
         nome_arquivo = "relatorio_historico_dietas_especiais.xlsx"
         data = json.dumps({"lote": str(self.lote.uuid), "data": "09/05/2025"})
         gera_xlsx_relatorio_historico_dietas_especiais_async(user, nome_arquivo, data)
@@ -74,7 +74,7 @@ class TestGeraXlsxRelatorioHistoricoDietasEspeciaisAsync(BaseSetupHistoricoDieta
         self, client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     ):
         self.setup()
-        client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+        _, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
         nome_arquivo = "relatorio_historico_dietas_especiais.xlsx"
         data = json.dumps(
             {

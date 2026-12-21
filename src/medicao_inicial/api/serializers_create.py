@@ -82,6 +82,10 @@ from src.medicao_inicial.recreio_nas_ferias.validators.recreio_emef_emei_ceu_ges
     validate_lancamento_alimentacoes_medicao_recreio,
     validate_lancamento_dietas_medicao_recreio,
 )
+from src.medicao_inicial.services.anexos_ocorrencia import (
+    escola_possui_imr,
+    validar_anexos_ocorrencia,
+)
 from src.medicao_inicial.utils import process_anexos_from_request
 from src.perfil.models import Usuario
 from src.terceirizada.models import Edital
@@ -1436,35 +1440,19 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         self._finaliza_recreio_nas_ferias(instance, validated_data)
         return instance
 
-    def _valida_ocorrencia_obrigatoria(self, instance, validated_data):
+    def _valida_ocorrencia_obrigatoria(self, instance, validated_data) -> None:
         if not validated_data.get("com_ocorrencias"):
             return
-        if not self.context["request"].data.get("finaliza_medicao"):
-            return
-        if not self._escola_e_imr(instance.escola):
-            return
 
-        from src.imr.api.services import solicitacao_possui_ocorrencias
+        requisicao = self.context["request"]
 
-        if solicitacao_possui_ocorrencias(instance):
+        if not requisicao.data.get("finaliza_medicao"):
             return
 
-        raise serializers.ValidationError(
-            [
-                {
-                    "periodo_escolar": "OCORRENCIAS",
-                    "erro": StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value,
-                }
-            ]
-        )
+        if not escola_possui_imr(instance.escola):
+            return
 
-    @staticmethod
-    def _escola_e_imr(escola):
-        if not escola.lote:
-            return False
-        return escola.lote.contratos_do_lote.filter(
-            encerrado=False, edital__eh_imr=True
-        ).exists()
+        validar_anexos_ocorrencia(requisicao.data.get("anexos"))
 
     def _check_user_permission(self):
         vinculo_usuario = self.context["request"].user.vinculo_atual

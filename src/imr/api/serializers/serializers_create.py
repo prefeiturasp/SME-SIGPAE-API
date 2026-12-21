@@ -236,29 +236,29 @@ class FormularioSupervisaoOcorrenciaUtilSerializer(serializers.ModelSerializer):
 
     def _delete_ocorrencias(self, ocorrencias_data):
         for ocorrencia_data in ocorrencias_data:
-            parametrizacao_UUID = ocorrencia_data["parametrizacao"]
-            resposta_UUID = ocorrencia_data.get("uuid", None)
+            parametrizacao_uuid = ocorrencia_data["parametrizacao"]
+            resposta_uuid = ocorrencia_data.get("uuid", None)
 
             try:
                 parametrizacao = ParametrizacaoOcorrencia.objects.get(
-                    uuid=parametrizacao_UUID
+                    uuid=parametrizacao_uuid
                 )
             except ParametrizacaoOcorrencia.DoesNotExist:
                 raise serializers.ValidationError(
                     {
-                        "detail": f"ParametrizacaoOcorrencia com o UUID {parametrizacao_UUID} não foi encontrada"
+                        "detail": f"ParametrizacaoOcorrencia com o UUID {parametrizacao_uuid} não foi encontrada"
                     }
                 )
 
             response_model = parametrizacao.tipo_pergunta.get_model_tipo_resposta()
 
             try:
-                resposta = response_model.objects.get(uuid=resposta_UUID)
+                resposta = response_model.objects.get(uuid=resposta_uuid)
                 resposta.delete()
             except response_model.DoesNotExist:
                 raise serializers.ValidationError(
                     {
-                        "detail": f"{response_model.__name__} com o UUID {resposta_UUID} não foi encontrada"
+                        "detail": f"{response_model.__name__} com o UUID {resposta_uuid} não foi encontrada"
                     }
                 )
 

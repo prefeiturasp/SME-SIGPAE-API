@@ -24,12 +24,12 @@ def test_kit_lanche_avulso_serializer_validators():
     serializer_obj = SolicitacaoKitLancheAvulsaCreationSerializer()
     lote = baker.make("Lote")
     escola = baker.make("Escola", lote=lote)
-    attrs = dict(
-        quantidade_alunos=777,
-        escola=escola,
-        confirmar=True,
-        solicitacao_kit_lanche=dict(data=datetime.date(2019, 10, 18)),
-    )
+    attrs = {
+        "quantidade_alunos": 777,
+        "escola": escola,
+        "confirmar": True,
+        "solicitacao_kit_lanche": {"data": datetime.date(2019, 10, 18)},
+    }
     response = serializer_obj.validate(attrs=attrs)
     assert response == attrs
 
@@ -48,18 +48,18 @@ def test_kit_lanche_avulso_serializer_validators_error(
     lote = baker.make("Lote")
     escola = baker.make("Escola", lote=lote)
 
-    attrs = dict(
-        quantidade_alunos=qtd_alunos_pedido,
-        escola=escola,
-        solicitacao_kit_lanche=dict(data=dia),
-    )
+    attrs = {
+        "quantidade_alunos": qtd_alunos_pedido,
+        "escola": escola,
+        "solicitacao_kit_lanche": {"data": dia},
+    }
     with pytest.raises(ValidationError, match=erro_esperado):
         serializer_obj.validate(attrs=attrs)
 
 
 @freeze_time("2019-7-16")
 def test_kit_lanche_avulso_serializer_creators(kits_avulsos_param_serializer):
-    qtd_alunos_escola, quantidade_alunos_pedido, data = kits_avulsos_param_serializer
+    _, quantidade_alunos_pedido, data = kits_avulsos_param_serializer
 
     class FakeObject(object):
         user = baker.make(StringsCaminhoModelos.MODEL_USUARIO.value)
@@ -88,12 +88,12 @@ def test_kit_lanche_avulso_serializer_creators(kits_avulsos_param_serializer):
     assert response_created.status == SolicitacaoKitLancheAvulsa.workflow_class.RASCUNHO
 
     data2 = data + datetime.timedelta(days=1)
-    validated_data_update = dict(
-        quantidade_alunos=quantidade_alunos_pedido,
-        escola=escola,
-        solicitacao_kit_lanche=dict(data=data2),
-        alunos_com_dieta_especial_participantes=[aluno],
-    )
+    validated_data_update = {
+        "quantidade_alunos": quantidade_alunos_pedido,
+        "escola": escola,
+        "solicitacao_kit_lanche": {"data": data2},
+        "alunos_com_dieta_especial_participantes": [aluno],
+    }
 
     serializer_obj.validate(attrs=validated_data_update)
 
@@ -110,7 +110,7 @@ def test_kit_lanche_unificado_serializer_validators_lista_igual(
 ):
     serializer_obj = SolicitacaoKitLancheUnificadaCreationSerializer()
     kits = baker.make("KitLanche", _quantity=3)
-    qtd_alunos_escola, quantidade_alunos_pedido, data = kits_unificados_param_serializer
+    _, quantidade_alunos_pedido, data = kits_unificados_param_serializer
     escola = baker.make("Escola", nome="teste")
     baker.make(
         "escola.AlunosMatriculadosPeriodoEscola",
@@ -126,13 +126,15 @@ def test_kit_lanche_unificado_serializer_validators_lista_igual(
         )
 
     lista_kit_lanche_igual = True
-    attrs = dict(
-        lista_kit_lanche_igual=lista_kit_lanche_igual,
-        escolas_quantidades=escola_quantidades,
-        solicitacao_kit_lanche=dict(
-            data=data, kits=kits, tempo_passeio=SolicitacaoKitLanche.CINCO_A_SETE
-        ),
-    )
+    attrs = {
+        "lista_kit_lanche_igual": lista_kit_lanche_igual,
+        "escolas_quantidades": escola_quantidades,
+        "solicitacao_kit_lanche": {
+            "data": data,
+            "kits": kits,
+            "tempo_passeio": SolicitacaoKitLanche.CINCO_A_SETE,
+        },
+    }
     response = serializer_obj.validate(data=attrs)
     assert response == attrs
 
@@ -175,7 +177,7 @@ def test_kit_lanche_unificado_serializer_creators_lista_igual(
     )
 
     kits = baker.make("KitLanche", _quantity=3)
-    qtd_alunos_escola, quantidade_alunos_pedido, data = kits_unificados_param_serializer
+    _, quantidade_alunos_pedido, data = kits_unificados_param_serializer
     escola = baker.make("Escola", nome="teste")
     diretoria_regional = baker.make("DiretoriaRegional", nome="teste")
 

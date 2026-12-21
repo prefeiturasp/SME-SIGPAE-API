@@ -116,6 +116,7 @@ def class_css(log):
         "Terceirizada tomou ciência do cancelamento",
         "CODAE homologou",
         "CODAE autorizou reclamação",
+        "Transferida automaticamente",
     ]:
         classe_css = "active"
     elif log.status_evento_explicacao in [
@@ -449,11 +450,9 @@ def inclusao_multiplos_cancelamentos(solicitacao):
     multiplos_cancelamentos = (
         len(
             set(
-                list(
-                    solicitacao.inclusoes.filter(
-                        cancelado_justificativa__isnull=False
-                    ).values_list("cancelado_justificativa", flat=True)
-                )
+                solicitacao.inclusoes.filter(
+                    cancelado_justificativa__isnull=False
+                ).values_list("cancelado_justificativa", flat=True)
             )
         )
         > 1

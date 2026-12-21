@@ -65,10 +65,7 @@ def test_get_valores_tabela_unidade_emei(solicitacao_sem_lancamento):
         ("MANHA", "total_refeicoes_pagamento"),
         ("MANHA", "total_sobremesas_pagamento"),
     ]
-    tipos_unidade = [TIPOS_UNIDADE_ESCOLAR.EMEI.value]
-    linhas = get_valores_tabela(
-        [solicitacao_sem_lancamento], colunas, tipos_unidade, {}
-    )
+    linhas = get_valores_tabela([solicitacao_sem_lancamento], colunas, {})
     assert isinstance(linhas, list)
     assert len(linhas) == 1
     assert isinstance(linhas[0], list)

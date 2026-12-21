@@ -59,6 +59,7 @@ from ..utils.datasets_graficos_relatorio_ga import (
     get_dataset_grafico_total_tipo_solicitacao,
     get_dataset_grafico_total_tipo_unidade,
 )
+from ..utils.ordenacao_relatorio import ordena_solicitacoes_relatorio
 from ..utils.totalizadores_relatorio import (
     totalizador_cei_polo_recreio_ferias,
     totalizador_classificacao_dieta,
@@ -469,7 +470,7 @@ class SolicitacoesViewSet(viewsets.GenericViewSet):
         filtros = {
             key: value for key, value in map_filtros.items() if value not in [None, []]
         }
-        queryset = queryset.filter(**filtros).order_by("escola_nome")
+        queryset = ordena_solicitacoes_relatorio(queryset.filter(**filtros))
         queryset = self.remove_duplicados_do_query_set(queryset)
         return queryset
 

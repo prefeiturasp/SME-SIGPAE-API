@@ -352,7 +352,7 @@ class FichaRecebimentoModelViewSet(
         Endpoint ``GET /fichas-de-recebimento/{uuid}/gerar-pdf-ficha/``.
         """
         ficha = self.get_object()
-        return get_pdf_ficha_recebimento(request, ficha)
+        return get_pdf_ficha_recebimento(ficha)
 
 
 class FichaDeRecebimentoReposicaoViewSet(

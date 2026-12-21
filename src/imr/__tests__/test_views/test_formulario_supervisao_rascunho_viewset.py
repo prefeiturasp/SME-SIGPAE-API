@@ -75,7 +75,7 @@ def test_administrador_supervisao_cria_relatorio_associado_ao_proprio_usuario(
 def test_formulario_supervisao_tipo_ocorrencia_nao_existe(
     client_autenticado_vinculo_coordenador_supervisao_nutricao, escola
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     payload = {
         "data": "2024-05-15",
         "escola": str(escola.uuid),

@@ -47,7 +47,7 @@ def test_handle_com_solicitacoes(monkeypatch, capsys):
     call_command("verificar_solicitacoes_sem_protocolo")
 
     assert mock_save.called
-    args, kwargs = mock_save.call_args
+    args, _ = mock_save.call_args
     assert "solicitacoes_sem_protocolo" in args[0]
 
     captured = capsys.readouterr()

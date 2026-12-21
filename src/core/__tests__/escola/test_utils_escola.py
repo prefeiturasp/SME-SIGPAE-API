@@ -275,7 +275,7 @@ def test_get_escolas(variaveis_globais_escola):
         Path(caminho).unlink(missing_ok=True)
 
 
-def test_get_escolas_erro_cod_escola(variaveis_globais_escola):
+def test_get_escolas_erro_cod_escola(variaveis_globais_escola, diretorio_arquivos_erro):
     with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tmp:
         caminho_arquivo_escola = tmp.name
 

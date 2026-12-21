@@ -319,9 +319,9 @@ class DiaLetivoCreateSerializer(serializers.Serializer):
         tipos_unidades: list[TipoUnidadeEscolar],
     ) -> None:
         """Insere em lote os relacionamentos com lotes, tipos e períodos."""
-        LoteThrough = DiaLetivoSIGPAE.lotes.through
-        TipoUEThrough = DiaLetivoSIGPAE.tipos_unidade_escolar.through
-        PeriodoThrough = DiaLetivoSIGPAE.periodos_escolares.through
+        lote_through = DiaLetivoSIGPAE.lotes.through
+        tipo_ue_through = DiaLetivoSIGPAE.tipos_unidade_escolar.through
+        periodo_through = DiaLetivoSIGPAE.periodos_escolares.through
 
         lote_batch = []
         tipo_batch = []
@@ -331,23 +331,23 @@ class DiaLetivoCreateSerializer(serializers.Serializer):
             _, periodos = dias_a_criar[idx]
 
             for lote in lotes:
-                lote_batch.append(LoteThrough(dialetivosigpae=dia_letivo, lote=lote))
+                lote_batch.append(lote_through(dialetivosigpae=dia_letivo, lote=lote))
             for tipo in tipos_unidades:
                 tipo_batch.append(
-                    TipoUEThrough(dialetivosigpae=dia_letivo, tipounidadeescolar=tipo)
+                    tipo_ue_through(dialetivosigpae=dia_letivo, tipounidadeescolar=tipo)
                 )
             for periodo in periodos:
                 periodo_batch.append(
-                    PeriodoThrough(dialetivosigpae=dia_letivo, periodoescolar=periodo)
+                    periodo_through(dialetivosigpae=dia_letivo, periodoescolar=periodo)
                 )
 
-            self._flush_batch(LoteThrough, lote_batch)
-            self._flush_batch(TipoUEThrough, tipo_batch)
-            self._flush_batch(PeriodoThrough, periodo_batch)
+            self._flush_batch(lote_through, lote_batch)
+            self._flush_batch(tipo_ue_through, tipo_batch)
+            self._flush_batch(periodo_through, periodo_batch)
 
-        LoteThrough.objects.bulk_create(lote_batch)
-        TipoUEThrough.objects.bulk_create(tipo_batch)
-        PeriodoThrough.objects.bulk_create(periodo_batch)
+        lote_through.objects.bulk_create(lote_batch)
+        tipo_ue_through.objects.bulk_create(tipo_batch)
+        periodo_through.objects.bulk_create(periodo_batch)
 
     @staticmethod
     def _flush_batch(through_model, batch: list, batch_size: int = 1000) -> None:

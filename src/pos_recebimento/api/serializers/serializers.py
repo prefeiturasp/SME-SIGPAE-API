@@ -291,6 +291,22 @@ class MemorandoOcorrenciaListagemSerializer(serializers.ModelSerializer):
         source="get_status_display",
         read_only=True,
     )
+    dre = serializers.SerializerMethodField()
+    ue = serializers.SerializerMethodField()
+
+    def get_dre(self, obj):
+        dre = getattr(obj.escola, "diretoria_regional", None)
+        return dre.nome if dre else None
+
+    def get_ue(self, obj):
+        return obj.escola.nome if obj.escola else None
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self.context.get("eh_analise"):
+            data.pop("dre", None)
+            data.pop("ue", None)
+        return data
 
     def get_categorias(self, obj):
         return _valores_unicos_ordenados(
@@ -322,6 +338,8 @@ class MemorandoOcorrenciaListagemSerializer(serializers.ModelSerializer):
             "data_registro",
             "status",
             "status_display",
+            "dre",
+            "ue",
         )
         read_only_fields = fields
 

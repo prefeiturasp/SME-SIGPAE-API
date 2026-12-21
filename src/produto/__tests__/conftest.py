@@ -1203,7 +1203,7 @@ def numero_editais():
 
 @pytest.fixture
 def mock_view_de_produtos(client_autenticado_vinculo_terceirizada, numero_editais):
-    client, usuario = client_autenticado_vinculo_terceirizada
+    _, usuario = client_autenticado_vinculo_terceirizada
     mock_request = Mock()
     mock_request.data = {}
     mock_request.user = usuario
