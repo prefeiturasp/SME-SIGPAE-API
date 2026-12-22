@@ -101,6 +101,9 @@ from ..recreio_nas_ferias.models import (
     RecreioNasFerias,
     RecreioNasFeriasUnidadeParticipante,
 )
+from ..recreio_nas_ferias.utils import (
+    obter_periodos_recreio_nas_ferias_liberados,
+)
 from ..services.periodo_medicao import (
     data_no_periodo,
     filtrar_dias_no_periodo,
@@ -1865,9 +1868,14 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         return lista_erros
 
     def _checa_se_pode_finalizar_sem_lancamentos(self, instance) -> None:
+        mes = int(instance.mes)
+        ano = int(instance.ano)
+        periodos_recreio = obter_periodos_recreio_nas_ferias_liberados(
+            instance.escola, mes, ano
+        )
         medicoes_nomes_com_solicitacoes_autorizadas = (
             instance.escola.get_lista_medicoes_solicitacoes_autorizadas_no_mes(
-                int(instance.mes), int(instance.ano)
+                mes, ano, periodos_recreio=periodos_recreio
             )
         )
         lista_erros = []
