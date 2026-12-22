@@ -561,17 +561,31 @@ class SolicitacaoMedicaoInicialViewSet(
         if somente_pendentes_acao_dre:
             qs = qs.filter(pendente_acao_dre=True)
 
+        periodo_lancamento = self._periodo_lancamento(request, qs)
         qs_ordenado = self._ordenar_resultados(qs)
         total = len(qs_ordenado)
         paginated = qs_ordenado[offset : offset + limit]
         return {
             "total": total,
+            "periodo_lancamento": periodo_lancamento,
             "dados": SolicitacaoMedicaoInicialDashboardSerializer(
                 paginated,
                 context={"request": self.request, "workflow": workflow},
                 many=True,
             ).data,
         }
+
+    def _periodo_lancamento(self, request: Request, qs: QuerySet) -> dict | None:
+        """Limites do período de lançamento do Relatório Consolidado"""
+        if not request.query_params.get("mes_ano") or request.query_params.get(
+            "recreio_nas_ferias"
+        ):
+            return None
+        periodo = qs.periodo_de_apontamento()
+        if periodo is None:
+            return None
+        inicio, fim = periodo
+        return {"data_inicial": inicio.isoformat(), "data_final": fim.isoformat()}
 
     def _filtrar_por_terceirizada_do_seletor(self, qs: QuerySet) -> QuerySet:
         terceirizada_uuid = self.request.query_params.get(
