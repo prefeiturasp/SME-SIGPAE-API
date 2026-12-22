@@ -394,7 +394,7 @@ class HomologacaoProdutoPainelGerencialViewSet(viewsets.ModelViewSet):
             object_id=request.user.vinculo_atual.object_id,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -1921,7 +1921,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
         )
 
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -1958,7 +1958,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             object_id=request.user.vinculo_atual.object_id,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -2310,7 +2310,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             filtros=filtros,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -2459,7 +2459,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             filtros=filtros,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -2570,7 +2570,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
             filtros=filtros,
         )
         return Response(
-            dict(detail=MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO),
+            {"detail": MENSAGEM_SOLICITACAO_GERACAO_ARQUIVO},
             status=status.HTTP_200_OK,
         )
 
@@ -2656,9 +2656,9 @@ class ProdutosEditaisViewSet(viewsets.ModelViewSet):
             return Response(dict(data=serializer.data), status=status.HTTP_200_OK)
         except Exception as e:
             return Response(
-                dict(
-                    detail=f"Erro ao Ativar/inativar vínculo do produto com edital: {e}"
-                ),
+                {
+                    "detail": f"Erro ao Ativar/inativar vínculo do produto com edital: {e}"
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

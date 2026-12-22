@@ -253,19 +253,19 @@ class TermoRecebimentoProvisorioViewSet(
         """
         if not termo.eh_fiscal(usuario):
             return Response(
-                dict(detail="Apenas os Fiscais do Contrato podem assinar o termo."),
+                {"detail": "Apenas os Fiscais do Contrato podem assinar o termo."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         if termo.status != TermoRecebimentoProvisorio.ENVIADO_FISCAIS:
             return Response(
-                dict(
-                    detail="O termo não está pendente de assinatura dos Fiscais do Contrato."
-                ),
+                {
+                    "detail": "O termo não está pendente de assinatura dos Fiscais do Contrato."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if termo.usuario_ja_assinou_fiscal(usuario):
             return Response(
-                dict(detail="O fiscal já assinou este termo."),
+                {"detail": "O fiscal já assinou este termo."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return None
@@ -306,9 +306,9 @@ class TermoRecebimentoProvisorioViewSet(
         usuario = request.user
         if not usuario.verificar_autenticidade(request.data.get("password")):
             return Response(
-                dict(
-                    detail="Assinatura do termo não foi validada. Verifique sua senha."
-                ),
+                {
+                    "detail": "Assinatura do termo não foi validada. Verifique sua senha."
+                },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
@@ -322,7 +322,7 @@ class TermoRecebimentoProvisorioViewSet(
                 self._registra_assinatura_fiscal(termo, usuario)
         except IntegrityError:
             return Response(
-                dict(detail="O fiscal já assinou este termo."),
+                {"detail": "O fiscal já assinou este termo."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

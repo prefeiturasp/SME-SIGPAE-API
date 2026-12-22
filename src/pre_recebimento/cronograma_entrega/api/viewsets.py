@@ -440,7 +440,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
 
         if not usuario.verificar_autenticidade(request.data.get("password")):
             return Response(
-                dict(detail=MENSAGEM_ASSINATURA_NAO_VALIDADA),
+                {"detail": MENSAGEM_ASSINATURA_NAO_VALIDADA},
                 status=HTTP_401_UNAUTHORIZED,
             )
 
@@ -480,7 +480,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
 
         if not usuario.verificar_autenticidade(request.data.get("password")):
             return Response(
-                dict(detail=MENSAGEM_ASSINATURA_NAO_VALIDADA),
+                {"detail": MENSAGEM_ASSINATURA_NAO_VALIDADA},
                 status=HTTP_401_UNAUTHORIZED,
             )
 
@@ -518,7 +518,7 @@ class CronogramaModelViewSet(ViewSetActionPermissionMixin, viewsets.ModelViewSet
 
         if not usuario.verificar_autenticidade(request.data.get("password")):
             return Response(
-                dict(detail=MENSAGEM_ASSINATURA_NAO_VALIDADA),
+                {"detail": MENSAGEM_ASSINATURA_NAO_VALIDADA},
                 status=HTTP_401_UNAUTHORIZED,
             )
 
@@ -869,7 +869,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
             )
         except ObjectDoesNotExist as e:
             return Response(
-                dict(detail=f"Solicitação Cronograma informado não é valido: {e}"),
+                {"detail": f"Solicitação Cronograma informado não é valido: {e}"},
                 status=HTTP_406_NOT_ACCEPTABLE,
             )
 
@@ -941,7 +941,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
 
         except ObjectDoesNotExist as e:
             return Response(
-                dict(detail=f"Solicitação Cronograma informado não é valido: {e}"),
+                {"detail": f"Solicitação Cronograma informado não é valido: {e}"},
                 status=HTTP_406_NOT_ACCEPTABLE,
             )
         except InvalidTransitionError as e:
@@ -993,7 +993,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
 
         except ObjectDoesNotExist as e:
             return Response(
-                dict(detail=f"Solicitação Cronograma informado não é valido: {e}"),
+                {"detail": f"Solicitação Cronograma informado não é valido: {e}"},
                 status=HTTP_406_NOT_ACCEPTABLE,
             )
         except InvalidTransitionError as e:
@@ -1045,7 +1045,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
 
         except ObjectDoesNotExist as e:
             return Response(
-                dict(detail=f"Solicitação Cronograma informado não é valido: {e}"),
+                {"detail": f"Solicitação Cronograma informado não é valido: {e}"},
                 status=HTTP_406_NOT_ACCEPTABLE,
             )
         except InvalidTransitionError as e:
@@ -1092,7 +1092,7 @@ class SolicitacaoDeAlteracaoCronogramaViewSet(viewsets.ModelViewSet):
 
         except ObjectDoesNotExist as e:
             return Response(
-                dict(detail=f"Solicitação Cronograma informado não é valido: {e}"),
+                {"detail": f"Solicitação Cronograma informado não é valido: {e}"},
                 status=HTTP_406_NOT_ACCEPTABLE,
             )
         except InvalidTransitionError as e:

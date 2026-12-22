@@ -47,11 +47,11 @@ def cria_informacao_nutricional():
             campo_unico="nome",
         )
 
-        data = dict(
-            nome=item.get("nome"),
-            tipo_nutricional=tipo_nutricional,
-            medida=item.get("medida"),
-        )
+        data = {
+            "nome": item.get("nome"),
+            "tipo_nutricional": tipo_nutricional,
+            "medida": item.get("medida"),
+        }
         _, created = InformacaoNutricional.objects.get_or_create(**data)
         if not created:
             ja_existe("InformacaoNutricional", item["nome"])

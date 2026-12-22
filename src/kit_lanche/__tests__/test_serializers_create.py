@@ -122,7 +122,7 @@ def test_kit_lanche_unificado_serializer_validators_lista_igual(
     for _ in range(3):
         eq = baker.make("EscolaQuantidade", quantidade_alunos=quantidade_alunos_pedido)
         escola_quantidades.append(
-            dict(quantidade_alunos=eq.quantidade_alunos, kits=[], escola=escola)
+            {"quantidade_alunos": eq.quantidade_alunos, "kits": [], "escola": escola}
         )
 
     lista_kit_lanche_igual = True
@@ -152,15 +152,15 @@ def test_kit_lanche_unificado_serializer_validators_lista_nao_igual(
         kits = baker.make("KitLanche", _quantity=2)
         eq = baker.make("EscolaQuantidade", quantidade_alunos=quantidade_alunos_pedido)
         escola_quantidades.append(
-            dict(quantidade_alunos=eq.quantidade_alunos, kits=kits, escola=escola)
+            {"quantidade_alunos": eq.quantidade_alunos, "kits": kits, "escola": escola}
         )
 
     lista_kit_lanche_igual = False
-    attrs = dict(
-        lista_kit_lanche_igual=lista_kit_lanche_igual,
-        escolas_quantidades=escola_quantidades,
-        solicitacao_kit_lanche=dict(data=data, kits=[], tempo_passeio=None),
-    )
+    attrs = {
+        "lista_kit_lanche_igual": lista_kit_lanche_igual,
+        "escolas_quantidades": escola_quantidades,
+        "solicitacao_kit_lanche": {"data": data, "kits": [], "tempo_passeio": None},
+    }
     response = serializer_obj.validate(data=attrs)
     assert response == attrs
 
@@ -185,7 +185,7 @@ def test_kit_lanche_unificado_serializer_creators_lista_igual(
     for _ in range(3):
         eq = baker.make("EscolaQuantidade", quantidade_alunos=quantidade_alunos_pedido)
         escola_quantidades.append(
-            dict(quantidade_alunos=eq.quantidade_alunos, kits=[], escola=escola)
+            {"quantidade_alunos": eq.quantidade_alunos, "kits": [], "escola": escola}
         )
 
     lista_kit_lanche_igual = True
