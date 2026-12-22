@@ -153,6 +153,54 @@ class PeriodoEscolar(Nomeavel, TemChaveExterna, Posicao):
         return self.nome
 
 
+def _normalizar_periodos_no_mes(periodos_recreio, inicio_mes, fim_mes):
+    periodos = []
+    for inicio, fim in periodos_recreio:
+        if fim < inicio_mes or inicio > fim_mes:
+            continue
+        periodos.append((max(inicio, inicio_mes), min(fim, fim_mes)))
+    return sorted(periodos)
+
+
+def _obter_intervalos_fora_recreio(mes, ano, periodos_recreio):
+    inicio_mes = datetime.date(ano, mes, 1)
+    fim_mes = get_ultimo_dia_mes(inicio_mes)
+    periodos = _normalizar_periodos_no_mes(periodos_recreio, inicio_mes, fim_mes)
+    intervalos = []
+    cursor = inicio_mes
+    for inicio, fim in periodos:
+        if inicio > cursor:
+            intervalos.append((cursor, inicio - datetime.timedelta(days=1)))
+        cursor = max(cursor, fim + datetime.timedelta(days=1))
+        if cursor > fim_mes:
+            break
+    if cursor <= fim_mes:
+        intervalos.append((cursor, fim_mes))
+    return intervalos
+
+
+def _q_data_em_intervalos(campo_data, intervalos):
+    if intervalos is None:
+        return Q()
+    if not intervalos:
+        return Q(pk__in=[])
+    condicao = Q()
+    for inicio, fim in intervalos:
+        condicao |= Q(**{f"{campo_data}__range": (inicio, fim)})
+    return condicao
+
+
+def _q_inclusao_sobrepoe_intervalos(intervalos):
+    if intervalos is None:
+        return Q()
+    if not intervalos:
+        return Q(pk__in=[])
+    condicao = Q()
+    for inicio, fim in intervalos:
+        condicao |= Q(data_inicial__lte=fim, data_final__gte=inicio)
+    return condicao
+
+
 class Escola(
     Ativavel,
     TemChaveExterna,
@@ -887,7 +935,7 @@ class Escola(
         return resultados
 
     def get_lista_medicoes_kit_lanche_avulso_autorizado_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if (
             SOLICITACOES_DE_ALIMENTACAO in lista_medicoes
@@ -896,6 +944,9 @@ class Escola(
         ):
             return lista_medicoes
         if self.solicitacoes_kit_lanche_avulsa.filter(
+            _q_data_em_intervalos(
+                "solicitacao_kit_lanche__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             solicitacao_kit_lanche__data__month=mes,
             solicitacao_kit_lanche__data__year=ano,
@@ -904,11 +955,15 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_kit_lanche_unificado_autorizado_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if SOLICITACOES_DE_ALIMENTACAO in lista_medicoes:
             return lista_medicoes
         if self.escolaquantidade_set.filter(
+            _q_data_em_intervalos(
+                "solicitacao_unificada__solicitacao_kit_lanche__data",
+                intervalos_fora_recreio,
+            ),
             solicitacao_unificada__status="CODAE_AUTORIZADO",
             cancelado=False,
             solicitacao_unificada__solicitacao_kit_lanche__data__month=mes,
@@ -918,11 +973,14 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_kit_lanche_cei_autorizado_no_mes(
-        self, mes: int, ano: int, lista_medicoes
+        self, mes: int, ano: int, lista_medicoes, intervalos_fora_recreio=None
     ) -> list:
         if SOLICITACOES_DE_ALIMENTACAO in lista_medicoes or not self.eh_cei:
             return lista_medicoes
         if self.solicitacoes_kit_lanche_cei_avulsa.filter(
+            _q_data_em_intervalos(
+                "solicitacao_kit_lanche__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             solicitacao_kit_lanche__data__month=mes,
             solicitacao_kit_lanche__data__year=ano,
@@ -931,35 +989,38 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_kit_lanche_cemei_autorizado_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if SOLICITACOES_DE_ALIMENTACAO in lista_medicoes or not self.eh_cemei:
             return lista_medicoes
         if self.solicitacoes_kit_lanche_cemei.filter(
-            status="CODAE_AUTORIZADO", data__month=mes, data__year=ano
+            _q_data_em_intervalos("data", intervalos_fora_recreio),
+            status="CODAE_AUTORIZADO",
+            data__month=mes,
+            data__year=ano,
         ).exists():
             lista_medicoes.append(SOLICITACOES_DE_ALIMENTACAO)
         return lista_medicoes
 
     def get_lista_medicoes_qualquer_kit_lanche_autorizado_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         lista_medicoes = self.get_lista_medicoes_kit_lanche_avulso_autorizado_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_kit_lanche_unificado_autorizado_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_kit_lanche_cei_autorizado_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_kit_lanche_cemei_autorizado_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         return lista_medicoes
 
     def get_lista_medicoes_alteracao_generica_lanche_emergencial_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if (
             SOLICITACOES_DE_ALIMENTACAO in lista_medicoes
@@ -968,6 +1029,7 @@ class Escola(
         ):
             return lista_medicoes
         if self.alteracaocardapio_set.filter(
+            _q_data_em_intervalos("datas_intervalo__data", intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             datas_intervalo__data__month=mes,
             datas_intervalo__data__year=ano,
@@ -978,11 +1040,12 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_alteracao_generica_rpl_lpr_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if self.eh_cei or self.eh_cemei:
             return lista_medicoes
         queryset = self.alteracaocardapio_set.filter(
+            _q_data_em_intervalos("datas_intervalo__data", intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             datas_intervalo__data__month=mes,
             datas_intervalo__data__year=ano,
@@ -999,12 +1062,15 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_alteracao_cei_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if not self.eh_cei:
             return lista_medicoes
         queryset = self.alteracaocardapiocei_set.filter(
-            status="CODAE_AUTORIZADO", data__month=mes, data__year=ano
+            _q_data_em_intervalos("data", intervalos_fora_recreio),
+            status="CODAE_AUTORIZADO",
+            data__month=mes,
+            data__year=ano,
         )
         if queryset.exists():
             periodos_escolares_nomes = list(
@@ -1017,11 +1083,12 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_alteracao_cemei_lanche_emergencial_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if SOLICITACOES_DE_ALIMENTACAO in lista_medicoes or not self.eh_cemei:
             return lista_medicoes
         queryset = self.alteracaocardapiocemei_set.filter(
+            _q_data_em_intervalos("datas_intervalo__data", intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             datas_intervalo__data__month=mes,
             datas_intervalo__data__year=ano,
@@ -1033,11 +1100,12 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_alteracao_cemei_rpl_lpr_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if not self.eh_cemei:
             return lista_medicoes
         queryset = self.alteracaocardapiocemei_set.filter(
+            _q_data_em_intervalos("datas_intervalo__data", intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             datas_intervalo__data__month=mes,
             datas_intervalo__data__year=ano,
@@ -1057,35 +1125,36 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_qualquer_alteracao_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         lista_medicoes = (
             self.get_lista_medicoes_alteracao_generica_rpl_lpr_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
         lista_medicoes = self.get_lista_medicoes_alteracao_generica_lanche_emergencial_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_alteracao_cei_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = (
             self.get_lista_medicoes_alteracao_cemei_rpl_lpr_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
         lista_medicoes = self.get_lista_medicoes_alteracao_cemei_lanche_emergencial_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_normal_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if self.eh_cei or self.eh_cemei:
             return lista_medicoes
         queryset = self.grupos_inclusoes.filter(
+            _q_data_em_intervalos("inclusoes_normais__data", intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             quantidades_por_periodo__cancelado=False,
             inclusoes_normais__data__month=mes,
@@ -1101,13 +1170,14 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_continua_programas_projetos_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if "Programas e Projetos" in lista_medicoes or self.eh_cei:
             return lista_medicoes
         primeiro_dia_mes = datetime.date(ano, mes, 1)
         ultimo_dia_mes = get_ultimo_dia_mes(primeiro_dia_mes)
         queryset = self.inclusoes_alimentacao_continua.filter(
+            _q_inclusao_sobrepoe_intervalos(intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             data_inicial__lte=ultimo_dia_mes,
             data_final__gte=primeiro_dia_mes,
@@ -1117,13 +1187,14 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_continua_etec_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if "ETEC" in lista_medicoes or self.eh_cei:
             return lista_medicoes
         primeiro_dia_mes = datetime.date(ano, mes, 1)
         ultimo_dia_mes = get_ultimo_dia_mes(primeiro_dia_mes)
         queryset = self.inclusoes_alimentacao_continua.filter(
+            _q_inclusao_sobrepoe_intervalos(intervalos_fora_recreio),
             status="CODAE_AUTORIZADO",
             data_inicial__lte=ultimo_dia_mes,
             data_final__gte=primeiro_dia_mes,
@@ -1134,7 +1205,7 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_cei_parcial_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         """
         Verifica se há alguma inclusão CEI com período externo diferente do interno,
@@ -1153,6 +1224,9 @@ class Escola(
             return lista_medicoes
         if (
             self.grupos_inclusoes_por_cei.filter(
+                _q_data_em_intervalos(
+                    "dias_motivos_da_inclusao_cei__data", intervalos_fora_recreio
+                ),
                 status="CODAE_AUTORIZADO",
                 dias_motivos_da_inclusao_cei__data__month=mes,
                 dias_motivos_da_inclusao_cei__data__year=ano,
@@ -1171,7 +1245,7 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_cei_periodos_escolares_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         """
         Verifica se há alguma inclusão CEI com período externo igual do interno,
@@ -1189,6 +1263,9 @@ class Escola(
         if not self.eh_cei:
             return lista_medicoes
         queryset = self.grupos_inclusoes_por_cei.filter(
+            _q_data_em_intervalos(
+                "dias_motivos_da_inclusao_cei__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             dias_motivos_da_inclusao_cei__data__month=mes,
             dias_motivos_da_inclusao_cei__data__year=ano,
@@ -1210,7 +1287,7 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_cemei_cei_parcial_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         """
         Verifica se há alguma inclusão CEI da CEMEI com período escolar diferente de INTEGRAL
@@ -1227,6 +1304,9 @@ class Escola(
         if "PARCIAL" in lista_medicoes or not self.eh_cemei:
             return lista_medicoes
         queryset = self.inclusoes_de_alimentacao_cemei.filter(
+            _q_data_em_intervalos(
+                "dias_motivos_da_inclusao_cemei__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             dias_motivos_da_inclusao_cemei__data__month=mes,
             dias_motivos_da_inclusao_cemei__data__year=ano,
@@ -1242,11 +1322,14 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_cemei_cei_integral_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if "INTEGRAL" in lista_medicoes or not self.eh_cemei:
             return lista_medicoes
         queryset = self.inclusoes_de_alimentacao_cemei.filter(
+            _q_data_em_intervalos(
+                "dias_motivos_da_inclusao_cemei__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             dias_motivos_da_inclusao_cemei__data__month=mes,
             dias_motivos_da_inclusao_cemei__data__year=ano,
@@ -1258,11 +1341,14 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_inclusao_cemei_emei_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         if not self.eh_cemei:
             return lista_medicoes
         queryset = self.inclusoes_de_alimentacao_cemei.filter(
+            _q_data_em_intervalos(
+                "dias_motivos_da_inclusao_cemei__data", intervalos_fora_recreio
+            ),
             status="CODAE_AUTORIZADO",
             dias_motivos_da_inclusao_cemei__data__month=mes,
             dias_motivos_da_inclusao_cemei__data__year=ano,
@@ -1283,47 +1369,47 @@ class Escola(
         return lista_medicoes
 
     def get_lista_medicoes_qualquer_inclusao_autorizada_no_mes(
-        self, mes: int, ano: int, lista_medicoes: list
+        self, mes: int, ano: int, lista_medicoes: list, intervalos_fora_recreio=None
     ) -> list:
         lista_medicoes = self.get_lista_medicoes_inclusao_normal_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_inclusao_continua_programas_projetos_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = (
             self.get_lista_medicoes_inclusao_continua_etec_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
 
         lista_medicoes = (
             self.get_lista_medicoes_inclusao_cei_periodos_escolares_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
         lista_medicoes = self.get_lista_medicoes_inclusao_cei_parcial_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
 
         lista_medicoes = (
             self.get_lista_medicoes_inclusao_cemei_cei_integral_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
         lista_medicoes = (
             self.get_lista_medicoes_inclusao_cemei_cei_parcial_autorizada_no_mes(
-                mes, ano, lista_medicoes
+                mes, ano, lista_medicoes, intervalos_fora_recreio
             )
         )
         lista_medicoes = self.get_lista_medicoes_inclusao_cemei_emei_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
 
         return lista_medicoes
 
     def get_lista_medicoes_solicitacoes_autorizadas_no_mes(
-        self, mes: int, ano: int
+        self, mes: int, ano: int, periodos_recreio=None
     ) -> list:
         """
         Verifica se há alguma solicitação autorizada para o mês e ano passados como parâmetro.
@@ -1331,19 +1417,26 @@ class Escola(
         Args:
             mes (int): Mês da solicitação.
             ano (int): Ano da solicitação.
+            periodos_recreio (list[tuple[date, date]] | None): Períodos de
+                Recreio nas Férias com medição liberada que devem ser desconsiderados.
 
         Returns:
             list[str]: A lista de strings com os tipos de medição inicial possíveis
         """
+        intervalos_fora_recreio = None
+        if periodos_recreio is not None:
+            intervalos_fora_recreio = _obter_intervalos_fora_recreio(
+                mes, ano, periodos_recreio
+            )
         lista_medicoes = []
         lista_medicoes = self.get_lista_medicoes_qualquer_kit_lanche_autorizado_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_qualquer_alteracao_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         lista_medicoes = self.get_lista_medicoes_qualquer_inclusao_autorizada_no_mes(
-            mes, ano, lista_medicoes
+            mes, ano, lista_medicoes, intervalos_fora_recreio
         )
         return lista_medicoes
 
