@@ -2,9 +2,14 @@ import datetime
 
 import pytest
 
+from src.medicao_inicial.recreio_nas_ferias.fixtures.factories.base_factory import (
+    RecreioNasFeriasFactory,
+    RecreioNasFeriasUnidadeParticipanteFactory,
+)
 from src.medicao_inicial.recreio_nas_ferias.utils import (
     gerar_calendario_recreio,
     gerar_dias_letivos_recreio,
+    obter_periodos_recreio_nas_ferias_liberados,
 )
 
 pytestmark = pytest.mark.django_db
@@ -116,6 +121,33 @@ def test_gerar_calendario_recreio_periodo_invalido():
 
     resultado = gerar_calendario_recreio(inicio, fim, dias_letivos)
     assert resultado == []
+
+
+def test_obter_periodos_recreio_nas_ferias_liberados(escola):
+    recreio_liberado = RecreioNasFeriasFactory.create(
+        data_inicio=datetime.date(2025, 5, 10),
+        data_fim=datetime.date(2025, 5, 20),
+    )
+    RecreioNasFeriasUnidadeParticipanteFactory.create(
+        recreio_nas_ferias=recreio_liberado,
+        unidade_educacional=escola,
+        lote=escola.lote,
+        liberar_medicao=True,
+    )
+    recreio_bloqueado = RecreioNasFeriasFactory.create(
+        data_inicio=datetime.date(2025, 5, 15),
+        data_fim=datetime.date(2025, 5, 25),
+    )
+    RecreioNasFeriasUnidadeParticipanteFactory.create(
+        recreio_nas_ferias=recreio_bloqueado,
+        unidade_educacional=escola,
+        lote=escola.lote,
+        liberar_medicao=False,
+    )
+
+    periodos = obter_periodos_recreio_nas_ferias_liberados(escola, 5, 2025)
+
+    assert periodos == [(datetime.date(2025, 5, 10), datetime.date(2025, 5, 20))]
 
 
 def test_gerar_calendario_recreio_estrutura_dados():
