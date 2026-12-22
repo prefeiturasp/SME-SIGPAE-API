@@ -282,6 +282,60 @@ def test_dilog_cria_alteracao_e_aplica_no_cronograma(
     )
 
 
+def test_dilog_cria_alteracao_migra_ficha_para_nova_etapa(
+    client_autenticado_vinculo_dilog_cronograma,
+    cronograma_factory,
+    etapas_do_cronograma_factory,
+    ficha_de_recebimento_factory,
+):
+    import json
+
+    client, _ = client_autenticado_vinculo_dilog_cronograma
+    cronograma = cronograma_factory.create(
+        status=Cronograma.workflow_class.ASSINADO_CODAE
+    )
+    etapa_antiga = etapas_do_cronograma_factory.create(
+        cronograma=cronograma, etapa=1, parte=1
+    )
+    cronograma.etapas.set([etapa_antiga])
+    ficha = ficha_de_recebimento_factory.create(etapa=etapa_antiga)
+
+    payload = {
+        "cronograma": f"{cronograma.uuid}",
+        "qtd_total_programada": "999.0",
+        "etapas": [
+            {
+                "numero_empenho": "10",
+                "qtd_total_empenho": 10,
+                "etapa": 1,
+                "parte": 1,
+                "data_programada": "2026-08-01",
+                "quantidade": "999",
+                "total_embalagens": "10",
+            }
+        ],
+        "programacoes_de_recebimento": [{}],
+        "justificativa": "teste alteracao codae",
+    }
+
+    response = client.post(
+        "/solicitacao-de-alteracao-de-cronograma/",
+        json.dumps(payload),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED, response.data
+
+    solicitacao = SolicitacaoAlteracaoCronograma.objects.get(uuid=response.data["uuid"])
+    etapa_nova = solicitacao.etapas_novas.get()
+
+    ficha.refresh_from_db()
+    etapa_antiga.refresh_from_db()
+
+    assert ficha.etapa_id == etapa_nova.id
+    assert etapa_antiga.cronograma_id is None
+
+
 def test_post_cronograma_ponto_a_ponto(
     client_autenticado_vinculo_dilog_cronograma,
     contrato_factory,
