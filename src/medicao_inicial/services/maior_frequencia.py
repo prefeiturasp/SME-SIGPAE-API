@@ -20,7 +20,6 @@ def escola_permite_busca_frequencia(escola: Escola) -> bool:
     return escola.possui_alunos_regulares
 
 
-
 def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial | None:
     """
     Busca a última medição aprovada pela CODAE para a escola.
