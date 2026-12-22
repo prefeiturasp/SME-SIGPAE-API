@@ -137,6 +137,23 @@ def _registrar_log_transferencia_automatica(nova_dieta):
     )
 
 
+def _atualizar_alteracoes_ue_para_copia(dieta_original, nova_dieta):
+    status_finais = [
+        DietaEspecialWorkflow.TERMINADA_AUTOMATICAMENTE_SISTEMA,
+        DietaEspecialWorkflow.ESCOLA_CANCELOU,
+        DietaEspecialWorkflow.CODAE_NEGOU_PEDIDO,
+        DietaEspecialWorkflow.CODAE_AUTORIZOU_INATIVACAO,
+        DietaEspecialWorkflow.TERCEIRIZADA_TOMOU_CIENCIA_INATIVACAO,
+        DietaEspecialWorkflow.CANCELADO_ALUNO_MUDOU_ESCOLA,
+        DietaEspecialWorkflow.CANCELADO_ALUNO_NAO_PERTENCE_REDE,
+        DietaEspecialWorkflow.CANCELADO_ENCERRAMENTO_MATRICULA,
+    ]
+    SolicitacaoDietaEspecial.objects.filter(
+        tipo_solicitacao=SolicitacaoDietaEspecial.ALTERACAO_UE,
+        dieta_alterada=dieta_original,
+    ).exclude(status__in=status_finais).update(dieta_alterada=nova_dieta)
+
+
 def duplicar_dieta_especial(dieta_original, escola):
     nova_dieta = deepcopy(dieta_original)
     nova_dieta.id = None
@@ -152,6 +169,7 @@ def duplicar_dieta_especial(dieta_original, escola):
     _copiar_substituicoes(dieta_original, nova_dieta)
     _copiar_logs(dieta_original, nova_dieta)
     _registrar_log_transferencia_automatica(nova_dieta)
+    _atualizar_alteracoes_ue_para_copia(dieta_original, nova_dieta)
     return nova_dieta
 
 

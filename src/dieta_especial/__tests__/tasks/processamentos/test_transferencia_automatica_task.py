@@ -21,6 +21,8 @@ from src.dieta_especial.solicitacao_dieta_especial.models import (
 )
 from src.dieta_especial.tasks.utils.processamentos import (
     cancela_dietas_ativas_automaticamente,
+    inicia_dietas_temporarias,
+    termina_dietas_especiais,
 )
 from src.perfil.fixtures.factories.perfil_base_factories import UsuarioFactory
 from src.terceirizada.fixtures.factories.terceirizada_factory import EmpresaFactory
@@ -202,3 +204,57 @@ def test_task_processa_nova_transferencia_continuamente():
     assert logs_transferencia[0].criado_em < logs_transferencia[1].criado_em
     assert logs_transferencia[1].usuario_id == 1
     assert SolicitacaoDietaEspecial.objects.count() == 3
+
+
+def test_task_transfere_alteracao_ue_para_copia_e_fluxo_temporario(monkeypatch):
+    usuario_sistema = UsuarioFactory.create(id=1, nome="System Admin")
+    usuario = UsuarioFactory.create(id=9001)
+    escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
+    escola_destino = cria_escola("EMEBS DESTINO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value)
+    aluno = AlunoFactory.create(escola=escola_destino)
+    dieta_original = cria_dieta_autorizada(aluno, escola_origem, usuario)
+    dieta_alteracao = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        rastro_dre=escola_origem.diretoria_regional,
+        rastro_lote=escola_origem.lote,
+        rastro_terceirizada=escola_origem.lote.terceirizada,
+        escola_destino=escola_origem,
+        tipo_solicitacao=SolicitacaoDietaEspecial.ALTERACAO_UE,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        ativo=False,
+        dieta_alterada=dieta_original,
+        data_inicio=datetime.date.today(),
+        data_termino=datetime.date.today() + datetime.timedelta(days=5),
+    )
+
+    cancela_dietas_ativas_automaticamente()
+
+    dieta_original.refresh_from_db()
+    dieta_alteracao.refresh_from_db()
+    copia = SolicitacaoDietaEspecial.objects.get(dieta_origem=dieta_original)
+    assert dieta_original.status == DietaEspecialWorkflow.CANCELADO_ALUNO_MUDOU_ESCOLA
+    assert copia.status == DietaEspecialWorkflow.CODAE_AUTORIZADO
+    assert copia.ativo is True
+    assert dieta_alteracao.dieta_alterada_id == copia.id
+
+    inicia_dietas_temporarias()
+    copia.refresh_from_db()
+    dieta_alteracao.refresh_from_db()
+    assert copia.ativo is False
+    assert dieta_alteracao.ativo is True
+
+    dieta_alteracao.data_termino = datetime.date.today() - datetime.timedelta(days=1)
+    dieta_alteracao.save()
+    monkeypatch.setattr(
+        SolicitacaoDietaEspecial, "_envia_email_termino", lambda self: None
+    )
+    termina_dietas_especiais(usuario_sistema)
+
+    copia.refresh_from_db()
+    dieta_alteracao.refresh_from_db()
+    assert copia.ativo is True
+    assert copia.status == DietaEspecialWorkflow.CODAE_AUTORIZADO
+    assert dieta_alteracao.status == (
+        DietaEspecialWorkflow.TERMINADA_AUTOMATICAMENTE_SISTEMA
+    )
