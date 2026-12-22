@@ -7,7 +7,7 @@ from calendar import monthcalendar, setfirstweekday
 import numpy
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import Count, Max, Min, Q
 from django.utils.html import format_html
 
 from src.dados_comuns.constants import StringsCaminhoModelos, StringsVerboseNameModels
@@ -95,6 +95,30 @@ class SolicitacaoMedicaoInicialQuerySet(models.QuerySet):
 
     def nao_divididas_ou_da_terceirizada(self, terceirizada):
         return self.filter(~self.MEDICAO_DIVIDIDA | Q(rastro_terceirizada=terceirizada))
+
+    def periodo_de_apontamento(self) -> tuple[datetime.date, datetime.date] | None:
+        """Menor início e maior fim de apontamento das medições de um mesmo mês"""
+        referencia = self.order_by().values("mes", "ano").first()
+        if referencia is None:
+            return None
+        ano, mes = int(referencia["ano"]), int(referencia["mes"])
+        agregado = self.aggregate(
+            menor_inicio=Min("data_inicial"),
+            maior_fim=Max("data_final"),
+            sem_inicio=Count("pk", filter=Q(data_inicial__isnull=True)),
+            sem_fim=Count("pk", filter=Q(data_final__isnull=True)),
+        )
+        inicio = (
+            datetime.date(ano, mes, 1)
+            if agregado["sem_inicio"]
+            else agregado["menor_inicio"]
+        )
+        fim = (
+            datetime.date(ano, mes, calendar.monthrange(ano, mes)[1])
+            if agregado["sem_fim"]
+            else agregado["maior_fim"]
+        )
+        return inicio, fim
 
     def visiveis_para_terceirizada(self, terceirizada):
         return self.filter(
