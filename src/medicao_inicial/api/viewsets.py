@@ -63,6 +63,7 @@ from src.medicao_inicial.services.relatorio_folha_medicao_final import (
     obter_dados_contratuais,
 )
 from src.medicao_inicial.utils import process_anexos_from_request
+from src.terceirizada.models import Terceirizada
 
 from ...cardapio.base.models import TipoAlimentacao
 from ...core.api.permissions import (
@@ -528,7 +529,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 else query_set
             )
             qs = self._condicao_por_usuario(qs)
-            qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
+            qs = self._filtrar_por_terceirizada_do_seletor(qs.filter(**kwargs))
             total_pendentes_acao_dre = 0
             if workflow == status_corrigido_para_codae:
                 total_pendentes_acao_dre = (
@@ -552,7 +553,7 @@ class SolicitacaoMedicaoInicialViewSet(
         offset = int(request.query_params.get("offset", 0))
         workflow = request.query_params.get("status")
         qs = self._condicao_por_usuario(query_set)
-        qs = self._filtrar_medicoes_divididas_por_terceirizada(qs.filter(**kwargs))
+        qs = self._filtrar_por_terceirizada_do_seletor(qs.filter(**kwargs))
         qs = anotar_pendencia_acao_dre(qs)
         somente_pendentes_acao_dre = (
             request.query_params.get("somente_pendentes_acao_dre", "").lower() == "true"
@@ -560,11 +561,13 @@ class SolicitacaoMedicaoInicialViewSet(
         if somente_pendentes_acao_dre:
             qs = qs.filter(pendente_acao_dre=True)
 
+        periodo_lancamento = self._periodo_lancamento(request, qs)
         qs_ordenado = self._ordenar_resultados(qs)
         total = len(qs_ordenado)
         paginated = qs_ordenado[offset : offset + limit]
         return {
             "total": total,
+            "periodo_lancamento": periodo_lancamento,
             "dados": SolicitacaoMedicaoInicialDashboardSerializer(
                 paginated,
                 context={"request": self.request, "workflow": workflow},
@@ -572,13 +575,28 @@ class SolicitacaoMedicaoInicialViewSet(
             ).data,
         }
 
-    def _filtrar_medicoes_divididas_por_terceirizada(self, qs: QuerySet) -> QuerySet:
+    def _periodo_lancamento(self, request: Request, qs: QuerySet) -> dict | None:
+        """Limites do período de lançamento do Relatório Consolidado"""
+        if not request.query_params.get("mes_ano") or request.query_params.get(
+            "recreio_nas_ferias"
+        ):
+            return None
+        periodo = qs.periodo_de_apontamento()
+        if periodo is None:
+            return None
+        inicio, fim = periodo
+        return {"data_inicial": inicio.isoformat(), "data_final": fim.isoformat()}
+
+    def _filtrar_por_terceirizada_do_seletor(self, qs: QuerySet) -> QuerySet:
         terceirizada_uuid = self.request.query_params.get(
             "terceirizada_medicao_dividida"
         )
         if not terceirizada_uuid:
             return qs
-        return qs.nao_divididas_ou_da_terceirizada(terceirizada_uuid)
+        terceirizada = Terceirizada.objects.filter(uuid=terceirizada_uuid).first()
+        if not terceirizada:
+            return qs.none()
+        return qs.nao_divididas_ou_da_terceirizada(terceirizada)
 
     def _ordenar_resultados(self, queryset: QuerySet) -> list:
         """Ordena os resultados do Acompanhamento de Lançamentos.
@@ -801,7 +819,7 @@ class SolicitacaoMedicaoInicialViewSet(
                     "uuid": str(terceirizada.uuid),
                     "nome_fantasia": terceirizada.nome_fantasia,
                 },
-                "status": qs_mes.nao_divididas_ou_da_terceirizada(terceirizada.uuid)
+                "status": qs_mes.nao_divididas_ou_da_terceirizada(terceirizada)
                 .values_list("status", flat=True)
                 .distinct(),
             }
@@ -931,7 +949,7 @@ class SolicitacaoMedicaoInicialViewSet(
         else:
             filtros["recreio_nas_ferias__isnull"] = True
 
-        query_set = (
+        query_set = self._filtrar_por_terceirizada_do_seletor(
             self._solicitacoes_acessiveis()
             .filter(**filtros)
             .exclude(
@@ -1074,8 +1092,9 @@ class SolicitacaoMedicaoInicialViewSet(
         ).filter(Q(data_inicial__lte=data_referencia) | Q(data_inicial__isnull=True))
 
         solicitacoes_com_filtro = (
-            self._solicitacoes_acessiveis()
-            .filter(**filtros)
+            self._filtrar_por_terceirizada_do_seletor(
+                self._solicitacoes_acessiveis().filter(**filtros)
+            )
             .annotate(tem_historico_valido=Exists(historico_valido))
             .filter(
                 Q(tem_historico_valido=True)
