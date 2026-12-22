@@ -491,5 +491,6 @@ class FormularioDiretorListagemSerializer(serializers.Serializer):
     grupo = serializers.IntegerField(allow_null=True)
     respostas = RespostaOcorrenciaDiretorSerializer(many=True)
 
+
 class ConsultaMaiorFrequenciaSerializer(serializers.Serializer):
     escola_uuid = serializers.UUIDField()

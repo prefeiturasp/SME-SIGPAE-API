@@ -6,8 +6,9 @@ from django.db.models.functions import Cast
 from src.medicao_inicial.models import (
     CategoriaMedicao,
     SolicitacaoMedicaoInicial,
-    ValorMedicao
+    ValorMedicao,
 )
+
 
 def escola_permite_busca_frequencia(escola: Escola) -> bool:
     """
@@ -15,14 +16,15 @@ def escola_permite_busca_frequencia(escola: Escola) -> bool:
     """
     if escola.eh_cemei or escola.eh_emebs:
         return False
-    
+
     return escola.possui_alunos_regulares
 
 
-def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial | None:     
+
+def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial | None:
     """
     Busca a última medição aprovada pela CODAE para a escola.
-    
+
     Em caso de empate ( 2 ou mais medições no mesmo mês/ano ), considera a data de criação
     mais recente. A data de aprovação pela CODAE não é utilizada
     na ordenação.
@@ -40,6 +42,7 @@ def buscar_ultima_medicao_aprovada(escola: Escola) -> SolicitacaoMedicaoInicial 
         .order_by("-ano_numero", "-mes_numero", "-criado_em", "-id")
         .first()
     )
+
 
 def buscar_maior_frequencia(solicitacao: SolicitacaoMedicaoInicial) -> int | None:
     """
