@@ -58,9 +58,7 @@ def retorna_status_das_requisicoes(status_list: list) -> list:  # noqa C901
         SolicitacaoRemessaWorkFlow.DISTRIBUIDOR_CONFIRMA,
         SolicitacaoRemessaWorkFlow.DISTRIBUIDOR_SOLICITA_ALTERACAO,
     ]
-    if len(status_list) == 0:
-        return todos_status
-    elif len(status_list) == 1 and status_list[0] in (" ", ""):
+    if len(status_list) == 0 or (len(status_list) == 1 and status_list[0] in (" ", "")):
         return todos_status
     for status in status_list:
         if status == "Todos":

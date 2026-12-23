@@ -55,7 +55,7 @@ RANDOM_INT_16_30 = 23
 
 f = Faker("pt-br")
 f.seed(420)
-rng = np.random.default_rng()
+rng = np.random.default_rng(420)
 hoje = datetime.date.today() - datetime.timedelta(days=180)
 
 

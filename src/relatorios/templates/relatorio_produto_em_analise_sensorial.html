@@ -27,16 +27,16 @@
      <div class="visao-geral-produto">
       <div class="tres-informacoes">
         <div class="informacao-dois">
-          <label>Justificativa </label>
+          <span class="rotulo">Justificativa </span>
           <p>{{produto.ultima_homologacao.log_solicitacao_analise.justificativa| safe_content}}</p>
         </div>
         <div class="informacao">
-          <label>Amostra(s) recebidas por:</label>
+          <span class="rotulo">Amostra(s) recebidas por:</span>
           <p>{{produto.ultima_homologacao.resposta_analise.responsavel_produto}}</p>
           <p>RF: {{produto.ultima_homologacao.resposta_analise.registro_funcional}}</p>
         </div>
         <div class="informacao">
-          <label>Data/Hora entrega de produto</label>
+          <span class="rotulo">Data/Hora entrega de produto</span>
           <p>{{produto.ultima_homologacao.resposta_analise.data}}</p>
           <p>{{produto.ultima_homologacao.resposta_analise.hora}}</p>
         </div>
@@ -44,11 +44,11 @@
       <hr />
       <div class="tres-informacoes">
         <div class="informacao-tres">
-          <label>Resposta análise sensorial</label>
+          <span class="rotulo">Resposta análise sensorial</span>
           <p>{{produto.ultima_homologacao.resposta_analise.observacao}}</p>
         </div>
         <div class="informacao">
-          <label>Data/Hora análise sensorial</label>
+          <span class="rotulo">Data/Hora análise sensorial</span>
           <p>{{produto.ultima_homologacao.resposta_analise.criado_em|formata_data}}</p>
           <p>{{produto.ultima_homologacao.resposta_analise.criado_em|formata_hora}}</p>
         </div>
