@@ -5,6 +5,7 @@ from model_bakery import baker
 
 from src.core.fixtures.factories.escola_factory import (
     EscolaFactory,
+    PeriodoEscolarFactory,
     TipoGestaoFactory,
 )
 from src.dados_comuns.__tests__.conftest import user_diretor_escola
@@ -13,8 +14,30 @@ from src.dados_comuns.models import LogSolicitacoesUsuario
 from src.dieta_especial.fixtures.factories.dieta_especial_base_factory import (
     SolicitacaoDietaEspecialFactory,
 )
+from src.dieta_especial.solicitacao_dieta_especial.models import (
+    SolicitacaoDietaEspecial,
+)
 
 pytestmark = pytest.mark.django_db
+
+
+def test_salvar_rastro_solicitacao_atualiza_periodo_escolar_da_dieta(
+    solicitacao_dieta_especial_a_autorizar,
+):
+    solicitacao = solicitacao_dieta_especial_a_autorizar
+    novo_periodo = PeriodoEscolarFactory.create(nome="NOITE")
+    solicitacao.aluno.periodo_escolar = novo_periodo
+    solicitacao.aluno.save(update_fields=["periodo_escolar"])
+    SolicitacaoDietaEspecial.objects.filter(pk=solicitacao.pk).update(
+        rastro_periodo_escolar=None
+    )
+    solicitacao.refresh_from_db()
+    assert solicitacao.rastro_periodo_escolar is None
+
+    solicitacao._salva_rastro_solicitacao()
+
+    solicitacao.refresh_from_db()
+    assert solicitacao.rastro_periodo_escolar_id == novo_periodo.id
 
 
 def test_inicio_fluxo_alteracao_ue_usa_status_correto(

@@ -11,6 +11,7 @@ from src.core.api.serializers import (
     EscolaNomeCodigoEOLSerializer,
     LoteNomeSerializer,
     LoteSerializer,
+    PeriodoEscolarSimplesSerializer,
     TipoGestaoSerializer,
 )
 from src.core.models import DiretoriaRegional, Escola
@@ -206,8 +207,22 @@ class SolicitacaoDietaEspecialAutorizarSerializer(
         return instance
 
 
-class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
+class RastroPeriodoEscolarAlunoMixin:
+    """Exibe no aluno o período escolar registrado na dieta, quando houver."""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        rastro_periodo = data.get("rastro_periodo_escolar")
+        if rastro_periodo and isinstance(data.get("aluno"), dict):
+            data["aluno"]["periodo"] = rastro_periodo["nome"]
+        return data
+
+
+class SolicitacaoDietaEspecialSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     anexos = serializers.ListField(child=AnexoSerializer(), required=True)
     escola = EscolaSerializer()
     escola_destino = EscolaSerializer()
@@ -256,6 +271,7 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "criado_em",
             "status_solicitacao",
             "aluno",
+            "rastro_periodo_escolar",
             "escola",
             "escola_destino",
             "anexos",
@@ -543,9 +559,12 @@ class RelatorioQuantitativoSolicDietaEspSerializer(serializers.Serializer):
     qtde_pendentes = serializers.IntegerField()
 
 
-class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
+class SolicitacaoDietaEspecialSimplesSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
     rastro_escola = EscolaSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     status_titulo = serializers.CharField(source="status.state.title")
     logs = LogSolicitacoesUsuarioSerializer(many=True)
     status_solicitacao = serializers.CharField(
@@ -565,6 +584,7 @@ class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
             "status_solicitacao",
             "aluno",
             "rastro_escola",
+            "rastro_periodo_escolar",
             "alergias_intolerancias",
             "classificacao",
             "nome_protocolo",

@@ -38,6 +38,7 @@ def _atualizar_rastro_para_nova_escola(dieta, escola):
     dieta.rastro_escola = escola
     dieta.escola_destino = escola
     dieta.rastro_dre = escola.diretoria_regional
+    dieta.rastro_periodo_escolar = dieta.aluno.periodo_escolar if dieta.aluno else None
     if _escola_eh_parceira(escola):
         dieta.rastro_lote = None
         dieta.rastro_terceirizada = None
