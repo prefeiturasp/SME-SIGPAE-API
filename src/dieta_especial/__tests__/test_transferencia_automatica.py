@@ -510,6 +510,33 @@ def test_duplicar_dieta_especial_transfere_vinculo_alteracao_ue_para_copia():
     assert alteracao_finalizada.dieta_alterada_id == dieta_origem.id
 
 
+def test_duplicar_dieta_especial_atualiza_rastro_periodo_escolar():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
+    escola_destino = cria_escola("EMEBS DESTINO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value)
+    periodo_antigo = PeriodoEscolarFactory.create(nome="MANHA")
+    periodo_atual = PeriodoEscolarFactory.create(nome="TARDE")
+    aluno = AlunoFactory.create(
+        escola=escola_destino,
+        periodo_escolar=periodo_atual,
+    )
+    dieta = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        rastro_periodo_escolar=periodo_antigo,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+    )
+
+    nova_dieta = duplicar_dieta_especial(dieta, escola_destino)
+
+    assert nova_dieta.rastro_periodo_escolar_id == periodo_atual.id
+    dieta.refresh_from_db()
+    assert dieta.rastro_periodo_escolar_id == periodo_antigo.id
+
+
 def test_duplicar_dieta_especial_para_escola_parceira_limpa_lote_e_terceirizada():
     UsuarioFactory.create(id=1, nome="System Admin")
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
@@ -693,3 +720,40 @@ def test_relatorio_sigpae_dieta_transferida_exibe_ajustes_da_timeline():
     assert "System Admin" in html
     assert "Período" in html
     assert "Tarde" in html
+
+
+def test_relatorios_dieta_especial_usam_rastro_periodo_escolar_da_dieta():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    escola = cria_escola("EMEF RELATORIO PERIODO", TIPOS_UNIDADE_ESCOLAR.EMEF.value)
+    periodo_registrado = PeriodoEscolarFactory.create(nome="TARDE")
+    periodo_atual = PeriodoEscolarFactory.create(nome="MANHA")
+    aluno = AlunoFactory.create(
+        escola=escola,
+        periodo_escolar=periodo_registrado,
+    )
+    dieta = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola,
+        escola_destino=escola,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+        data_inicio=datetime.date(2026, 1, 1),
+        data_termino=datetime.date(2026, 12, 31),
+    )
+    aluno.periodo_escolar = periodo_atual
+    aluno.save(update_fields=["periodo_escolar"])
+
+    with patch.object(
+        Aluno,
+        "foto_aluno_base64",
+        new_callable=PropertyMock,
+        return_value=None,
+    ):
+        html_conteudo = relatorio_dieta_especial_conteudo(dieta)
+    html_protocolo = relatorio_dieta_especial_protocolo(None, dieta, sem_foto=True)
+
+    assert "Tarde" in html_conteudo
+    assert "Manha" not in html_conteudo
+    assert "Tarde" in html_protocolo
+    assert "Manha" not in html_protocolo
