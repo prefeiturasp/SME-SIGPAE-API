@@ -207,7 +207,20 @@ class SolicitacaoDietaEspecialAutorizarSerializer(
         return instance
 
 
-class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
+class RastroPeriodoEscolarAlunoMixin:
+    """Exibe no aluno o período escolar registrado na dieta, quando houver."""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        rastro_periodo = data.get("rastro_periodo_escolar")
+        if rastro_periodo and isinstance(data.get("aluno"), dict):
+            data["aluno"]["periodo"] = rastro_periodo["nome"]
+        return data
+
+
+class SolicitacaoDietaEspecialSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
     rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     anexos = serializers.ListField(child=AnexoSerializer(), required=True)
@@ -546,7 +559,9 @@ class RelatorioQuantitativoSolicDietaEspSerializer(serializers.Serializer):
     qtde_pendentes = serializers.IntegerField()
 
 
-class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
+class SolicitacaoDietaEspecialSimplesSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
     rastro_escola = EscolaSerializer()
     rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
