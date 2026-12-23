@@ -65,12 +65,10 @@ def merge_pdf_com_rodape_assinatura(arquivo_usuario, string_pdf_rodape):
     total_paginas = len(pdf_usuario.pages)
 
     for idx in range(total_paginas):
-        page = pdf_usuario.pages[idx]
+        page = pdf_writer.add_page(pdf_usuario.pages[idx])
 
         if idx == total_paginas - 1:
             page.merge_page(pdf_rodape.pages[0])
-
-        pdf_writer.add_page(page)
 
     pdf_writer.write(arquivo_final)
     arquivo_final.seek(0)
@@ -119,8 +117,8 @@ def html_to_pdf_watermark(html_string, pdf_filename, watermark, is_async=False):
     pdf_writer = PdfWriter()
 
     for page in pdf_reader.pages:
-        page.merge_page(watermark_page)
-        pdf_writer.add_page(page)
+        pagina = pdf_writer.add_page(page)
+        pagina.merge_page(watermark_page)
 
     pdf_writer.write(arquivo_final)
     arquivo_final.seek(0)
@@ -197,7 +195,7 @@ def merge_pdf_com_string_template(
     total_paginas = len(pdf_usuario.pages)
 
     for idx_pagina in range(total_paginas):
-        pagina = pdf_usuario.pages[idx_pagina]
+        pagina = pdf_writer.add_page(pdf_usuario.pages[idx_pagina])
 
         if somente_ultima_pagina:
             if idx_pagina == total_paginas - 1:
@@ -205,8 +203,6 @@ def merge_pdf_com_string_template(
 
         else:
             pagina.merge_page(pdf_para_mergear.pages[0])
-
-        pdf_writer.add_page(pagina)
 
     arquivo_final = io.BytesIO()
     pdf_writer.write(arquivo_final)
