@@ -466,6 +466,50 @@ def test_duplicar_dieta_especial_em_retransferencia_mantem_origem_e_logs():
     assert logs_segunda[3].usuario_id == 1
 
 
+def test_duplicar_dieta_especial_transfere_vinculo_alteracao_ue_para_copia():
+    UsuarioFactory.create(id=1, nome="System Admin")
+    escola_origem = cria_escola(
+        "EMEF ORIGEM ALTERACAO", TIPOS_UNIDADE_ESCOLAR.EMEF.value
+    )
+    escola_destino = cria_escola(
+        "EMEBS DESTINO ALTERACAO", TIPOS_UNIDADE_ESCOLAR.EMEBS.value
+    )
+    aluno = AlunoFactory.create(escola=escola_destino)
+    dieta_origem = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.COMUM,
+        ativo=True,
+    )
+    alteracao_futura = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.CODAE_AUTORIZADO,
+        tipo_solicitacao=SolicitacaoDietaEspecial.ALTERACAO_UE,
+        ativo=False,
+        dieta_alterada=dieta_origem,
+    )
+    alteracao_finalizada = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_escola=escola_origem,
+        escola_destino=escola_origem,
+        status=DietaEspecialWorkflow.TERMINADA_AUTOMATICAMENTE_SISTEMA,
+        tipo_solicitacao=SolicitacaoDietaEspecial.ALTERACAO_UE,
+        ativo=False,
+        dieta_alterada=dieta_origem,
+    )
+
+    nova_dieta = duplicar_dieta_especial(dieta_origem, escola_destino)
+
+    alteracao_futura.refresh_from_db()
+    alteracao_finalizada.refresh_from_db()
+    assert alteracao_futura.dieta_alterada_id == nova_dieta.id
+    assert alteracao_finalizada.dieta_alterada_id == dieta_origem.id
+
+
 def test_duplicar_dieta_especial_para_escola_parceira_limpa_lote_e_terceirizada():
     UsuarioFactory.create(id=1, nome="System Admin")
     escola_origem = cria_escola("EMEF ORIGEM", TIPOS_UNIDADE_ESCOLAR.EMEF.value)

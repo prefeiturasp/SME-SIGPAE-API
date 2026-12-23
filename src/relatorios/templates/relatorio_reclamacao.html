@@ -28,43 +28,43 @@
         <div class="visao-geral-produto {% if forloop.counter0|divisibleby:2 %}bg-gray{% else %}bg-white{% endif %}">
           <div class="duas-informacoes-separadas">
             <div class="informacao">
-              <p><label class="indicador-reclamacao">Reclamação #{{reclamacao.id_externo}} </label></p>
+              <p><span class="indicador-reclamacao rotulo">Reclamação #{{reclamacao.id_externo}} </span></p>
             </div>
             <div class="informacao-dois">
-              <p>Status Reclamação: <label>{{reclamacao.status_titulo}}</label></p>
+              <p>Status Reclamação: <span class="rotulo">{{reclamacao.status_titulo}}</span></p>
             </div>
           </div>
           <div class="duas-informacoes-separadas">
             <div class="informacao">
-              <p> DRE/LOTE: <label>{{ reclamacao.escola.diretoria_regional.iniciais }} - {{ reclamacao.escola.lote.nome }}</label></p> 
+              <p> DRE/LOTE: <span class="rotulo">{{ reclamacao.escola.diretoria_regional.iniciais }} - {{ reclamacao.escola.lote.nome }}</span></p>
             </div>
             <div class="informacao-dois">
-              <p> Empresa: <label>{{ reclamacao.escola.lote.terceirizada.nome_fantasia }} </label></p>
+              <p> Empresa: <span class="rotulo">{{ reclamacao.escola.lote.terceirizada.nome_fantasia }} </span></p>
             </div>
           </div>
           <div class="duas-informacoes-separadas">
             <div class="informacao">
-               <p> RF e Nome do Reclamante: <label>{{ reclamacao.reclamante_registro_funcional }} - {{ reclamacao.reclamante_nome }} </label> </p> 
+               <p> RF e Nome do Reclamante: <span class="rotulo">{{ reclamacao.reclamante_registro_funcional }} - {{ reclamacao.reclamante_nome }} </span> </p>
             </div>
             <div class="informacao-dois">
-             <p> Cód EOL e Nome da Escola: <label>{{ reclamacao.escola.codigo_eol }} - {{ reclamacao.escola.nome }} </label></p>
+             <p> Cód EOL e Nome da Escola: <span class="rotulo">{{ reclamacao.escola.codigo_eol }} - {{ reclamacao.escola.nome }} </span></p>
             </div>
           </div>
           <div class="duas-informacoes-separadas">
             <div class="informacao">
-               <p> Data da reclamação: <label>{{ reclamacao.criado_em|formata_data }}<label></p>
+               <p> Data da reclamação: <span class="rotulo">{{ reclamacao.criado_em|formata_data }}</span></p>
             </div>
             <div class="informacao-dois">
-             <p> Justificativa da reclamação: <label>{{ reclamacao.reclamacao|safe_content }} </label></p>
+             <p> Justificativa da reclamação: <span class="rotulo">{{ reclamacao.reclamacao|safe_content }} </span></p>
             </div>
           </div>
-          {% for log in reclamacao.logs %} 
+          {% for log in reclamacao.logs %}
           <div class="duas-informacoes-separadas">
             <div class="informacao">
-               <p> {{log.status_evento_explicacao|obter_rotulo_data_log}}:  <label>{{log.criado_em|formata_data}}</label></p>
+               <p> {{log.status_evento_explicacao|obter_rotulo_data_log}}:  <span class="rotulo">{{log.criado_em|formata_data}}</span></p>
             </div>
             <div class="informacao-dois">
-             <p> {{log.status_evento_explicacao|obter_titulo_log_reclamacao}}: <label>{{log.justificativa|safe_content}}</label></p>
+             <p> {{log.status_evento_explicacao|obter_titulo_log_reclamacao}}: <span class="rotulo">{{log.justificativa|safe_content}}</span></p>
             </div>
           </div>
           {% endfor %}

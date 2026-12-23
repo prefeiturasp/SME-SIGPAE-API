@@ -195,9 +195,9 @@
     <div class="classificacao-dieta">
         {% if solicitacao.classificacao %}
           <h5>Classificação da Dieta</h5>
-          <label>
+          <span class="rotulo">
             <i class="fa fa-fw fa-check-circle"></i>{{ solicitacao.classificacao.nome }}
-          </label>
+          </span>
         {% endif %}
     </div>
     {% if solicitacao.nome_protocolo or solicitacao.protocolo_padrao %}

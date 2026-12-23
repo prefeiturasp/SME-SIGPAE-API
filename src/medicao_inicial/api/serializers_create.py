@@ -41,6 +41,7 @@ from src.dieta_especial.solicitacao_dieta_especial.api.validators import (
 )
 from src.dieta_especial.solicitacao_dieta_especial.models import ClassificacaoDieta
 from src.eol_servico.utils import MENSAGEM_RF_NAO_LOCALIZADO, EOLServicoSGP
+from src.imr.api.services import solicitacao_possui_ocorrencias
 from src.medicao_inicial.api.constants import CAMPOS_CONTROLADOS_PELO_FLUXO
 from src.medicao_inicial.models import (
     AlimentacaoLancamentoEspecial,
@@ -104,6 +105,9 @@ from ...inclusao_alimentacao.models import InclusaoAlimentacaoContinua
 from ..recreio_nas_ferias.models import (
     RecreioNasFerias,
     RecreioNasFeriasUnidadeParticipante,
+)
+from ..recreio_nas_ferias.utils import (
+    obter_periodos_recreio_nas_ferias_liberados,
 )
 from ..services.periodo_medicao import (
     data_no_periodo,
@@ -1452,6 +1456,24 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         if not escola_possui_imr(instance.escola):
             return
 
+        ambiente = environ.Env().str("DJANGO_ENV", default="production")
+        if (
+            ambiente != "production"
+            and requisicao.data.get("modo_ocorrencias") == "registro"
+        ):
+            if not solicitacao_possui_ocorrencias(instance):
+                raise serializers.ValidationError(
+                    [
+                        {
+                            "periodo_escolar": "OCORRENCIAS",
+                            "erro": (
+                                StringsValidationErrors.OCORRENCIA_OBRIGATORIA_COM_OCORRENCIAS.value
+                            ),
+                        }
+                    ]
+                )
+            return
+
         validar_anexos_ocorrencia(requisicao.data.get("anexos"))
 
     def _check_user_permission(self):
@@ -1853,9 +1875,14 @@ class SolicitacaoMedicaoInicialCreateSerializer(serializers.ModelSerializer):
         return lista_erros
 
     def _checa_se_pode_finalizar_sem_lancamentos(self, instance) -> None:
+        mes = int(instance.mes)
+        ano = int(instance.ano)
+        periodos_recreio = obter_periodos_recreio_nas_ferias_liberados(
+            instance.escola, mes, ano
+        )
         medicoes_nomes_com_solicitacoes_autorizadas = (
             instance.escola.get_lista_medicoes_solicitacoes_autorizadas_no_mes(
-                int(instance.mes), int(instance.ano)
+                mes, ano, periodos_recreio=periodos_recreio
             )
         )
         lista_erros = []

@@ -17,6 +17,7 @@ from src.recebimento.models import (
 )
 
 importlib.import_module("src.recebimento.ajuste_saldo_laudo.admin")
+importlib.import_module("src.recebimento.documento_pagamento.admin")
 
 
 @admin.register(QuestaoConferencia)

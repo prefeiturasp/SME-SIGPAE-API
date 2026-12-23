@@ -25,6 +25,10 @@ from xworkflows import InvalidTransitionError
 from src.cardapio.utils import ordem_periodos
 from src.imr.api.services import excluir_ocorrencias_diretor_da_solicitacao
 from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
+from src.medicao_inicial.services.anexos_ocorrencia import (
+    escola_possui_imr,
+    validar_anexos_ocorrencia,
+)
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
 )
@@ -206,11 +210,6 @@ from .serializers_create import (
     ParametrizacaoFinanceiraWriteModelSerializer,
     PermissaoLancamentoEspecialCreateUpdateSerializer,
     SolicitacaoMedicaoInicialCreateSerializer,
-)
-
-from src.medicao_inicial.services.anexos_ocorrencia import (
-    escola_possui_imr,
-    validar_anexos_ocorrencia,
 )
 
 calendario = BrazilSaoPauloCity()
@@ -561,17 +560,31 @@ class SolicitacaoMedicaoInicialViewSet(
         if somente_pendentes_acao_dre:
             qs = qs.filter(pendente_acao_dre=True)
 
+        periodo_lancamento = self._periodo_lancamento(request, qs)
         qs_ordenado = self._ordenar_resultados(qs)
         total = len(qs_ordenado)
         paginated = qs_ordenado[offset : offset + limit]
         return {
             "total": total,
+            "periodo_lancamento": periodo_lancamento,
             "dados": SolicitacaoMedicaoInicialDashboardSerializer(
                 paginated,
                 context={"request": self.request, "workflow": workflow},
                 many=True,
             ).data,
         }
+
+    def _periodo_lancamento(self, request: Request, qs: QuerySet) -> dict | None:
+        """Limites do período de lançamento do Relatório Consolidado"""
+        if not request.query_params.get("mes_ano") or request.query_params.get(
+            "recreio_nas_ferias"
+        ):
+            return None
+        periodo = qs.periodo_de_apontamento()
+        if periodo is None:
+            return None
+        inicio, fim = periodo
+        return {"data_inicial": inicio.isoformat(), "data_final": fim.isoformat()}
 
     def _filtrar_por_terceirizada_do_seletor(self, qs: QuerySet) -> QuerySet:
         terceirizada_uuid = self.request.query_params.get(
@@ -1310,7 +1323,7 @@ class SolicitacaoMedicaoInicialViewSet(
             ):
                 mensagem = "Erro: existe(m) pendência(s) de análise"
                 return Response(
-                    dict(detail=mensagem), status=status.HTTP_400_BAD_REQUEST
+                    {"detail": mensagem}, status=status.HTTP_400_BAD_REQUEST
                 )
             solicitacao_medicao_inicial.dre_aprova(user=request.user)
             acao = solicitacao_medicao_inicial.workflow_class.MEDICAO_APROVADA_PELA_DRE
@@ -1387,7 +1400,7 @@ class SolicitacaoMedicaoInicialViewSet(
             ):
                 mensagem = "Erro: existe(m) pendência(s) de análise"
                 return Response(
-                    dict(detail=mensagem), status=status.HTTP_400_BAD_REQUEST
+                    {"detail": mensagem}, status=status.HTTP_400_BAD_REQUEST
                 )
             solicitacao_medicao_inicial.codae_aprova_medicao(user=request.user)
             acao = (
@@ -1751,7 +1764,7 @@ class SolicitacaoMedicaoInicialViewSet(
             )
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1778,7 +1791,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1816,7 +1829,7 @@ class SolicitacaoMedicaoInicialViewSet(
 
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

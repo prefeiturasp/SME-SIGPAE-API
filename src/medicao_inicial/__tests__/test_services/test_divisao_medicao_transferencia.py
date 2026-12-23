@@ -618,3 +618,53 @@ class TestMesReferenciaPorTerceirizada:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data["results"]["total"] == 3
+
+    def _periodo_lancamento(self, client, parametros):
+        response = client.get(
+            f"{self.URL}dashboard-resultados/?status=TODOS_OS_LANCAMENTOS"
+            f"&limit=50{parametros}"
+        )
+        assert response.status_code == status.HTTP_200_OK
+        return response.data["results"]["periodo_lancamento"]
+
+    @pytest.mark.parametrize(
+        "empresa, periodo",
+        [
+            ("empresa_nova", ("2026-06-18", "2026-06-30")),
+            ("empresa_anterior", ("2026-06-01", "2026-06-17")),
+        ],
+    )
+    def test_dashboard_periodo_lancamento_da_metade_da_terceirizada(
+        self,
+        request,
+        client_autenticado_codae_medicao,
+        medicoes,
+        escola,
+        empresa,
+        periodo,
+    ):
+        terceirizada = request.getfixturevalue(empresa)
+
+        assert self._periodo_lancamento(
+            client_autenticado_codae_medicao,
+            f"&mes_ano=06_2026&escola={escola.codigo_eol}"
+            f"&terceirizada_medicao_dividida={terceirizada.uuid}",
+        ) == {"data_inicial": periodo[0], "data_final": periodo[1]}
+
+    def test_dashboard_periodo_lancamento_com_nao_divididas_e_o_mes_inteiro(
+        self, client_autenticado_codae_medicao, medicoes, empresa_nova
+    ):
+        assert self._periodo_lancamento(
+            client_autenticado_codae_medicao,
+            f"&mes_ano=06_2026&terceirizada_medicao_dividida={empresa_nova.uuid}",
+        ) == {"data_inicial": "2026-06-01", "data_final": "2026-06-30"}
+
+    def test_dashboard_periodo_lancamento_nulo_sem_resultados(
+        self, client_autenticado_codae_medicao, medicoes
+    ):
+        assert (
+            self._periodo_lancamento(
+                client_autenticado_codae_medicao, "&mes_ano=07_2026"
+            )
+            is None
+        )

@@ -134,7 +134,7 @@ class RecreioNasFeriasViewSet(viewsets.ModelViewSet):
             )
         except RecreioNasFerias.DoesNotExist:
             return Response(
-                dict(detail="Essa medição não contém recreio nas férias"),
+                {"detail": "Essa medição não contém recreio nas férias"},
                 status=status.HTTP_404_NOT_FOUND,
             )
         inicio_recreio = recreio.data_inicio

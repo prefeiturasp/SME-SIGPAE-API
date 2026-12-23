@@ -1,7 +1,38 @@
 import datetime
 
 from src.dados_comuns.constants import FORMATO_DATA_BRASILEIRO
-from src.dados_comuns.utils import filtrar_dias_letivos
+from src.dados_comuns.utils import filtrar_dias_letivos, get_ultimo_dia_mes
+from src.medicao_inicial.recreio_nas_ferias.models import (
+    RecreioNasFeriasUnidadeParticipante,
+)
+
+
+def obter_periodos_recreio_nas_ferias_liberados(
+    escola, mes: int, ano: int
+) -> list[tuple[datetime.date, datetime.date]]:
+    """Retorna os períodos de Recreio nas Férias com medição liberada no mês.
+
+    Args:
+        escola (Escola): Unidade educacional da medição.
+        mes (int): Mês de referência.
+        ano (int): Ano de referência.
+
+    Returns:
+        list[tuple[datetime.date, datetime.date]]: Intervalos ``(inicio, fim)``
+            dos recreios que cruzam o mês e estão com ``liberar_medicao=True``.
+    """
+    inicio_mes = datetime.date(ano, mes, 1)
+    fim_mes = get_ultimo_dia_mes(inicio_mes)
+    participacoes = RecreioNasFeriasUnidadeParticipante.objects.filter(
+        unidade_educacional=escola,
+        liberar_medicao=True,
+        recreio_nas_ferias__data_inicio__lte=fim_mes,
+        recreio_nas_ferias__data_fim__gte=inicio_mes,
+    ).values_list(
+        "recreio_nas_ferias__data_inicio",
+        "recreio_nas_ferias__data_fim",
+    )
+    return sorted(set(participacoes))
 
 
 def gerar_dias_letivos_recreio(

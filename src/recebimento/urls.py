@@ -5,6 +5,7 @@ from rest_framework import routers
 
 from .ajuste_saldo_laudo.api.viewsets import AjusteSaldoModelViewSet
 from .api import viewsets
+from .documento_pagamento.api.viewsets import DocumentoDePagamentoModelViewSet
 
 router = routers.DefaultRouter()
 
@@ -40,6 +41,11 @@ router.register(
     "ajuste-saldo-laudo",
     AjusteSaldoModelViewSet,
     basename="ajuste-saldo-laudo",
+)
+router.register(
+    "documentos-de-pagamento",
+    DocumentoDePagamentoModelViewSet,
+    basename="documentos-de-pagamento",
 )
 
 
