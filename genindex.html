@@ -2807,12 +2807,12 @@
         <li><a href="pre_recebimento/base/api.html#src.pre_recebimento.base.api.filters.UnidadeMedidaFilter.declared_filters">(UnidadeMedidaFilter attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="dieta_especial/management/commands.html#src.dieta_especial.management.commands.dieta_especial_deletar.deletar_dieta">deletar_dieta() (in module src.dieta_especial.management.commands.dieta_especial_deletar)</a>
 </li>
       <li><a href="cardapio/base.html#src.cardapio.base.models.TipoAlimentacao.descontos_financeiros">descontos_financeiros (TipoAlimentacao attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.AlergiaIntolerancia.descricao">descricao (AlergiaIntolerancia attribute)</a>
 
       <ul>
@@ -2897,6 +2897,10 @@
 </li>
       <li><a href="dieta_especial/logs_models/models.html#src.dieta_especial.logs_models.models.LogDietasAtivasCanceladasAutomaticamente.dieta_id">dieta_id (LogDietasAtivasCanceladasAutomaticamente attribute)</a>
 </li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem">dieta_origem (SolicitacaoDietaEspecial attribute)</a>
+</li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem_id">dieta_origem_id (SolicitacaoDietaEspecial attribute)</a>
+</li>
       <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_para_recreio_ferias">dieta_para_recreio_ferias (SolicitacaoDietaEspecial attribute)</a>
 </li>
       <li><a href="dieta_especial.html#src.dieta_especial.apps.DietaEspecialConfig">DietaEspecialConfig (class in src.dieta_especial.apps)</a>
@@ -2904,6 +2908,8 @@
       <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.filters.DietaEspecialFilter">DietaEspecialFilter (class in src.dieta_especial.solicitacao_dieta_especial.api.filters)</a>
 </li>
       <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_especiais">dietas_especiais (SolicitacaoDietaEspecial attribute)</a>
+</li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_geradas_por_transferencia">dietas_geradas_por_transferencia (SolicitacaoDietaEspecial attribute)</a>
 </li>
       <li><a href="dieta_especial/protocolo_padrao/api.html#src.dieta_especial.protocolo_padrao.api.utils.diff_protocolo_padrao">diff_protocolo_padrao() (in module src.dieta_especial.protocolo_padrao.api.utils)</a>
 </li>
@@ -4795,6 +4801,8 @@
         <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.serializers.SolicitacaoDietaEspecialRelatorioTercSerializer.get_nome_escola">(SolicitacaoDietaEspecialRelatorioTercSerializer method)</a>
 </li>
       </ul></li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.serializers.SolicitacaoDietaEspecialSerializer.get_nome_escola_dieta_origem">get_nome_escola_dieta_origem() (SolicitacaoDietaEspecialSerializer method)</a>
+</li>
       <li><a href="pre_recebimento/cronograma_entrega/api.html#src.pre_recebimento.cronograma_entrega.api.serializers.serializers.EtapasDoCronogramaCalendarioSerializer.get_nome_fornecedor">get_nome_fornecedor() (EtapasDoCronogramaCalendarioSerializer method)</a>
 </li>
       <li><a href="pre_recebimento/cronograma_entrega/api.html#src.pre_recebimento.cronograma_entrega.api.serializers.serializers.CronogramaSimplesSerializer.get_nome_produto">get_nome_produto() (CronogramaSimplesSerializer method)</a>
@@ -7820,10 +7828,10 @@
 </li>
       <li><a href="cardapio/base.html#src.cardapio.base.models.HistoricoHorarioAlimentacao.nome_responsavel">nome_responsavel (HistoricoHorarioAlimentacao attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="pre_recebimento/ficha_tecnica/models.html#src.pre_recebimento.ficha_tecnica.models.FichaTecnicaDoProduto.nome_responsavel_tecnico">nome_responsavel_tecnico (FichaTecnicaDoProduto attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="dieta_especial/protocolo_padrao/api.html#src.dieta_especial.protocolo_padrao.api.viewsets.ProtocoloPadraoDietaEspecialViewSet.nomes">nomes() (ProtocoloPadraoDietaEspecialViewSet method)</a>
 </li>
       <li><a href="dieta_especial/management/commands.html#src.dieta_especial.management.commands.corrige_alergias_intolerancias_duplicadas.Command.normalizar_alergias_intolerancias">normalizar_alergias_intolerancias() (Command method)</a>
@@ -7917,6 +7925,8 @@
       <li><a href="recebimento/models.html#src.recebimento.models.VeiculoFichaDeRecebimento.numero_sif_sisbi_sisp">numero_sif_sisbi_sisp (VeiculoFichaDeRecebimento attribute)</a>
 </li>
       <li><a href="pre_recebimento/cronograma_entrega/models.html#src.pre_recebimento.cronograma_entrega.models.SolicitacaoAlteracaoCronograma.numero_solicitacao">numero_solicitacao (SolicitacaoAlteracaoCronograma attribute)</a>
+</li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.numero_solicitacao_dieta_origem">numero_solicitacao_dieta_origem (SolicitacaoDietaEspecial property)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -9046,6 +9056,10 @@
         <li><a href="cardapio/suspensao_alimentacao_cei.html#src.cardapio.suspensao_alimentacao_cei.models.SuspensaoAlimentacaoDaCEI.rastro_lote_id">(SuspensaoAlimentacaoDaCEI attribute)</a>
 </li>
       </ul></li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar">rastro_periodo_escolar (SolicitacaoDietaEspecial attribute)</a>
+</li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar_id">rastro_periodo_escolar_id (SolicitacaoDietaEspecial attribute)</a>
+</li>
       <li><a href="cardapio/alteracao_tipo_alimentacao.html#src.cardapio.alteracao_tipo_alimentacao.models.AlteracaoCardapio.rastro_terceirizada">rastro_terceirizada (AlteracaoCardapio attribute)</a>
 
       <ul>
@@ -9088,6 +9102,8 @@
         <li><a href="cardapio/suspensao_alimentacao_cei.html#src.cardapio.suspensao_alimentacao_cei.models.SuspensaoAlimentacaoDaCEI.rastro_terceirizada_id">(SuspensaoAlimentacaoDaCEI attribute)</a>
 </li>
       </ul></li>
+      <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.serializers.RastroPeriodoEscolarAlunoMixin">RastroPeriodoEscolarAlunoMixin (class in src.dieta_especial.solicitacao_dieta_especial.api.serializers)</a>
+</li>
       <li><a href="pre_recebimento/cronograma_semanal/admin.html#src.pre_recebimento.cronograma_semanal.admin.CronogramaSemanalAdmin.raw_id_fields">raw_id_fields (CronogramaSemanalAdmin attribute)</a>
 </li>
       <li><a href="recebimento/ajuste_saldo_laudo/api.html#src.recebimento.ajuste_saldo_laudo.api.serializers.serializers.AjusteSaldoListagemSerializer.Meta.read_only_fields">read_only_fields (AjusteSaldoListagemSerializer.Meta attribute)</a>
@@ -9335,7 +9351,11 @@
 </li>
       </ul></li>
       <li><a href="pos_recebimento/models.html#src.pos_recebimento.models.MemorandoOcorrencia.save">save() (MemorandoOcorrencia method)</a>
+
+      <ul>
+        <li><a href="dieta_especial/solicitacao_dieta_especial/models.html#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.save">(SolicitacaoDietaEspecial method)</a>
 </li>
+      </ul></li>
       <li><a href="cardapio/alteracao_tipo_alimentacao.html#src.cardapio.alteracao_tipo_alimentacao.admin.AlteracaoCardapioModelAdmin.search_fields">search_fields (AlteracaoCardapioModelAdmin attribute)</a>
 
       <ul>
@@ -12412,6 +12432,8 @@
         <li><a href="pre_recebimento/layout_embalagem/api.html#src.pre_recebimento.layout_embalagem.api.serializers.serializers.LayoutDeEmbalagemDetalheSerializer.to_representation">(LayoutDeEmbalagemDetalheSerializer method)</a>
 </li>
         <li><a href="pre_recebimento/cronograma_entrega/api.html#src.pre_recebimento.cronograma_entrega.api.serializers.serializers.PainelSolicitacaoAlteracaoCronogramaSerializer.to_representation">(PainelSolicitacaoAlteracaoCronogramaSerializer method)</a>
+</li>
+        <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.serializers.RastroPeriodoEscolarAlunoMixin.to_representation">(RastroPeriodoEscolarAlunoMixin method)</a>
 </li>
         <li><a href="dieta_especial/solicitacao_dieta_especial/api.html#src.dieta_especial.solicitacao_dieta_especial.api.serializers.SolicitacaoDietaEspecialRecreioNasFeriasSerializer.to_representation">(SolicitacaoDietaEspecialRecreioNasFeriasSerializer method)</a>
 </li>

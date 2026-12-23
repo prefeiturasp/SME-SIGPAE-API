@@ -1577,6 +1577,7 @@
         <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">uuid</span> <span class="o">=</span> <span class="n">uuid_generator</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span>
         <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">tipo_solicitacao</span> <span class="o">=</span> <span class="s2">"CANCELAMENTO_DIETA"</span>
         <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">dieta_alterada</span> <span class="o">=</span> <span class="n">dieta_cancelada</span>
+        <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">dieta_origem</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
         <span class="n">solicitacao_cancelamento</span><span class="o">.</span><span class="n">alergias_intolerancias</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
             <span class="o">*</span><span class="n">dieta_cancelada</span><span class="o">.</span><span class="n">alergias_intolerancias</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>

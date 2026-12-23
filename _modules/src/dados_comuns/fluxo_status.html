@@ -4265,6 +4265,8 @@
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rastro_escola</span> <span class="o">=</span> <span class="n">escola</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">rastro_dre</span> <span class="o">=</span> <span class="n">escola</span><span class="o">.</span><span class="n">diretoria_regional</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">aluno_id</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rastro_periodo_escolar</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">aluno</span><span class="o">.</span><span class="n">periodo_escolar</span>
         <span class="k">if</span> <span class="n">escola</span><span class="o">.</span><span class="n">tipo_gestao</span> <span class="ow">and</span> <span class="n">escola</span><span class="o">.</span><span class="n">tipo_gestao</span><span class="o">.</span><span class="n">nome</span> <span class="o">==</span> <span class="s2">"PARCEIRA"</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">rastro_lote</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">rastro_terceirizada</span> <span class="o">=</span> <span class="kc">None</span>

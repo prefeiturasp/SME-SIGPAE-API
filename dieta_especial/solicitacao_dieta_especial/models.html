@@ -1481,6 +1481,24 @@ one-to-one (via ForwardOneToOneDescriptor subclass) relation.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem">
+<span class="sig-name descname"><span class="pre">dieta_origem</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem" title="Link to this definition"></a></dt>
+<dd><p>Accessor to the related object on the forward side of a many-to-one or
+one-to-one (via ForwardOneToOneDescriptor subclass) relation.</p>
+<p>In the example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Child</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">parent</span> <span class="o">=</span> <span class="n">ForeignKey</span><span class="p">(</span><span class="n">Parent</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s1">'children'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Child.parent</span></code> is a <code class="docutils literal notranslate"><span class="pre">ForwardManyToOneDescriptor</span></code> instance.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem_id">
+<span class="sig-name descname"><span class="pre">dieta_origem_id</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_origem_id" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_para_recreio_ferias">
 <span class="sig-name descname"><span class="pre">dieta_para_recreio_ferias</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dieta_para_recreio_ferias" title="Link to this definition"></a></dt>
 <dd><p>A wrapper for a deferred-loading field. When the value is read from this
@@ -1490,6 +1508,21 @@ object the first time, the query is executed.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_especiais">
 <span class="sig-name descname"><span class="pre">dietas_especiais</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_especiais" title="Link to this definition"></a></dt>
+<dd><p>Accessor to the related objects manager on the reverse side of a
+many-to-one relation.</p>
+<p>In the example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Child</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">parent</span> <span class="o">=</span> <span class="n">ForeignKey</span><span class="p">(</span><span class="n">Parent</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s1">'children'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Parent.children</span></code> is a <code class="docutils literal notranslate"><span class="pre">ReverseManyToOneDescriptor</span></code> instance.</p>
+<p>Most of the implementation is delegated to a dynamically defined manager
+class built by <code class="docutils literal notranslate"><span class="pre">create_forward_many_to_many_manager()</span></code> defined below.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_geradas_por_transferencia">
+<span class="sig-name descname"><span class="pre">dietas_geradas_por_transferencia</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.dietas_geradas_por_transferencia" title="Link to this definition"></a></dt>
 <dd><p>Accessor to the related objects manager on the reverse side of a
 many-to-one relation.</p>
 <p>In the example:</p>
@@ -1717,6 +1750,12 @@ object the first time, the query is executed.</p>
 </dl>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.numero_solicitacao_dieta_origem">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">numero_solicitacao_dieta_origem</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.numero_solicitacao_dieta_origem" title="Link to this definition"></a></dt>
+<dd><p>Retorna o número externo da dieta de origem da transferência automática.</p>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.objects">
 <span class="sig-name descname"><span class="pre">objects</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;django.db.models.manager.Manager</span> <span class="pre">object&gt;</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.objects" title="Link to this definition"></a></dt>
@@ -1889,6 +1928,24 @@ one-to-one (via ForwardOneToOneDescriptor subclass) relation.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar">
+<span class="sig-name descname"><span class="pre">rastro_periodo_escolar</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar" title="Link to this definition"></a></dt>
+<dd><p>Accessor to the related object on the forward side of a many-to-one or
+one-to-one (via ForwardOneToOneDescriptor subclass) relation.</p>
+<p>In the example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Child</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">parent</span> <span class="o">=</span> <span class="n">ForeignKey</span><span class="p">(</span><span class="n">Parent</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s1">'children'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Child.parent</span></code> is a <code class="docutils literal notranslate"><span class="pre">ForwardManyToOneDescriptor</span></code> instance.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar_id">
+<span class="sig-name descname"><span class="pre">rastro_periodo_escolar_id</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_periodo_escolar_id" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_terceirizada">
 <span class="sig-name descname"><span class="pre">rastro_terceirizada</span></span><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.rastro_terceirizada" title="Link to this definition"></a></dt>
 <dd><p>Accessor to the related object on the forward side of a many-to-one or
@@ -1935,6 +1992,17 @@ object the first time, the query is executed.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.save">
+<span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/src/dieta_especial/solicitacao_dieta_especial/models.html#SolicitacaoDietaEspecial.save"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#src.dieta_especial.solicitacao_dieta_especial.models.SolicitacaoDietaEspecial.save" title="Link to this definition"></a></dt>
+<dd><p>Preenche o rastro do período escolar na criação, quando houver.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>

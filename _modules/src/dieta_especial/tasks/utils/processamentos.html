@@ -1085,6 +1085,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">src.dieta_especial.solicitacao_dieta_especial.models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SolicitacaoDietaEspecial</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">src.dieta_especial.tasks.utils.transferencia_automatica</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">deve_duplicar_dieta_especial</span><span class="p">,</span>
+    <span class="n">duplicar_dieta_especial</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">src.paineis_consolidados.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolicitacoesCODAE</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">src.perfil.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Usuario</span>
 
@@ -1263,6 +1267,8 @@
                 <span class="n">fora_da_rede</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">elif</span> <span class="n">_aluno_matriculado_em_outra_ue</span><span class="p">(</span><span class="n">aluno</span><span class="p">,</span> <span class="n">solicitacao_dieta</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">deve_duplicar_dieta_especial</span><span class="p">(</span><span class="n">solicitacao_dieta</span><span class="p">,</span> <span class="n">aluno</span><span class="p">):</span>
+                <span class="n">duplicar_dieta_especial</span><span class="p">(</span><span class="n">solicitacao_dieta</span><span class="p">,</span> <span class="n">aluno</span><span class="o">.</span><span class="n">escola</span><span class="p">)</span>
             <span class="n">dados</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
                 <span class="n">codigo_eol_aluno</span><span class="o">=</span><span class="n">aluno</span><span class="o">.</span><span class="n">codigo_eol</span><span class="p">,</span>
                 <span class="n">nome_aluno</span><span class="o">=</span><span class="n">aluno</span><span class="o">.</span><span class="n">nome</span><span class="p">,</span>
