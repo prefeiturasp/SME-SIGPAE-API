@@ -104,7 +104,7 @@ hr {
 					width: 180px;
 					padding: 10px 0 0 10px;
 					height: max-content;
-					label {
+					label, .rotulo {
 						color: #686868;
 						font-style: normal;
 						font-weight: 500;
@@ -140,7 +140,7 @@ hr {
 					flex-direction: column;
 					width: 280px;
 					padding: 10px 0 0 10px;
-					label {
+					label, .rotulo {
 						color: #686868;
 						font-style: normal;
 						font-weight: 500;
@@ -167,7 +167,7 @@ hr {
 					padding: 10px 0 0 10px;
 					height: auto;
 					max-height: 100%;
-					label {
+					label, .rotulo {
 						color: #686868;
 						font-style: normal;
 						font-weight: 500;
@@ -194,7 +194,7 @@ hr {
 					padding: 10px 0 0 10px;
 					height: auto;
 					max-height: 100%;
-					label {
+					label, .rotulo {
 						color: #686868;
 						font-style: normal;
 						font-weight: 500;

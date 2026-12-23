@@ -25,6 +25,10 @@ from xworkflows import InvalidTransitionError
 from src.cardapio.utils import ordem_periodos
 from src.imr.api.services import excluir_ocorrencias_diretor_da_solicitacao
 from src.medicao_inicial.recreio_nas_ferias.models import RecreioNasFerias
+from src.medicao_inicial.services.anexos_ocorrencia import (
+    escola_possui_imr,
+    validar_anexos_ocorrencia,
+)
 from src.medicao_inicial.services.pendencias_acao_dre import (
     anotar_pendencia_acao_dre,
 )
@@ -206,11 +210,6 @@ from .serializers_create import (
     ParametrizacaoFinanceiraWriteModelSerializer,
     PermissaoLancamentoEspecialCreateUpdateSerializer,
     SolicitacaoMedicaoInicialCreateSerializer,
-)
-
-from src.medicao_inicial.services.anexos_ocorrencia import (
-    escola_possui_imr,
-    validar_anexos_ocorrencia,
 )
 
 calendario = BrazilSaoPauloCity()
@@ -1324,7 +1323,7 @@ class SolicitacaoMedicaoInicialViewSet(
             ):
                 mensagem = "Erro: existe(m) pendência(s) de análise"
                 return Response(
-                    dict(detail=mensagem), status=status.HTTP_400_BAD_REQUEST
+                    {"detail": mensagem}, status=status.HTTP_400_BAD_REQUEST
                 )
             solicitacao_medicao_inicial.dre_aprova(user=request.user)
             acao = solicitacao_medicao_inicial.workflow_class.MEDICAO_APROVADA_PELA_DRE
@@ -1401,7 +1400,7 @@ class SolicitacaoMedicaoInicialViewSet(
             ):
                 mensagem = "Erro: existe(m) pendência(s) de análise"
                 return Response(
-                    dict(detail=mensagem), status=status.HTTP_400_BAD_REQUEST
+                    {"detail": mensagem}, status=status.HTTP_400_BAD_REQUEST
                 )
             solicitacao_medicao_inicial.codae_aprova_medicao(user=request.user)
             acao = (
@@ -1765,7 +1764,7 @@ class SolicitacaoMedicaoInicialViewSet(
             )
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1792,7 +1791,7 @@ class SolicitacaoMedicaoInicialViewSet(
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1830,7 +1829,7 @@ class SolicitacaoMedicaoInicialViewSet(
 
         except (ValidationError, InvalidTransitionError) as e:
             return Response(
-                dict(detail=str(e)),
+                {"detail": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
