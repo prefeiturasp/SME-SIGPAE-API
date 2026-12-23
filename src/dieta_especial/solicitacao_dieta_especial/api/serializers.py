@@ -11,6 +11,7 @@ from src.core.api.serializers import (
     EscolaNomeCodigoEOLSerializer,
     LoteNomeSerializer,
     LoteSerializer,
+    PeriodoEscolarSimplesSerializer,
     TipoGestaoSerializer,
 )
 from src.core.models import DiretoriaRegional, Escola
@@ -206,8 +207,22 @@ class SolicitacaoDietaEspecialAutorizarSerializer(
         return instance
 
 
-class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
+class RastroPeriodoEscolarAlunoMixin:
+    """Exibe no aluno o período escolar registrado na dieta, quando houver."""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        rastro_periodo = data.get("rastro_periodo_escolar")
+        if rastro_periodo and isinstance(data.get("aluno"), dict):
+            data["aluno"]["periodo"] = rastro_periodo["nome"]
+        return data
+
+
+class SolicitacaoDietaEspecialSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     anexos = serializers.ListField(child=AnexoSerializer(), required=True)
     escola = EscolaSerializer()
     escola_destino = EscolaSerializer()
@@ -222,6 +237,8 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     motivo_negacao = MotivoNegacaoSerializer()
     motivo_alteracao_ue = MotivoAlteracaoUESerializer()
     substituicoes = serializers.SerializerMethodField()
+    numero_solicitacao_dieta_origem = serializers.ReadOnlyField()
+    nome_escola_dieta_origem = serializers.SerializerMethodField()
 
     tem_solicitacao_cadastro_produto = serializers.SerializerMethodField()
     protocolo_padrao = serializers.SlugRelatedField(
@@ -233,6 +250,11 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     def get_substituicoes(self, obj):
         substituicoes = obj.substituicoes.order_by("alimento__nome")
         return SubstituicaoAlimentoSerializer(substituicoes, many=True).data
+
+    def get_nome_escola_dieta_origem(self, obj):
+        if obj.dieta_origem and obj.dieta_origem.rastro_escola:
+            return obj.dieta_origem.rastro_escola.nome
+        return None
 
     def get_tem_solicitacao_cadastro_produto(self, obj):
         return SolicitacaoCadastroProdutoDieta.objects.filter(
@@ -249,6 +271,7 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "criado_em",
             "status_solicitacao",
             "aluno",
+            "rastro_periodo_escolar",
             "escola",
             "escola_destino",
             "anexos",
@@ -277,6 +300,9 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "conferido",
             "eh_importado",
             "dieta_alterada",
+            "dieta_origem",
+            "numero_solicitacao_dieta_origem",
+            "nome_escola_dieta_origem",
             "dieta_para_recreio_ferias",
         )
 
@@ -533,9 +559,12 @@ class RelatorioQuantitativoSolicDietaEspSerializer(serializers.Serializer):
     qtde_pendentes = serializers.IntegerField()
 
 
-class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
+class SolicitacaoDietaEspecialSimplesSerializer(
+    RastroPeriodoEscolarAlunoMixin, serializers.ModelSerializer
+):
     aluno = AlunoSerializer()
     rastro_escola = EscolaSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     status_titulo = serializers.CharField(source="status.state.title")
     logs = LogSolicitacoesUsuarioSerializer(many=True)
     status_solicitacao = serializers.CharField(
@@ -555,6 +584,7 @@ class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
             "status_solicitacao",
             "aluno",
             "rastro_escola",
+            "rastro_periodo_escolar",
             "alergias_intolerancias",
             "classificacao",
             "nome_protocolo",

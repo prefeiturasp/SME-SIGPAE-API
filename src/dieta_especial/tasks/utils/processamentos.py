@@ -16,6 +16,10 @@ from src.dieta_especial.logs_models.models import (
 from src.dieta_especial.solicitacao_dieta_especial.models import (
     SolicitacaoDietaEspecial,
 )
+from src.dieta_especial.tasks.utils.transferencia_automatica import (
+    deve_duplicar_dieta_especial,
+    duplicar_dieta_especial,
+)
 from src.paineis_consolidados.models import SolicitacoesCODAE
 from src.perfil.models import Usuario
 
@@ -183,6 +187,8 @@ def cancela_dietas_ativas_automaticamente():
                 fora_da_rede=True,
             )
         elif _aluno_matriculado_em_outra_ue(aluno, solicitacao_dieta):
+            if deve_duplicar_dieta_especial(solicitacao_dieta, aluno):
+                duplicar_dieta_especial(solicitacao_dieta, aluno.escola)
             dados = dict(
                 codigo_eol_aluno=aluno.codigo_eol,
                 nome_aluno=aluno.nome,

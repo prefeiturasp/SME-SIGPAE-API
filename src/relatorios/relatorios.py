@@ -509,12 +509,24 @@ def relatorio_alteracao_alimentacao_cemei(request, solicitacao):  # noqa C901
     )
 
 
+def _escola_relatorio_dieta(solicitacao):
+    if solicitacao.tipo_solicitacao == "COMUM" and not solicitacao.dieta_origem_id:
+        return solicitacao.rastro_escola
+    return solicitacao.escola_destino
+
+
+def _nome_escola_dieta_origem(solicitacao):
+    if not solicitacao.dieta_origem_id:
+        return None
+    if not solicitacao.dieta_origem or not solicitacao.dieta_origem.rastro_escola:
+        return None
+    return solicitacao.dieta_origem.rastro_escola.nome
+
+
 def relatorio_dieta_especial_conteudo(solicitacao, request=None):
-    if solicitacao.tipo_solicitacao == "COMUM":
-        escola = solicitacao.rastro_escola
-    else:
-        escola = solicitacao.escola_destino
+    escola = _escola_relatorio_dieta(solicitacao)
     escola_origem = solicitacao.rastro_escola
+    nome_escola_dieta_origem = _nome_escola_dieta_origem(solicitacao)
     logs = solicitacao.logs
     if solicitacao.logs.filter(
         status_evento=LogSolicitacoesUsuario.INICIO_FLUXO_INATIVACAO
@@ -544,7 +556,7 @@ def relatorio_dieta_especial_conteudo(solicitacao, request=None):
             LogSolicitacoesUsuario.CODAE_AUTORIZOU_CANCELAMENTO_DIETA_ESPECIAL,
         ]
     ]
-    usuario = request.user
+    usuario = request.user if request else None
     html_string = render_to_string(
         "solicitacao_dieta_especial.html",
         {
@@ -555,6 +567,7 @@ def relatorio_dieta_especial_conteudo(solicitacao, request=None):
             "fluxo": fluxo,
             "width": get_width(fluxo, solicitacao.logs),
             "logs": formata_logs(logs),
+            "nome_escola_dieta_origem": nome_escola_dieta_origem,
             "eh_importado": eh_importado,
             "foto_aluno": solicitacao.aluno.foto_aluno_base64,
             "justificativa_cancelamento": (
@@ -772,6 +785,22 @@ def relatorio_dietas_especiais_terceirizada(dados):
     )
 
 
+def _obter_dados_transferencia_automatica_protocolo(solicitacao):
+    if not solicitacao.dieta_origem_id:
+        return None, solicitacao.data_inicio
+
+    log_transferencia = solicitacao.logs.filter(
+        status_evento=LogSolicitacoesUsuario.TRANSFERIDA_AUTOMATICAMENTE
+    ).last()
+    data_autorizacao = (
+        log_transferencia.criado_em if log_transferencia else solicitacao.data_inicio
+    )
+    nome_unidade_origem = None
+    if solicitacao.dieta_origem and solicitacao.dieta_origem.rastro_escola:
+        nome_unidade_origem = solicitacao.dieta_origem.rastro_escola.nome
+    return nome_unidade_origem, data_autorizacao
+
+
 def relatorio_dieta_especial_protocolo(request, solicitacao, sem_foto=False):
     """
     Esta é uma função interna (não exposta via URL) chamada para gerar PDF.
@@ -790,6 +819,10 @@ def relatorio_dieta_especial_protocolo(request, solicitacao, sem_foto=False):
     referencia = "unidade" if escola.eh_parceira else "empresa"
     justificativa = obter_justificativa_dieta(solicitacao)
     eh_alteracao_ue = solicitacao.tipo_solicitacao == "ALTERACAO_UE"
+    (
+        nome_unidade_origem_transferencia,
+        data_autorizacao,
+    ) = _obter_dados_transferencia_automatica_protocolo(solicitacao)
 
     autorizada = (
         SolicitacoesCODAE.get_autorizados_dieta_especial()
@@ -807,8 +840,10 @@ def relatorio_dieta_especial_protocolo(request, solicitacao, sem_foto=False):
             "escola": escola,
             "solicitacao": solicitacao,
             "substituicoes": substituicao_ordenada,
+            "data_autorizacao": data_autorizacao,
             "data_termino": solicitacao.data_termino,
             "data_ultima_atualizacao": solicitacao.data_ultima_atualizacao_protocolo,
+            "nome_unidade_origem_transferencia": nome_unidade_origem_transferencia,
             "log_autorizacao": solicitacao.get_log_autorizado,
             "foto_aluno": None if sem_foto else solicitacao.aluno.foto_aluno_base64,
             "eh_dieta_especial": True,

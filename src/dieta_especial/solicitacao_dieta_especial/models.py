@@ -302,6 +302,22 @@ class SolicitacaoDietaEspecial(
         "self", blank=True, null=True, on_delete=models.CASCADE
     )
 
+    dieta_origem = models.ForeignKey(
+        "self",
+        blank=True,
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="dietas_geradas_por_transferencia",
+    )
+
+    rastro_periodo_escolar = models.ForeignKey(
+        StringsCaminhoModelos.MODEL_PERIODOESCOLAR.value,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     data_inicio = models.DateField(null=True, blank=True)
 
     tipo_solicitacao = models.CharField(
@@ -549,6 +565,13 @@ class SolicitacaoDietaEspecial(
         return self.anexo_set.all()
 
     @property
+    def numero_solicitacao_dieta_origem(self) -> str | None:
+        """Retorna o número externo da dieta de origem da transferência automática."""
+        if not self.dieta_origem:
+            return None
+        return self.dieta_origem.id_externo
+
+    @property
     def numero_alunos(self) -> str:
         """Retorna a quantidade de alunos associada à solicitação.
 
@@ -730,6 +753,16 @@ class SolicitacaoDietaEspecial(
                 raise ValidationError(
                     "A data final não pode ser anterior à data inicial."
                 )
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        """Preenche o rastro do período escolar na criação, quando houver."""
+        if self.rastro_periodo_escolar_id is None and self.aluno_id:
+            self.rastro_periodo_escolar_id = (
+                Aluno.objects.filter(pk=self.aluno_id)
+                .values_list("periodo_escolar_id", flat=True)
+                .first()
+            )
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ("-ativo", "-criado_em")
