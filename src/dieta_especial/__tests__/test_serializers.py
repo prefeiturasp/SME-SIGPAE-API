@@ -1,5 +1,8 @@
+from types import SimpleNamespace
+
 import pytest
 
+from src.core.fixtures.factories.escola_factory import PeriodoEscolarFactory
 from src.dieta_especial.logs_models.api.serializers import (
     LogQuantidadeDietasAutorizadasRecreioNasFeriasSerializer,
 )
@@ -8,9 +11,38 @@ from src.dieta_especial.logs_models.models import (
 )
 from src.dieta_especial.solicitacao_dieta_especial.api.serializers import (
     SolicitacaoDietaEspecialRecreioNasFeriasSerializer,
+    SolicitacaoDietaEspecialSerializer,
+    SolicitacaoDietaEspecialSimplesSerializer,
 )
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.mark.parametrize(
+    "serializer_class",
+    [
+        SolicitacaoDietaEspecialSerializer,
+        SolicitacaoDietaEspecialSimplesSerializer,
+    ],
+)
+def test_serializers_dieta_especial_expoem_rastro_periodo_escolar(
+    serializer_class,
+    solicitacao_dieta_especial,
+    client_autenticado_vinculo_escola_dieta,
+):
+    _, usuario = client_autenticado_vinculo_escola_dieta
+    periodo = PeriodoEscolarFactory.create(nome="TARDE")
+    solicitacao_dieta_especial.rastro_periodo_escolar = periodo
+    solicitacao_dieta_especial.save()
+
+    serializer = serializer_class(
+        solicitacao_dieta_especial,
+        context={"request": SimpleNamespace(user=usuario)},
+    )
+
+    data = serializer.data
+    assert data["rastro_periodo_escolar"]["uuid"] == str(periodo.uuid)
+    assert data["rastro_periodo_escolar"]["nome"] == "TARDE"
 
 
 def test_unidade_educacional_serializer(unidade_educacional):
