@@ -1,6 +1,6 @@
-from types import SimpleNamespace
-
 import pytest
+from rest_framework.request import Request
+from rest_framework.test import APIRequestFactory
 
 from src.core.fixtures.factories.escola_factory import PeriodoEscolarFactory
 from src.dieta_especial.logs_models.api.serializers import (
@@ -31,18 +31,24 @@ def test_serializers_dieta_especial_expoem_rastro_periodo_escolar(
     client_autenticado_vinculo_escola_dieta,
 ):
     _, usuario = client_autenticado_vinculo_escola_dieta
+    periodo_aluno = PeriodoEscolarFactory.create(nome="MANHA")
     periodo = PeriodoEscolarFactory.create(nome="TARDE")
+    solicitacao_dieta_especial.aluno.periodo_escolar = periodo_aluno
+    solicitacao_dieta_especial.aluno.save(update_fields=["periodo_escolar"])
     solicitacao_dieta_especial.rastro_periodo_escolar = periodo
     solicitacao_dieta_especial.save()
+    request = Request(APIRequestFactory().get("/"))
+    request.user = usuario
 
     serializer = serializer_class(
         solicitacao_dieta_especial,
-        context={"request": SimpleNamespace(user=usuario)},
+        context={"request": request},
     )
 
     data = serializer.data
     assert data["rastro_periodo_escolar"]["uuid"] == str(periodo.uuid)
     assert data["rastro_periodo_escolar"]["nome"] == "TARDE"
+    assert data["aluno"]["periodo"] == "TARDE"
 
 
 def test_unidade_educacional_serializer(unidade_educacional):
