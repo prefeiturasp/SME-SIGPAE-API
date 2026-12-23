@@ -803,7 +803,7 @@ class ImportacaoPlanilhaUsuarioServidorCoreSSOViewSet(
 
         arquivo.removido()
 
-        return Response(dict(detail=MENSAGEM_ARQUIVO_REMOVIDO), status=HTTP_200_OK)
+        return Response({"detail": MENSAGEM_ARQUIVO_REMOVIDO}, status=HTTP_200_OK)
 
 
 class ImportacaoPlanilhaUsuarioExternoCoreSSOViewSet(
@@ -881,7 +881,7 @@ class ImportacaoPlanilhaUsuarioExternoCoreSSOViewSet(
 
         arquivo.removido()
 
-        return Response(dict(detail=MENSAGEM_ARQUIVO_REMOVIDO), status=HTTP_200_OK)
+        return Response({"detail": MENSAGEM_ARQUIVO_REMOVIDO}, status=HTTP_200_OK)
 
 
 class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOViewSet(
@@ -958,4 +958,4 @@ class ImportacaoPlanilhaUsuarioUEParceiraCoreSSOViewSet(
 
         arquivo.removido()
 
-        return Response(dict(detail=MENSAGEM_ARQUIVO_REMOVIDO), status=HTTP_200_OK)
+        return Response({"detail": MENSAGEM_ARQUIVO_REMOVIDO}, status=HTTP_200_OK)

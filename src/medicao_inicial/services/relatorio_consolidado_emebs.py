@@ -198,7 +198,7 @@ def _update_dietas_alimentacoes(
 ):
     if lista_alimentacoes_dietas:
         if turma not in dietas_alimentacoes:
-            dietas_alimentacoes[turma] = dict()
+            dietas_alimentacoes[turma] = {}
 
         if categoria in dietas_alimentacoes[turma]:
             dietas_alimentacoes[turma][categoria] += lista_alimentacoes_dietas
@@ -216,7 +216,7 @@ def _unificar_dietas_tipo_a(dietas_alimentacoes, turma):
     valor_alternativo = dietas_alimentacoes.get(turma, {}).get(dieta_alternativa, [])
     if valor_alternativo:
         if turma not in dietas_alimentacoes:
-            dietas_alimentacoes[turma] = dict()
+            dietas_alimentacoes[turma] = {}
         dietas_alimentacoes[turma][dieta_principal] = (
             valor_principal + valor_alternativo
         )

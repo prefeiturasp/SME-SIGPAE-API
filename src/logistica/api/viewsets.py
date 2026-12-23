@@ -208,12 +208,12 @@ class SolicitacaoCancelamentoModelViewSet(viewsets.ModelViewSet):
                 )
             except InvalidTransitionError as e:
                 return Response(
-                    dict(detail=f"Erro de transição de estado: {e}", status=False),
+                    {"detail": f"Erro de transição de estado: {e}", "status": False},
                     status=HTTP_406_NOT_ACCEPTABLE,
                 )
             except ObjectDoesNotExist as e:
                 return Response(
-                    dict(detail=f"Erro de transição de estado: {e}", status=False),
+                    {"detail": f"Erro de transição de estado: {e}", "status": False},
                     status=HTTP_406_NOT_ACCEPTABLE,
                 )
 
@@ -531,7 +531,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -562,7 +562,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -594,7 +594,7 @@ class SolicitacaoModelViewSet(viewsets.ModelViewSet):
             return Response(status=HTTP_200_OK)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1169,7 +1169,7 @@ class SolicitacaoDeAlteracaoDeRequisicaoViewset(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1204,7 +1204,7 @@ class SolicitacaoDeAlteracaoDeRequisicaoViewset(viewsets.ModelViewSet):
             return Response(serializer.data)
         except InvalidTransitionError as e:
             return Response(
-                dict(detail=f"Erro de transição de estado: {e}"),
+                {"detail": f"Erro de transição de estado: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )
 
@@ -1248,9 +1248,9 @@ class ConferenciaDaGuiaComOcorrenciaModelViewSet(viewsets.ModelViewSet):
 
         if not conferencia:
             return Response(
-                dict(
-                    detail="Erro: Não existe conferência para edição na guia informada."
-                ),
+                {
+                    "detail": "Erro: Não existe conferência para edição na guia informada."
+                },
                 status=HTTP_404_NOT_FOUND,
             )
 

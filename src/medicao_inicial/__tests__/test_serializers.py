@@ -819,10 +819,7 @@ def test_valida_ocorrencia_obrigatoria_erro_quando_imr_sem_ocorrencia(escola):
         ("xls", "application/vnd.ms-excel"),
         (
             "xlsx",
-            (
-                "application/vnd.openxmlformats-officedocument."
-                "spreadsheetml.sheet"
-            ),
+            ("application/vnd.openxmlformats-officedocument." "spreadsheetml.sheet"),
         ),
         ("xlsm", "application/vnd.ms-excel.sheet.macroEnabled.12"),
     ],
@@ -847,9 +844,7 @@ def test_valida_ocorrencia_obrigatoria_permite_quando_ha_pdf_e_excel(
     )
     serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
 
-    serializer._valida_ocorrencia_obrigatoria(
-        solicitacao, {"com_ocorrencias": True}
-    )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
@@ -858,9 +853,7 @@ def test_valida_ocorrencia_obrigatoria_ignora_escola_sem_imr(escola):
         context=_serializer_finalizacao_context()
     )
 
-    serializer._valida_ocorrencia_obrigatoria(
-        solicitacao, {"com_ocorrencias": True}
-    )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_sem_finalizacao(escola):
@@ -870,24 +863,18 @@ def test_valida_ocorrencia_obrigatoria_ignora_sem_finalizacao(escola):
         context=_serializer_finalizacao_context(finaliza_medicao=False)
     )
 
-    serializer._valida_ocorrencia_obrigatoria(
-        solicitacao, {"com_ocorrencias": True}
-    )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 @pytest.mark.parametrize("dados", [{"com_ocorrencias": False}, {}])
-def test_valida_ocorrencia_obrigatoria_dispensa_anexos_sem_ocorrencias(
-    escola, dados
-):
+def test_valida_ocorrencia_obrigatoria_dispensa_anexos_sem_ocorrencias(escola, dados):
     _cria_contrato_imr(escola)
     solicitacao = SolicitacaoMedicaoInicialFactory.create(escola=escola)
     serializer = SolicitacaoMedicaoInicialCreateSerializer(
         context=_serializer_finalizacao_context()
     )
 
-    resultado = serializer._valida_ocorrencia_obrigatoria(solicitacao, dados)
-
-    assert resultado is None
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, dados)
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_contrato_imr_encerrado(escola):
@@ -899,9 +886,7 @@ def test_valida_ocorrencia_obrigatoria_ignora_contrato_imr_encerrado(escola):
         context=_serializer_finalizacao_context()
     )
 
-    serializer._valida_ocorrencia_obrigatoria(
-        solicitacao, {"com_ocorrencias": True}
-    )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 def test_valida_ocorrencia_obrigatoria_ignora_finalizacao_nao_informada(
@@ -913,9 +898,7 @@ def test_valida_ocorrencia_obrigatoria_ignora_finalizacao_nao_informada(
     contexto["request"].data.pop("finaliza_medicao")
     serializer = SolicitacaoMedicaoInicialCreateSerializer(context=contexto)
 
-    serializer._valida_ocorrencia_obrigatoria(
-        solicitacao, {"com_ocorrencias": True}
-    )
+    serializer._valida_ocorrencia_obrigatoria(solicitacao, {"com_ocorrencias": True})
 
 
 def test_valida_ocorrencia_obrigatoria_rejeita_json_invalido(escola):
@@ -986,8 +969,7 @@ def test_finaliza_medicao_imr_preserva_status_quando_faltam_anexos(
         enviar_medicao.assert_not_called()
 
     assert erro.value.detail == [
-        {"periodo_escolar": "OCORRENCIAS", "erro": mensagem}
-        for mensagem in mensagens
+        {"periodo_escolar": "OCORRENCIAS", "erro": mensagem} for mensagem in mensagens
     ]
     solicitacao.refresh_from_db()
     assert solicitacao.status == status_inicial

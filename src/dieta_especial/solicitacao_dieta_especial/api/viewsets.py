@@ -438,7 +438,7 @@ class SolicitacaoDietaEspecialViewSet(
             )
         except coreValidation as e:
             return Response(
-                dict(detail=e.messages[0]), status=status.HTTP_400_BAD_REQUEST
+                {"detail": e.messages[0]}, status=status.HTTP_400_BAD_REQUEST
             )
 
     @action(
@@ -705,7 +705,7 @@ class SolicitacaoDietaEspecialViewSet(
             return Response(serializer.data)
         except Exception as e:
             return Response(
-                dict(detail=f"Erro ao marcar solicitação como conferida: {e}"),
+                {"detail": f"Erro ao marcar solicitação como conferida: {e}"},
                 status=HTTP_400_BAD_REQUEST,
             )  # noqa
 

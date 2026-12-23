@@ -166,7 +166,8 @@ hr {
   height: auto;
   max-height: 100%;
 }
-.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao label {
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao label,
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao .rotulo {
   color: #686868;
   font-style: normal;
   font-weight: 500;
@@ -182,7 +183,8 @@ hr {
   font-size: 12px;
   line-height: 27px;
 }
-.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-dois label {
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-dois label,
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-dois .rotulo {
   color: #686868;
   font-style: normal;
   font-weight: 500;
@@ -199,7 +201,8 @@ hr {
   line-height: 27px;
 }
 
-.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-tres label {
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-tres label,
+.corpo-relatorio-produto-analise-sensorial .sessao-detalhes-analise-sensorial .visao-geral-produto .tres-informacoes .informacao-tres .rotulo {
   color: #686868;
   font-style: normal;
   font-weight: 500;

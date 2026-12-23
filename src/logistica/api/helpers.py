@@ -58,9 +58,7 @@ def retorna_status_das_requisicoes(status_list: list) -> list:  # noqa C901
         SolicitacaoRemessaWorkFlow.DISTRIBUIDOR_CONFIRMA,
         SolicitacaoRemessaWorkFlow.DISTRIBUIDOR_SOLICITA_ALTERACAO,
     ]
-    if len(status_list) == 0:
-        return todos_status
-    elif len(status_list) == 1 and status_list[0] in (" ", ""):
+    if len(status_list) == 0 or (len(status_list) == 1 and status_list[0] in (" ", "")):
         return todos_status
     for status in status_list:
         if status == "Todos":
@@ -383,20 +381,20 @@ def alinha_alimentos(requisicao, conferencia):
 def valida_guia_conferencia(queryset, escola):
     if queryset.count() == 0:
         return Response(
-            dict(detail="Erro: Guia não encontrada", status=False),
+            {"detail": "Erro: Guia não encontrada", "status": False},
             status=HTTP_404_NOT_FOUND,
         )
     guia = queryset.first()
     if guia.status in status_invalidos_para_conferencia:
         return Response(
-            dict(
-                detail="Erro ao buscar guia: Essa guia não está pronta para o processo de conferencia"
-            ),
+            {
+                "detail": "Erro ao buscar guia: Essa guia não está pronta para o processo de conferencia"
+            },
             status=HTTP_400_BAD_REQUEST,
         )
     if guia.escola != escola:
         return Response(
-            dict(detail="Erro ao buscar guia: Essa guia não pertence a sua escola"),
+            {"detail": "Erro ao buscar guia: Essa guia não pertence a sua escola"},
             status=HTTP_400_BAD_REQUEST,
         )
     serializer = GuiaDaRemessaComAlimentoSerializer(guia)
@@ -406,7 +404,7 @@ def valida_guia_conferencia(queryset, escola):
 def valida_guia_insucesso(queryset):
     if queryset.count() == 0:
         return Response(
-            dict(detail="Erro: Guia não encontrada", status=False),
+            {"detail": "Erro: Guia não encontrada", "status": False},
             status=HTTP_404_NOT_FOUND,
         )
     guia = queryset.first()
