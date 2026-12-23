@@ -11,6 +11,7 @@ from src.core.api.serializers import (
     EscolaNomeCodigoEOLSerializer,
     LoteNomeSerializer,
     LoteSerializer,
+    PeriodoEscolarSimplesSerializer,
     TipoGestaoSerializer,
 )
 from src.core.models import DiretoriaRegional, Escola
@@ -208,6 +209,7 @@ class SolicitacaoDietaEspecialAutorizarSerializer(
 
 class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
     aluno = AlunoSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     anexos = serializers.ListField(child=AnexoSerializer(), required=True)
     escola = EscolaSerializer()
     escola_destino = EscolaSerializer()
@@ -256,6 +258,7 @@ class SolicitacaoDietaEspecialSerializer(serializers.ModelSerializer):
             "criado_em",
             "status_solicitacao",
             "aluno",
+            "rastro_periodo_escolar",
             "escola",
             "escola_destino",
             "anexos",
@@ -546,6 +549,7 @@ class RelatorioQuantitativoSolicDietaEspSerializer(serializers.Serializer):
 class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
     aluno = AlunoSerializer()
     rastro_escola = EscolaSerializer()
+    rastro_periodo_escolar = PeriodoEscolarSimplesSerializer()
     status_titulo = serializers.CharField(source="status.state.title")
     logs = LogSolicitacoesUsuarioSerializer(many=True)
     status_solicitacao = serializers.CharField(
@@ -565,6 +569,7 @@ class SolicitacaoDietaEspecialSimplesSerializer(serializers.ModelSerializer):
             "status_solicitacao",
             "aluno",
             "rastro_escola",
+            "rastro_periodo_escolar",
             "alergias_intolerancias",
             "classificacao",
             "nome_protocolo",

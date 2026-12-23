@@ -3196,6 +3196,8 @@ class FluxoDietaEspecialPartindoDaEscola(xwf_models.WorkflowEnabled, models.Mode
         )
         self.rastro_escola = escola
         self.rastro_dre = escola.diretoria_regional
+        if self.aluno_id:
+            self.rastro_periodo_escolar = self.aluno.periodo_escolar
         if escola.tipo_gestao and escola.tipo_gestao.nome == "PARCEIRA":
             self.rastro_lote = None
             self.rastro_terceirizada = None
