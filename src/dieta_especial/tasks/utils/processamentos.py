@@ -139,10 +139,12 @@ def _enviar_email_para_adm_terceirizada_e_escola(
         "justificativa_cancelamento": justificativa_cancelamento,
     }
     html = render_to_string(template, dados_template)
-    emails_terceirizada = solicitacao_dieta.rastro_terceirizada.emails_por_modulo(
-        MODULO_DIETA_ESPECIAL
-    )
-    email_escola = [escola.contato.email]
+    emails_terceirizada = []
+    if solicitacao_dieta.rastro_terceirizada:
+        emails_terceirizada = solicitacao_dieta.rastro_terceirizada.emails_por_modulo(
+            MODULO_DIETA_ESPECIAL
+        )
+    email_escola = [escola.contato.email] if escola.contato else []
     email_lista = emails_terceirizada + email_escola
     for email in email_lista:
         envia_email_unico(
