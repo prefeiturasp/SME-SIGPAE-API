@@ -1,5 +1,6 @@
 import copy
 import datetime
+from uuid import UUID
 
 from rest_framework import serializers
 
@@ -38,6 +39,10 @@ from src.imr.models import (
     TipoOcorrencia,
     UtensilioCozinha,
     UtensilioMesa,
+)
+from src.imr.services.validacao_quantidades import (
+    identificar_campos_quantidades,
+    validar_soma_quantidades,
 )
 from src.medicao_inicial.models import SolicitacaoMedicaoInicial
 
@@ -196,6 +201,58 @@ class FormularioSupervisaoOcorrenciaUtilSerializer(serializers.ModelSerializer):
         if serializer_class is None:
             raise ValueError(f"Nenhum serializer encontrado com o nome '{name}'")
         return serializer_class
+
+    def agrupar_respostas_quantidades(self, respostas):
+        respostas_por_tipo = {}
+        for resposta in respostas:
+            if not isinstance(resposta, dict):
+                continue
+            try:
+                uuid_campo = UUID(str(resposta.get("parametrizacao")))
+            except (ValueError, TypeError):
+                continue
+            respostas_por_tipo.setdefault(uuid_campo, []).append(resposta)
+
+        return respostas_por_tipo
+
+    def obter_erros_quantidades(self, respostas_por_tipo, maior_frequencia):
+        tipos = TipoOcorrencia.objects.filter(
+            parametrizacoes__uuid__in=respostas_por_tipo
+        ).distinct()
+        erros = []
+
+        for tipo_ocorrencia in tipos:
+            campos = identificar_campos_quantidades(tipo_ocorrencia)
+            if campos is None:
+                continue
+
+            respostas_tipo = [
+                resposta
+                for campo in campos
+                for resposta in respostas_por_tipo.get(UUID(campo), [])
+            ]
+            erros.extend(
+                validar_soma_quantidades(
+                    tipo_ocorrencia, respostas_tipo, maior_frequencia
+                )
+            )
+
+        return erros
+
+    def validar_quantidades(self, attrs):
+        maior_frequencia = attrs.get(
+            "maior_frequencia_no_periodo",
+            getattr(self.instance, "maior_frequencia_no_periodo", None),
+        )
+        if maior_frequencia is None:
+            return
+
+        respostas_por_tipo = self.agrupar_respostas_quantidades(
+            attrs.get("ocorrencias") or []
+        )
+        erros = self.obter_erros_quantidades(respostas_por_tipo, maior_frequencia)
+        if erros:
+            raise serializers.ValidationError({"quantidades": erros})
 
     def _reset_ocorrencias_sim(self, ocorrencias_data):
         """Apaga todas as respostas e ocorrências não se aplica,
@@ -369,6 +426,8 @@ class FormularioSupervisaoRascunhoCreateSerializer(
                 {"data": [StringsValidationErrors.CAMPO_OBRIGATORIO_EXCLAMACAO.value]}
             )
 
+        self.validar_quantidades(attrs)
+
         return attrs
 
     def create(self, validated_data):
@@ -464,6 +523,7 @@ class FormularioSupervisaoCreateSerializer(
             raise serializers.ValidationError(
                 {"data": [StringsValidationErrors.CAMPO_OBRIGATORIO_EXCLAMACAO.value]}
             )
+
         if attrs["acompanhou_visita"] is True and (
             "nome_nutricionista_empresa" not in attrs
             or attrs["nome_nutricionista_empresa"] == ""
@@ -471,6 +531,8 @@ class FormularioSupervisaoCreateSerializer(
             raise serializers.ValidationError(
                 {"nome_nutricionista_empresa": ["Este campo não pode ficar em branco!"]}
             )
+
+        self.validar_quantidades(attrs)
 
         return attrs
 
