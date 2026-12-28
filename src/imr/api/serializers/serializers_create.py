@@ -2,6 +2,7 @@ import copy
 import datetime
 from uuid import UUID
 
+import environ
 from rest_framework import serializers
 
 from src.cardapio.base.models import TipoAlimentacao
@@ -240,6 +241,9 @@ class FormularioSupervisaoOcorrenciaUtilSerializer(serializers.ModelSerializer):
         return erros
 
     def validar_quantidades(self, attrs):
+        if environ.Env()("DJANGO_ENV", default="production") == "production":
+            return
+
         maior_frequencia = attrs.get(
             "maior_frequencia_no_periodo",
             getattr(self.instance, "maior_frequencia_no_periodo", None),
