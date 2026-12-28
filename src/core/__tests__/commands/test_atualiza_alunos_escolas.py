@@ -282,7 +282,7 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
 
         periodo_tarde = PeriodoEscolar.objects.get(tipo_turno=3)
 
-        AlunoFactory.create(
+        aluno_existente = AlunoFactory.create(
             codigo_eol="5555555",
             nome="NOME ANTIGO LUCAS",
             serie="1A",
