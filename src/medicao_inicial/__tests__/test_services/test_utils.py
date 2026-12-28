@@ -973,7 +973,7 @@ def test_gera_colunas_alimentacao_sem_registro_nao_gera_keyerror():
     linhas = [["EMEF", "123", "Escola", 10, "-"]]
     nomes_campos = {"lanche": "Lanche"}
 
-    df = gera_colunas_alimentacao("aba", colunas, linhas, writer, nomes_campos)
+    gera_colunas_alimentacao("aba", colunas, linhas, writer, nomes_campos)
     writer.close()
 
     workbook = load_workbook(BytesIO(arquivo.getvalue()))

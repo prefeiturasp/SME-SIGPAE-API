@@ -26,7 +26,6 @@ from src.pre_recebimento.tasks import (
     gerar_relatorio_cronogramas_xlsx_async,
     importa_feriados_para_interrupcoes_programadas,
 )
-
 from src.terceirizada.models import Contrato, Modalidade
 
 
@@ -408,14 +407,13 @@ class TestAvisaEmpresaEtapaProgramadaProxima:
         cronograma_assinado_perfil_dilog,
     ):
         data_alvo = date(2025, 1, 13)
-        data_incorreta = date(2025, 1, 14)
-        etapa1 = baker.make(
+        baker.make(
             EtapasDoCronograma,
             cronograma=cronograma_assinado_perfil_dilog,
             data_programada=data_alvo,
             etapa=1,
         )
-        etapa2 = baker.make(
+        baker.make(
             EtapasDoCronograma,
             cronograma=cronograma_assinado_perfil_dilog,
             data_programada=data_alvo,

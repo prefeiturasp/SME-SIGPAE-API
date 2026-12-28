@@ -70,7 +70,7 @@ class TestGeraPDFRelatorioHistoricoDietasEspeciaisAsync(BaseSetupHistoricoDietas
         self, client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     ):
         self.setup()
-        client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+        _, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
         nome_arquivo = "relatorio_historico_dietas_especiais.xlsx"
         data = json.dumps(
             {

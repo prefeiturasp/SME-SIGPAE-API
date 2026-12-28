@@ -97,7 +97,7 @@ def test_permissoes_dieta_especial_viewset(
     solicitacao_dieta_especial,
     solicitacao_dieta_especial_outra_dre,
 ):
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     # pode ver os dados de uma suspensão de alimentação da mesma escola
     response = client.get(
         f"/solicitacoes-dieta-especial/{solicitacao_dieta_especial.uuid}/"
@@ -153,7 +153,7 @@ def test_url_criar_dieta_duplicada_alteracao_ue_recreio_ferias(
     solicitacao_dieta_especial_aprovada_alteracao_ue,
     motivo_alteracao_ue,
 ):
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     dieta_aprovada = solicitacao_dieta_especial_aprovada_alteracao_ue
 
     # Prepare payload using real data from fixture
@@ -538,7 +538,7 @@ def test_url_endpoint_cancelar_dieta(
 ):
     obj = SolicitacaoDietaEspecial.objects.first()
     data = {"justificativa": "Uma justificativa fajuta"}
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     response = client.post(
         f"/solicitacoes-dieta-especial/{obj.uuid}/escola-cancela-dieta-especial/",
         content_type="application/json",
@@ -578,7 +578,7 @@ def test_url_endpoint_negar_cancelamento_dieta(
     obj.refresh_from_db()
     assert response.status_code == status.HTTP_200_OK
     assert obj.status == DietaEspecialWorkflow.CODAE_NEGOU_CANCELAMENTO
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     response = client.post(
         f"/solicitacoes-dieta-especial/{obj.uuid}/negar-cancelamento-dieta-especial/",
         content_type="application/json",
@@ -702,7 +702,7 @@ def test_url_endpoint_escola_solicita_inativacao_dieta(
             }
         ],
     }
-    client, user = client_autenticado_vinculo_escola_dieta
+    client, _ = client_autenticado_vinculo_escola_dieta
     response = client.post(
         f"/solicitacoes-dieta-especial/{obj.uuid}/escola-solicita-inativacao/",
         content_type="application/json",

@@ -158,7 +158,7 @@ def test_proximo_dia_util_suspensao_alimentacao_sexta(client_autenticado):
 def test_get_notificacao_quantidade_de_nao_lidos(
     usuario_teste_notificacao_autenticado, notificacao_de_pendencia
 ):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get(
         "/notificacoes/quantidade-nao-lidos/", content_type="application/json"
     )
@@ -168,7 +168,7 @@ def test_get_notificacao_quantidade_de_nao_lidos(
 
 
 def test_get_notificacoes(usuario_teste_notificacao_autenticado, notificacao):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get("/notificacoes/", content_type="application/json")
     result = json.loads(response.content)
     esperado = {
@@ -198,7 +198,7 @@ def test_get_notificacoes(usuario_teste_notificacao_autenticado, notificacao):
 
 
 def test_get_notificacoes_gerais(usuario_teste_notificacao_autenticado, notificacao):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get("/notificacoes/gerais/", content_type="application/json")
     result = json.loads(response.content)
     esperado = {
@@ -230,7 +230,7 @@ def test_get_notificacoes_gerais(usuario_teste_notificacao_autenticado, notifica
 def test_get_pendencias_nao_resolvidas(
     usuario_teste_notificacao_autenticado, notificacao_de_pendencia
 ):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get(
         "/notificacoes/pendencias-nao-resolvidas/", content_type="application/json"
     )
@@ -266,7 +266,7 @@ def test_get_pendencias_nao_resolvidas(
 
 
 def test_filtro_notificacoes_lidas(usuario_teste_notificacao_autenticado, notificacao):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get("/notificacoes/?lido=true", content_type="application/json")
     result = json.loads(response.content)
     esperado = {
@@ -298,7 +298,7 @@ def test_filtro_notificacoes_lidas(usuario_teste_notificacao_autenticado, notifi
 def test_filtro_notificacoes_por_tipo(
     usuario_teste_notificacao_autenticado, notificacao_de_pendencia
 ):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get(
         f"/notificacoes/?tipo={Notificacao.TIPO_NOTIFICACAO_PENDENCIA}",
         content_type="application/json",
@@ -337,7 +337,7 @@ def test_filtro_notificacoes_por_tipo(
 def test_put_notificacao_marcar_como_lida(
     usuario_teste_notificacao_autenticado, notificacao
 ):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     payload = {"uuid": str(notificacao.uuid), "lido": True}
 
     response = client.put(
@@ -349,7 +349,7 @@ def test_put_notificacao_marcar_como_lida(
 
 
 def test_get_downloads(usuario_teste_notificacao_autenticado, download):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get("/downloads/", content_type="application/json")
     result = json.loads(response.content)
 
@@ -378,7 +378,7 @@ def test_get_downloads(usuario_teste_notificacao_autenticado, download):
 def test_get_download_quantidade_de_nao_vistos(
     usuario_teste_notificacao_autenticado, download
 ):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.get(
         "/downloads/quantidade-nao-vistos/", content_type="application/json"
     )
@@ -388,7 +388,7 @@ def test_get_download_quantidade_de_nao_vistos(
 
 
 def test_put_download_marcar_como_lida(usuario_teste_notificacao_autenticado, download):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     payload = {"uuid": str(download.uuid), "visto": True}
 
     response = client.put(
@@ -400,7 +400,7 @@ def test_put_download_marcar_como_lida(usuario_teste_notificacao_autenticado, do
 
 
 def test_delete_download(usuario_teste_notificacao_autenticado, download):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     response = client.delete(
         f"/downloads/{download.uuid}/", content_type="application/json"
     )
@@ -408,7 +408,7 @@ def test_delete_download(usuario_teste_notificacao_autenticado, download):
 
 
 def test_get_download_filters(usuario_teste_notificacao_autenticado, download):
-    user, client = usuario_teste_notificacao_autenticado
+    _, client = usuario_teste_notificacao_autenticado
     rota = f"""/downloads/?uuid={str(download.uuid)}
            &identificador={download.identificador}
            &status={CentralDeDownload.STATUS_CONCLUIDO}
@@ -508,7 +508,7 @@ def test_validacao_duplicidade_lanche_emergencial(
     tipo_alimentacao_refeicao,
     tipo_alimentacao_lanche_emergencial,
 ):
-    client, user = client_autenticado_vinculo_escola_cemei
+    client, _ = client_autenticado_vinculo_escola_cemei
     payload = {
         "escola": alteracao_cemei.escola.uuid,
         "motivo": alteracao_cemei.motivo.uuid,
@@ -544,7 +544,7 @@ def test_validacao_duplicidade_lanche_emergencial_2(
     tipo_alimentacao_lanche_emergencial,
     tipo_alimentacao_lanche,
 ):
-    client, user = client_autenticado_vinculo_escola_cemei
+    client, _ = client_autenticado_vinculo_escola_cemei
     payload = {
         "escola": alteracao_cemei.escola.uuid,
         "motivo": alteracao_cemei.motivo.uuid,
@@ -588,7 +588,7 @@ def test_validacao_duplicidade_lanche_emergencial_caso_valido(
     tipo_alimentacao_refeicao,
     tipo_alimentacao_lanche_emergencial,
 ):
-    client, user = client_autenticado_vinculo_escola_cemei
+    client, _ = client_autenticado_vinculo_escola_cemei
     payload = {
         "escola": alteracao_cemei.escola.uuid,
         "motivo": alteracao_cemei.motivo.uuid,

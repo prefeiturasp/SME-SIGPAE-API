@@ -361,7 +361,7 @@ class TestGeraRelatorioUnificado:
         """
         Verifica que a escola sem histórico não tem registros de HistoricoEscola.
         """
-        tipo_emei, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
+        _, tipo_cemei, _ = self.setup_tipos_unidade_e_grupo()
         dre, lote, tipo_gestao = self.setup_infraestrutura_comum()
 
         escola_sem_historico = self.setup_escola_sem_historico(

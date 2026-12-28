@@ -135,7 +135,7 @@ def test_escreve_xlsx_primeira_aba():
     wb = openpyxl.Workbook()
     wb.save(arquivo_saida)
 
-    r, excel = escreve_xlsx_primeira_aba("OK", arquivo_saida)
+    _, excel = escreve_xlsx_primeira_aba("OK", arquivo_saida)
     workbook = load_workbook(excel)
     worksheet = workbook.active
 
@@ -257,7 +257,7 @@ def test_retorna_codigo_eol_escolas_nao_identificadas_exception():
     ]
 
     with pytest.raises(Exception):
-        excel, nome_excel = retorna_codigo_eol_escolas_nao_identificadas(items)
+        retorna_codigo_eol_escolas_nao_identificadas(items)
 
 
 def test_get_escolas_json():

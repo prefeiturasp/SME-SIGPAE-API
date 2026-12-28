@@ -217,7 +217,7 @@ def aluno():
 @pytest.fixture
 def solicitacao_dieta_especial_a_autorizar(client, escola, usuario_escola, aluno):
     with freeze_time("2025-12-10"):
-        user, password = usuario_escola
+        user, _ = usuario_escola
         # client.login(username=user.email, password=password)
 
         solic = baker.make(
@@ -351,7 +351,7 @@ def solicitacao_dieta_especial_autorizada_alteracao_ue(
 def solicitacao_dieta_especial_inativa(
     client, solicitacao_dieta_especial_autorizada, usuario_escola, escola, aluno
 ):
-    user, password = usuario_escola
+    user, _ = usuario_escola
 
     # Desativando 1 @ dieta
     solicitacao_dieta_especial_autorizada.ativo = False
@@ -392,7 +392,7 @@ def solicitacao_dieta_especial_inativa_com_log(
     solicitacao_dieta_especial_inativa, usuario_escola
 ):
 
-    user, password = usuario_escola
+    user, _ = usuario_escola
     baker.make(
         "LogSolicitacoesUsuario",
         uuid_original=solicitacao_dieta_especial_inativa.uuid,

@@ -210,7 +210,7 @@ def test_valida_finalizar_medicao_emef_emei_desconsidera_dia_suspensao(
     categoria_medicao,
 ):
     """Dia com DiaSuspensaoAtividades não deve gerar erro de falta de lançamento."""
-    solicitacao, medicao = _setup_emef_emei(
+    solicitacao, _ = _setup_emef_emei(
         escola, periodo_escolar_manha, tipo_alimentacao_refeicao
     )
     _criar_dia_suspensao(escola, DIA_SUSPENSO)
@@ -362,7 +362,7 @@ def test_valida_finalizar_medicao_escola_sem_alunos_regulares_desconsidera_dia_s
     categoria_medicao,
 ):
     """Inclusão em dia suspenso não deve gerar erro de falta de lançamento."""
-    solicitacao, inclusao = _setup_escola_sem_alunos_regulares(
+    solicitacao, _ = _setup_escola_sem_alunos_regulares(
         escola_cmct, periodo_escolar_manha, tipo_alimentacao_refeicao
     )
     _criar_dia_suspensao(escola_cmct, DIA_SUSPENSO)

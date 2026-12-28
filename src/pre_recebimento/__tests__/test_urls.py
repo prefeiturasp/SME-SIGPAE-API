@@ -2015,7 +2015,6 @@ def test_url_layout_embalagem_validacao_analise_correcao(
     client_autenticado_codae_dilog, layout_de_embalagem_em_analise_com_correcao
 ):
     layout_analisado = layout_de_embalagem_em_analise_com_correcao
-    tipos_embalagem_analisados = layout_analisado.tipos_de_embalagens.all()
 
     dados_analise = {
         "tipos_de_embalagens": [

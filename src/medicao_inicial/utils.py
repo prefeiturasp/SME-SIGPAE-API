@@ -6893,8 +6893,8 @@ def get_pdf_merge_cabecalho(
     pdf_writer,
 ):
     for page in pdf_relatorio_controle_frequencia.pages:
-        page.merge_page(pdf_cabecalho_relatorio_controle_frequencia.pages[0])
-        pdf_writer.add_page(page)
+        pagina = pdf_writer.add_page(page)
+        pagina.merge_page(pdf_cabecalho_relatorio_controle_frequencia.pages[0])
     return pdf_writer
 
 

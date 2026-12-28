@@ -10,7 +10,7 @@ def test_get_utensilios_mesa_por_edital(
     utensilio_mesa_factory,
     edital_utensilio_mesa_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create(numero="78/SME/2016")
     utensilio_mesa_1 = utensilio_mesa_factory.create(

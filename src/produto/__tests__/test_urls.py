@@ -785,7 +785,7 @@ def test_url_endpoint_lista_nomes_responder_reclamacao_escola(
     homologacao_produto_gpcodae_questionou_escola,
     reclamacao_ue,
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/produtos/lista-nomes-responder-reclamacao-escola/")
     esperado = {"results": [{"uuid": "uuid", "nome": produto.nome}]}
 
@@ -814,7 +814,7 @@ def test_url_endpoint_lista_nomes_responder_reclamacao_fabricantes(
     homologacao_produto_gpcodae_questionou_escola,
     reclamacao_ue,
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/fabricantes/lista-nomes-responder-reclamacao-escola/")
     esperado = {"results": [{"uuid": str(fabricante.uuid), "nome": fabricante.nome}]}
 
@@ -845,7 +845,7 @@ def test_url_endpoint_lista_nomes_responder_reclamacao_marcas(
     homologacao_produto_gpcodae_questionou_escola,
     reclamacao_ue,
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/marcas/lista-nomes-responder-reclamacao-escola/")
     esperado = {"results": [{"uuid": str(marca1.uuid), "nome": marca1.nome}]}
 
@@ -874,7 +874,7 @@ def test_url_endpoint_lista_itens_cadastros(
     item_cadastrado_3,
     item_cadastrado_4,
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/itens-cadastros/")
     assert response.status_code == status.HTTP_200_OK
     resultado = response.json()
@@ -918,7 +918,7 @@ def test_url_endpoint_lista_itens_cadastros(
 def test_url_endpoint_detalhe_item_cadastro(
     client_autenticado_vinculo_escola_ue, item_cadastrado_1
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get(f"/itens-cadastros/{str(item_cadastrado_1.uuid)}/")
     esperado = {
         "uuid": str(item_cadastrado_1.uuid),
@@ -935,7 +935,7 @@ def test_url_endpoint_criar_item_cadastro_e_marca(client_autenticado_vinculo_esc
     from src.produto.models import ItemCadastro
 
     assert ItemCadastro.objects.count() == 0
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     payload = {"nome": "Flamengo", "tipo": "MARCA"}
     response = client.post(
         "/itens-cadastros/", data=json.dumps(payload), content_type="application/json"
@@ -951,7 +951,7 @@ def test_url_endpoint_criar_item_cadastro_e_fabricante(
     from src.produto.models import ItemCadastro
 
     assert ItemCadastro.objects.count() == 0
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     payload = {"nome": "Anjo", "tipo": "FABRICANTE"}
     response = client.post(
         "/itens-cadastros/", data=json.dumps(payload), content_type="application/json"
@@ -983,7 +983,7 @@ def test_url_endpoint_criar_item_cadastro_e_embalagem_produto(
     from src.produto.models import ItemCadastro
 
     assert ItemCadastro.objects.count() == 0
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     payload = {"nome": "Bolsa", "tipo": "EMBALAGEM"}
     response = client.post(
         "/itens-cadastros/", data=json.dumps(payload), content_type="application/json"
@@ -994,7 +994,7 @@ def test_url_endpoint_criar_item_cadastro_e_embalagem_produto(
 
 
 def test_url_endpoint_tipos_item_cadastro(client_autenticado_vinculo_escola_ue):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/itens-cadastros/tipos/")
     esperado = [
         {"tipo": "MARCA", "tipo_display": "Marca"},
@@ -1014,7 +1014,7 @@ def test_url_endpoint_lista_de_nomes_de_itens_cadastros(
     item_cadastrado_3,
     item_cadastrado_4,
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/itens-cadastros/lista-nomes/")
     resultado = response.json()
 
@@ -1033,7 +1033,7 @@ def test_url_endpoint_lista_de_nomes_de_itens_cadastros(
 def test_url_endpoint_lista_unidades_de_medida_sem_paginacao(
     client_autenticado_vinculo_escola_ue, unidade_medida
 ):
-    client, usuario = client_autenticado_vinculo_escola_ue
+    client, _ = client_autenticado_vinculo_escola_ue
     response = client.get("/unidades-medida/")
     resultado = response.json()
 

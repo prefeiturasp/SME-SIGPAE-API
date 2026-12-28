@@ -648,6 +648,72 @@ class Command(BaseCommand):
                 [self.codigo_turma_regular, self.status_matricula_ativa],
             )
 
+    def _atualiza_dietas_periodo_escolar_vencedores(self):
+        """Atualiza o período das dietas dos alunos ainda na mesma escola."""
+        from src.dieta_especial.solicitacao_dieta_especial.models import (
+            SolicitacaoDietaEspecial,
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                sql.SQL("""
+                    UPDATE {dieta} d
+                    SET rastro_periodo_escolar_id = a.periodo_escolar_id
+                    FROM {aluno} a
+                    WHERE d.aluno_id = a.id
+                      AND d.rastro_escola_id = a.escola_id
+                      AND a.escola_id IS NOT NULL
+                      AND a.periodo_escolar_id IS NOT NULL
+                      AND d.rastro_periodo_escolar_id
+                          IS DISTINCT FROM a.periodo_escolar_id
+                    """).format(
+                    dieta=sql.Identifier(SolicitacaoDietaEspecial._meta.db_table),
+                    aluno=sql.Identifier(TABELA_ALUNO),
+                )
+            )
+
+    def _atualiza_dietas_periodo_escolar(self, alunos: list[Aluno]):
+        """Atualiza o período das dietas dos alunos ainda na mesma escola."""
+        from src.dieta_especial.solicitacao_dieta_especial.models import (
+            SolicitacaoDietaEspecial,
+        )
+
+        alunos_por_id = self._alunos_com_escola_e_periodo(alunos)
+        if not alunos_por_id:
+            return
+        dietas = SolicitacaoDietaEspecial.objects.filter(
+            aluno_id__in=alunos_por_id,
+            rastro_escola_id__in={aluno.escola_id for aluno in alunos_por_id.values()},
+        )
+        atualizadas = self._aplica_periodo_nas_dietas(dietas, alunos_por_id)
+        if atualizadas:
+            bulk_update_safe(
+                SolicitacaoDietaEspecial,
+                atualizadas,
+                fields=["rastro_periodo_escolar"],
+            )
+
+    @staticmethod
+    def _alunos_com_escola_e_periodo(alunos: list[Aluno]) -> dict:
+        return {
+            aluno.id: aluno
+            for aluno in alunos
+            if aluno.id and aluno.escola_id and aluno.periodo_escolar_id
+        }
+
+    @staticmethod
+    def _aplica_periodo_nas_dietas(dietas, alunos_por_id: dict) -> list:
+        atualizadas = []
+        for dieta in dietas:
+            aluno = alunos_por_id[dieta.aluno_id]
+            if dieta.rastro_escola_id != aluno.escola_id:
+                continue
+            if dieta.rastro_periodo_escolar_id == aluno.periodo_escolar_id:
+                continue
+            dieta.rastro_periodo_escolar_id = aluno.periodo_escolar_id
+            atualizadas.append(dieta)
+        return atualizadas
+
     def _atualiza_alunos_vencedores(self):
         mapa_periodos = json.dumps(
             {
@@ -680,6 +746,7 @@ class Command(BaseCommand):
                 ),
                 {"periodos": mapa_periodos},
             )
+        self._atualiza_dietas_periodo_escolar_vencedores()
 
     def _cria_alunos_novos(self):
         consulta = sql.SQL("""
@@ -802,6 +869,7 @@ class Command(BaseCommand):
         data_nascimento = registro_ativo["dataNascimento"].split("T")[0]
         self._atualiza_aluno(aluno, registro_ativo, data_nascimento, escola)
         aluno.save()
+        self._atualiza_dietas_periodo_escolar([aluno])
         return True
 
     def _atualiza_alunos_da_escola(
@@ -989,6 +1057,7 @@ class Command(BaseCommand):
             "desc_ciclo",
         ]
         bulk_update_safe(Aluno, lista_alunos, fields=fields_to_update)
+        self._atualiza_dietas_periodo_escolar(lista_alunos)
 
 
 class MaxRetriesExceeded(Exception):

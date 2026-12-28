@@ -160,7 +160,7 @@ class TestEndpointUltimoDiaComSolicitacaoAutorizadaNoMes:
         client_autenticado_escola_paineis_consolidados,
         escola,
     ):
-        client, usuario = client_autenticado_escola_paineis_consolidados
+        client, _ = client_autenticado_escola_paineis_consolidados
         response = client.get(
             f"/escola-solicitacoes/ultimo-dia-com-solicitacao-autorizada-no-mes/"
             f"?escola_uuid={escola.uuid}"

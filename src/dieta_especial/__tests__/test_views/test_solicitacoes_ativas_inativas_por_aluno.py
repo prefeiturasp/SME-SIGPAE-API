@@ -126,7 +126,7 @@ def test_calculo_totais_solicitacoes_aluno_especifico(aluno_factory):
 
         condicoes = objeto_q.children
 
-        chave_primeira_condicao, valor_primeira_condicao = condicoes[0]
+        chave_primeira_condicao, _ = condicoes[0]
         assert chave_primeira_condicao == "codigo_eol_aluno__in"
 
         segunda_condicao = condicoes[1]
