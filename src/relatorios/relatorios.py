@@ -62,9 +62,7 @@ from ..dados_comuns.fluxo_status import (
     DietaEspecialWorkflow,
 )
 from ..dados_comuns.fluxo_status import GuiaRemessaWorkFlow as GuiaStatus
-from ..dados_comuns.fluxo_status import (
-    SolicitacaoMedicaoInicialWorkflow,
-)
+from ..dados_comuns.fluxo_status import SolicitacaoMedicaoInicialWorkflow
 from ..dados_comuns.models import LogSolicitacoesUsuario
 from ..imr.models import TipoOcorrencia
 from ..kit_lanche.models import EscolaQuantidade
