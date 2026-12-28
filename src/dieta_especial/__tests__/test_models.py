@@ -5,12 +5,49 @@ import pytest
 import xworkflows
 from model_bakery import baker
 
+from src.core.fixtures.factories.escola_factory import (
+    AlunoFactory,
+    PeriodoEscolarFactory,
+)
 from src.dados_comuns.models import LogSolicitacoesUsuario
+from src.dieta_especial.fixtures.factories.dieta_especial_base_factory import (
+    SolicitacaoDietaEspecialFactory,
+)
 from src.dieta_especial.protocolo_padrao.models import (
     ProtocoloPadraoDietaEspecial,
 )
 
 pytestmark = pytest.mark.django_db
+
+
+def test_solicitacao_dieta_especial_preenche_rastro_periodo_escolar_ao_criar():
+    periodo = PeriodoEscolarFactory.create(nome="TARDE")
+    aluno = AlunoFactory.create(periodo_escolar=periodo)
+
+    solicitacao = SolicitacaoDietaEspecialFactory.create(aluno=aluno)
+
+    assert solicitacao.rastro_periodo_escolar_id == periodo.id
+
+
+def test_solicitacao_dieta_especial_nao_preenche_rastro_periodo_sem_periodo_do_aluno():
+    aluno = AlunoFactory.create(periodo_escolar=None)
+
+    solicitacao = SolicitacaoDietaEspecialFactory.create(aluno=aluno)
+
+    assert solicitacao.rastro_periodo_escolar is None
+
+
+def test_solicitacao_dieta_especial_preserva_rastro_periodo_escolar_informado():
+    periodo_aluno = PeriodoEscolarFactory.create(nome="MANHA")
+    periodo_dieta = PeriodoEscolarFactory.create(nome="TARDE")
+    aluno = AlunoFactory.create(periodo_escolar=periodo_aluno)
+
+    solicitacao = SolicitacaoDietaEspecialFactory.create(
+        aluno=aluno,
+        rastro_periodo_escolar=periodo_dieta,
+    )
+
+    assert solicitacao.rastro_periodo_escolar_id == periodo_dieta.id
 
 
 def _criar_log_atualizacao_protocolo(solicitacao, usuario, data):

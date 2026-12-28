@@ -25,7 +25,7 @@
         </div>
         <div class="col-9">
          <table>
-          {% with periodo=solicitacao.aluno.periodo %}
+          {% with periodo=solicitacao.rastro_periodo_escolar.nome %}
             <tr style="height: 2em">
               {% if solicitacao.tipo_solicitacao == 'ALUNO_NAO_MATRICULADO' %}
                 <th scope="col" class="w-25">CPF do Aluno</th>

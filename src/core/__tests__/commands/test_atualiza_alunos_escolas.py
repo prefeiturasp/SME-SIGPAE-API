@@ -22,6 +22,9 @@ from src.core.management.commands.atualiza_alunos_escolas import (
 )
 from src.core.models import Aluno, PeriodoEscolar
 from src.dados_comuns.constants import TIPOS_UNIDADE_ESCOLAR, StringsDatasISO
+from src.dieta_especial.fixtures.factories.dieta_especial_base_factory import (
+    SolicitacaoDietaEspecialFactory,
+)
 
 
 class AtualizaAlunosEscolasCommandTest(TestCase):
@@ -289,6 +292,11 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
             etapa=None,
             ciclo=None,
         )
+        dieta = SolicitacaoDietaEspecialFactory.create(
+            aluno=aluno_existente,
+            rastro_escola=escola,
+            escola_destino=escola,
+        )
 
         with open(
             "src/core/__tests__/commands/mocks/mock_ue_000099_dados_alunos_atualiza_dados.json",
@@ -315,6 +323,8 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
         assert aluno_atualizado.desc_ciclo == "ALFABETIZACAO"
         assert aluno_atualizado.escola == escola
         assert aluno_atualizado.nao_matriculado is False
+        dieta.refresh_from_db()
+        assert dieta.rastro_periodo_escolar_id == periodo_tarde.id
 
     @freeze_time("2025-01-01")
     @patch(
@@ -386,6 +396,143 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
         assert aluno_atualizado.desc_ciclo == "ALFABETIZACAO"
         assert aluno_atualizado.escola == escola
         assert aluno_atualizado.nao_matriculado is False
+
+    @freeze_time("2025-01-01")
+    @patch(
+        "src.core.management.commands.atualiza_alunos_escolas.Command.get_response_alunos_por_escola"
+    )
+    @pytest.mark.django_db
+    def test_atualiza_periodo_escolar_das_dietas_d_menos_1(
+        self,
+        mock_get_response_alunos_por_escola,
+    ) -> None:
+        escola = EscolaFactory.create(codigo_eol="000099")
+        outra_escola = EscolaFactory.create(codigo_eol="000141")
+        periodo_tarde = PeriodoEscolar.objects.get(tipo_turno=3)
+        aluno = AlunoFactory.create(
+            codigo_eol="4444444",
+            nome="NOME ANTIGO MARIA",
+            serie="2B",
+            periodo_escolar=periodo_tarde,
+            escola=escola,
+            data_nascimento="2015-06-01",
+            etapa=None,
+            ciclo=None,
+        )
+        dieta_escola_atual = SolicitacaoDietaEspecialFactory.create(
+            aluno=aluno,
+            rastro_escola=escola,
+            escola_destino=escola,
+            rastro_periodo_escolar=periodo_tarde,
+        )
+        dieta_outra_escola = SolicitacaoDietaEspecialFactory.create(
+            aluno=aluno,
+            rastro_escola=outra_escola,
+            escola_destino=outra_escola,
+            rastro_periodo_escolar=periodo_tarde,
+        )
+        mock_data = [
+            {
+                "codigoAluno": 4444444,
+                "tipoTurno": 1,
+                "anoLetivo": 2025,
+                "nomeAluno": "MARIA ALUNA ATUALIZADA",
+                "codigoSituacaoMatricula": 1,
+                "situacaoMatricula": "Ativo",
+                "dataSituacao": "2025-02-01T10:09:54.24",
+                "dataNascimento": "2018-03-20T00:00:00",
+                "codigoTipoTurma": 1,
+                "turmaNome": "6A",
+                "etapaEnsino": 2,
+                "cicloEnsino": 3,
+                "descEtapaEnsino": "ENSINO FUNDAMENTAL",
+                "descCicloEnsino": "ALFABETIZACAO",
+            }
+        ]
+
+        def side_effect_fn(cod_eol, ano_param=None):
+            if cod_eol == "000099" and ano_param is None:
+                return mocked_response(mock_data, 200)
+            return mocked_response({}, 404)
+
+        mock_get_response_alunos_por_escola.side_effect = side_effect_fn
+        self.call_command()
+
+        aluno.refresh_from_db()
+        dieta_escola_atual.refresh_from_db()
+        dieta_outra_escola.refresh_from_db()
+        assert aluno.periodo_escolar_id == self.periodo_escolar_manha.id
+        assert dieta_escola_atual.rastro_periodo_escolar_id == (
+            self.periodo_escolar_manha.id
+        )
+        assert dieta_outra_escola.rastro_periodo_escolar_id == periodo_tarde.id
+
+    @freeze_time("2024-12-12")
+    @patch(
+        "src.core.management.commands.atualiza_alunos_escolas.Command.get_response_alunos_por_escola"
+    )
+    @pytest.mark.django_db
+    def test_atualiza_periodo_escolar_das_dietas_d_menos_2(
+        self,
+        mock_get_response_alunos_por_escola,
+    ) -> None:
+        escola = self.escola
+        outra_escola = EscolaFactory.create(codigo_eol="000142")
+        periodo_tarde = PeriodoEscolar.objects.get(tipo_turno=3)
+        aluno = AlunoFactory.create(
+            codigo_eol="5555555",
+            nome="ALUNO D2 DIETA",
+            periodo_escolar=self.periodo_escolar_manha,
+            escola=escola,
+            data_nascimento="2015-06-01",
+        )
+        dieta_escola_atual = SolicitacaoDietaEspecialFactory.create(
+            aluno=aluno,
+            rastro_escola=escola,
+            escola_destino=escola,
+            rastro_periodo_escolar=self.periodo_escolar_manha,
+        )
+        dieta_outra_escola = SolicitacaoDietaEspecialFactory.create(
+            aluno=aluno,
+            rastro_escola=outra_escola,
+            escola_destino=outra_escola,
+            rastro_periodo_escolar=self.periodo_escolar_manha,
+        )
+        mock_data = [
+            {
+                "codigoAluno": 5555555,
+                "tipoTurno": 3,
+                "anoLetivo": 2024,
+                "nomeAluno": "ALUNO D2 DIETA",
+                "codigoSituacaoMatricula": 1,
+                "situacaoMatricula": "Ativo",
+                "dataSituacao": "2024-02-01T10:00:00",
+                "dataNascimento": "2015-06-01T00:00:00",
+                "codigoTipoTurma": 1,
+                "turmaNome": "6A",
+                "etapaEnsino": 2,
+                "cicloEnsino": 3,
+                "descEtapaEnsino": "ENSINO FUNDAMENTAL",
+                "descCicloEnsino": "ALFABETIZACAO",
+            }
+        ]
+
+        def side_effect_fn(cod_eol, ano_param=None):
+            if cod_eol == escola.codigo_eol and ano_param is None:
+                return mocked_response(mock_data, 200)
+            return mocked_response({}, 404)
+
+        mock_get_response_alunos_por_escola.side_effect = side_effect_fn
+        self.call_command()
+
+        aluno.refresh_from_db()
+        dieta_escola_atual.refresh_from_db()
+        dieta_outra_escola.refresh_from_db()
+        assert aluno.periodo_escolar_id == periodo_tarde.id
+        assert dieta_escola_atual.rastro_periodo_escolar_id == periodo_tarde.id
+        assert dieta_outra_escola.rastro_periodo_escolar_id == (
+            self.periodo_escolar_manha.id
+        )
 
     @freeze_time("2025-01-01")
     @patch(
