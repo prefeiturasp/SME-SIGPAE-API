@@ -225,7 +225,7 @@ def inclusao_alimentacao_continua_params(escola, motivo_inclusao_continua, reque
     ]
 )
 def inclusao_alimentacao_continua(escola, motivo_inclusao_continua, request):
-    data_inicial, data_final, esperado = request.param
+    data_inicial, data_final, _ = request.param
     inc_continua = baker.make(
         models.InclusaoAlimentacaoContinua,
         motivo=motivo_inclusao_continua,
@@ -281,7 +281,7 @@ def inclusao_alimentacao_cemei(escola, motivo_inclusao_normal):
 def inclusao_alimentacao_continua_outra_dre(
     escola_dre_guaianases, motivo_inclusao_continua, request
 ):
-    data_inicial, data_final, esperado = request.param
+    data_inicial, data_final, _ = request.param
     return baker.make(
         models.InclusaoAlimentacaoContinua,
         motivo=motivo_inclusao_continua,

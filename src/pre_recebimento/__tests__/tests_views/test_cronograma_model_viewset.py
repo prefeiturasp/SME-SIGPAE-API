@@ -61,7 +61,7 @@ def test_fornecedor_ciente_nao_aplica_alteracoes_se_ja_assinado_codae(
     client_user_autenticado_fornecedor,
     solicitacao_alteracao_cronograma,
 ):
-    client, user = client_user_autenticado_fornecedor
+    client, _ = client_user_autenticado_fornecedor
     solicitacao = solicitacao_alteracao_cronograma
     cronograma = solicitacao.cronograma
 

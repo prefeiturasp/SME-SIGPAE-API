@@ -427,7 +427,7 @@ def test_obtem_resultados_filtra_por_tipos_unidades(
         valores,
     )
 
-    escola_emei, solicitacao_emei = _cria_escola_e_solicitacao_aprovada(
+    _, solicitacao_emei = _cria_escola_e_solicitacao_aprovada(
         escola,
         mes,
         ano,

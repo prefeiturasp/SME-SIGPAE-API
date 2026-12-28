@@ -1073,7 +1073,7 @@ def setup_usuarios_command():
 
 @pytest.fixture
 def setup_vinculos_e_usuarios(setup_usuarios_command):
-    terceirizada_ct, created = ContentType.objects.get_or_create(
+    terceirizada_ct, _ = ContentType.objects.get_or_create(
         app_label="terceirizada", model="terceirizada"
     )
     baker.make(
@@ -1155,7 +1155,7 @@ def setup_unificar_perfis():
     suplente = baker.make("Perfil", nome="SUPLENTE")
     administrador_dre = baker.make("Perfil", nome="ADMINISTRADOR_DRE")
     cogestor = baker.make("Perfil", nome="COGESTOR")
-    cogestor_dre = baker.make("Perfil", nome="COGESTOR_DRE")
+    baker.make("Perfil", nome="COGESTOR_DRE")
 
     baker.make("Vinculo", perfil=suplente, _quantity=2)
     baker.make("Vinculo", perfil=administrador_dre, _quantity=2)

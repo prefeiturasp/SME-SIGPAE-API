@@ -10,7 +10,7 @@ def test_get_mobiliarios_por_edital(
     mobiliario_factory,
     edital_mobiliario_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create(numero="78/SME/2016")
     mobiliario_1 = mobiliario_factory.create(nome="Mesa de apoio inox")

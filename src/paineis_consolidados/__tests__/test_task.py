@@ -213,7 +213,7 @@ def test_get_formats():
     xlwriter = pd.ExcelWriter(output_file, engine="xlsxwriter")
     workbook = xlwriter.book
 
-    merge_format, cell_format, single_cell_format = get_formats(workbook)
+    merge_format, cell_format, _ = get_formats(workbook)
     assert merge_format.bold == True
 
     assert cell_format.bold == True

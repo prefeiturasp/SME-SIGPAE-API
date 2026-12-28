@@ -85,7 +85,7 @@ def test_url_endpoint_editais_contratos_autenticado(client_autenticado_terceiro)
 
 
 def test_cadastro_empresa(users_codae_gestao_alimentacao):
-    client, email, password, rf, cpf, user = users_codae_gestao_alimentacao
+    client, *_ = users_codae_gestao_alimentacao
     data = {
         "nutricionistas": [
             {
@@ -204,7 +204,7 @@ def test_cadastro_empresa(users_codae_gestao_alimentacao):
 
 
 def test_cadastro_empresa_remove_lote_erro(users_codae_gestao_alimentacao):
-    client, email, password, rf, cpf, user = users_codae_gestao_alimentacao
+    client, *_ = users_codae_gestao_alimentacao
     data = {
         "nutricionistas": [
             {
@@ -394,7 +394,7 @@ def test_encerrar_contrato_integrity_error(client_autenticado_terceiro):
 
 
 def test_cria_edital_contrato(users_codae_gestao_alimentacao):
-    client_, email, password, rf, cpf, user = users_codae_gestao_alimentacao
+    client_, *_ = users_codae_gestao_alimentacao
     data = {
         "contratos": [
             {

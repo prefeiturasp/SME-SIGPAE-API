@@ -208,7 +208,7 @@ def test_create_update_objeto_escola_periodo_escolar(escola_cemei, periodo_escol
 
 @freeze_time("2025-02-07")
 def test_duplica_dia_anterior(update_log_alunos_matriculados):
-    periodo_escolar_regular, periodo_escolar_programas = update_log_alunos_matriculados
+    periodo_escolar_regular, _ = update_log_alunos_matriculados
 
     dre = periodo_escolar_regular.escola.diretoria_regional
     tipo_turma_name = periodo_escolar_regular.tipo_turma

@@ -90,7 +90,7 @@ def test_url_endpoint_painel_codae_negados(client_autenticado_codae_gestao_alime
 def test_ceu_gestao_periodos_com_solicitacoes_autorizadas(
     client_autenticado_escola_paineis_consolidados, escola, vinculo_periodo_alimentacao
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     response = client.get(
         "/escola-solicitacoes/ceu-gestao-periodos-com-solicitacoes-autorizadas/"
         f"?escola_uuid={escola.uuid}&mes=07&ano=2023"
@@ -108,7 +108,7 @@ def test_ceu_gestao_periodos_com_solicitacoes_autorizadas(
 def test_inclusoes_normais_autorizadas(
     client_autenticado_escola_paineis_consolidados, escola
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     response = client.get(
         f"/escola-solicitacoes/{INCLUSOES_AUTORIZADAS}/"
         f"?escola_uuid={escola.uuid}&tipo_solicitacao=Inclusão de&mes=07&ano=2023"
@@ -189,7 +189,7 @@ def test_inclusoes_continuas_autorizadas_respeitam_encerramento_por_periodo(
     escola,
     inclusao_alimentacao_continua_com_encerramento_por_periodo,
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
 
     response_mes_04 = client.get(
         f"/escola-solicitacoes/{INCLUSOES_AUTORIZADAS}/"
@@ -231,7 +231,7 @@ def test_inclusoes_continuas_autorizadas_respeitam_encerramento_por_periodo(
 def test_inclusoes_cei_autorizadas(
     client_autenticado_escola_paineis_consolidados, escola, inclusao_alimentacao_cei
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     response_manha = client.get(
         f"/escola-solicitacoes/{INCLUSOES_AUTORIZADAS}/"
         f"?escola_uuid={escola.uuid}&tipo_solicitacao=Inclusão de&mes=08&ano=2023"
@@ -269,7 +269,7 @@ def test_inclusoes_cei_autorizadas(
 def test_suspensoes_autorizadas(
     client_autenticado_escola_paineis_consolidados, escola, suspensoes_alimentacao_cei
 ):
-    client, usuario = client_autenticado_escola_paineis_consolidados
+    client, _ = client_autenticado_escola_paineis_consolidados
     response_manha_cei = client.get(
         f"/escola-solicitacoes/{SUSPENSOES_AUTORIZADAS}/"
         f"?escola_uuid={escola.uuid}&tipo_solicitacao=Suspensão&mes=07&ano=2023"

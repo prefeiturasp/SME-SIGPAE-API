@@ -11,7 +11,7 @@ def test_logs_dieta_recreio_nas_ferias(
     escola,
     logs_dieta_recreio_nas_ferias,
 ):
-    client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+    client, _ = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     response = client.get(
         f"/log-quantidade-dietas-autorizadas-recreio-nas-ferias/?escola_uuid={str(escola.uuid)}&mes=12&ano=2025"
     )

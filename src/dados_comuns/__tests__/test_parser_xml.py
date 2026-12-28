@@ -38,7 +38,7 @@ def test_check_and_returns_data_from_element_retona_lista(parser_xml):
 
 
 def test_check_xml_list_retona_falso(parser_xml):
-    parser, xml_dicionario, _ = parser_xml
+    _, xml_dicionario, _ = parser_xml
     result = check_xml_list(xml_dicionario)
     assert result is False
 
