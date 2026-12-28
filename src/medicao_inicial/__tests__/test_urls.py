@@ -4547,7 +4547,7 @@ def test_url_codae_aprova_ocorrencia_perfil_nutrimanifestacao(
     anexo_ocorrencia_medicao_inicial_status_aprovado_dre,
     anexo_ocorrencia_medicao_inicial_status_inicial,
 ):
-    client, user = client_autenticado_vinculo_nutrimanifestacao
+    client, _ = client_autenticado_vinculo_nutrimanifestacao
     uuid = anexo_ocorrencia_medicao_inicial_status_aprovado_dre.uuid
     response = client.patch(
         f"/medicao-inicial/ocorrencia/{uuid}/codae-aprova-ocorrencia/",

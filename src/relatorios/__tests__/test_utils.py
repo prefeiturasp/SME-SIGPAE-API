@@ -254,7 +254,6 @@ def test_html_to_pdf_email_anexo():
     html_string = (
         "<h1>Dieta Cancelada</h1><p>A dieta foi cancelada automaticamente.</p>"
     )
-    nome_pdf = "cancelamento.pdf"
 
     pdf_bytes = html_to_pdf_email_anexo(html_string)
     assert isinstance(pdf_bytes, bytes)

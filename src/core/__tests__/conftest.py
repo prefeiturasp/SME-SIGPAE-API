@@ -942,7 +942,7 @@ def update_log_alunos_matriculados(
 @pytest.fixture
 def dicionario_de_alunos_matriculados():
     manha = baker.make(models.PeriodoEscolar, nome="MANHA")
-    tarde = baker.make(models.PeriodoEscolar, nome="TARDE")
+    baker.make(models.PeriodoEscolar, nome="TARDE")
     integral = baker.make(models.PeriodoEscolar, nome="INTEGRAL")
 
     escola = baker.make(models.Escola, codigo_eol=fake.random_number(digits=6))
@@ -1326,7 +1326,7 @@ def escola_edital_41(escola):
     log.criado_em = datetime.date(2023, 1, 1)
     log.save()
 
-    pe_1 = baker.make(
+    baker.make(
         "ProdutoEdital",
         produto=produto,
         edital=edital,

@@ -168,7 +168,7 @@ class TestValidateLancheEmergencial:
         assert retorno == []
 
     def test_sem_dias_autorizados_retorna_sem_erro(self, escola):
-        solicitacao, medicao = self._cria_solicitacao(escola)
+        solicitacao, _ = self._cria_solicitacao(escola)
 
         with patch(
             "src.medicao_inicial.validators.get_lista_dias_solicitacoes",

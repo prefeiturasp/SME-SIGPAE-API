@@ -10,7 +10,7 @@ def test_get_reparos_e_adaptacoes_por_edital(
     reparo_e_adaptacao_factory,
     edital_reparo_e_adaptacao_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create(numero="78/SME/2016")
     reparo_e_adaptacao_1 = reparo_e_adaptacao_factory.create(nome="Armário")

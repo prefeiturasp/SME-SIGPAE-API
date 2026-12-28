@@ -15,7 +15,7 @@ def test_create_formulario_supervisao(
     escola,
     tipo_ocorrencia_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     tipo_ocorrencia_1 = tipo_ocorrencia_factory.create()
     tipo_ocorrencia_2 = tipo_ocorrencia_factory.create()
 
@@ -110,7 +110,7 @@ def test_formulario_supervisao_respostas_nao(
     tipo_ocorrencia_factory,
     parametrizacao_ocorrencia_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     tipo_resposta_campo_simples = tipo_resposta_modelo_factory(
         nome="RespostaCampoTextoSimples"
     )
@@ -196,7 +196,7 @@ def test_update_formulario_supervisao(
     tipo_ocorrencia_factory,
     parametrizacao_ocorrencia_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     tipo_resposta_campo_simples = tipo_resposta_modelo_factory(
         nome="RespostaCampoTextoSimples"
     )
@@ -366,7 +366,7 @@ def test_formulario_supervisao_erro_parametrizacao_uuid(
     tipo_ocorrencia_factory,
     parametrizacao_ocorrencia_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     tipo_resposta_campo_simples = tipo_resposta_modelo_factory(
         nome="RespostaCampoTextoSimples"
     )
@@ -464,7 +464,7 @@ def test_delete_formulario_supervisao_403_object_permission(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
     formulario_supervisao_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     formulario_supervisao = formulario_supervisao_factory.create()
 

@@ -64,7 +64,7 @@ def test_tipos_ocorrencias(
     escola_factory,
     tipo_unidade_escolar_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     edital = edital_factory.create()
 
     categoria = categoria_ocorrencia_factory.create(
@@ -135,7 +135,7 @@ def test_tipos_ocorrencias(
 def test_tipos_ocorrencias_edital_does_not_exist(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     uuid_falso = uuid.uuid4()
     response = client.get(
@@ -154,7 +154,7 @@ def test_tipos_ocorrencias_escola_does_not_exist(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
     edital_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create()
     uuid_falso = uuid.uuid4()
@@ -195,7 +195,7 @@ def test_tipos_ocorrencias_edital_ou_escola_uuid_invalido(
 def test_url_lista_formularios_supervisao(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
     response = client.get("/imr/formulario-supervisao/")
     assert response.status_code == status.HTTP_200_OK
 
@@ -1084,7 +1084,7 @@ def test_get_pdf_formulario_supervisao_exception_error(
 def test_get_pdf_formulario_supervisao_error_does_not_exist(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     uuid_invalido = uuid.uuid4()
     response = client.get(f"/imr/formulario-supervisao/{uuid_invalido}/relatorio-pdf/")
@@ -1098,7 +1098,7 @@ def test_get_lista_nomes_nutricionistas(
     client_autenticado_vinculo_coordenador_supervisao_nutricao,
     formulario_supervisao_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     formulario_supervisao_factory.create(
         formulario_base__usuario__nome="FULANA DA SILVA"

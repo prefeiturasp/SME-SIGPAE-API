@@ -8,7 +8,7 @@ pytestmark = pytest.mark.django_db
 
 
 def test_get_model(token_valido):
-    usuario, token, model = token_valido
+    _, _, model = token_valido
     token_auth = TokenAuthentication()
     token_auth.model = model
     token_auth.keyword = "Auth"
@@ -39,7 +39,7 @@ def test_authenticate_falha_sem_modelo():
 
 
 def test_authenticate_falha_no_strtoken(token_valido):
-    usuario, _, model = token_valido
+    usuario, _, _ = token_valido
     with pytest.raises(
         exceptions.AuthenticationFailed,
         match="Falha na autenticação. StrToken não foi informado.",
@@ -61,7 +61,7 @@ def test_authenticate_credentials_invalida():
 
 
 def test_authenticate_credentials_usuario_inativo(token_valido):
-    usuario, token, model = token_valido
+    usuario, _, model = token_valido
     usuario.is_active = False
     usuario.save()
 

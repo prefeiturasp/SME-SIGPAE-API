@@ -35,7 +35,7 @@ def test_get_usuarios(client_autenticado):
 
 
 def test_atualizar_email(users_admin_escola):
-    client, email, password, rf, user = users_admin_escola
+    client, _, _, rf, _ = users_admin_escola
     data = {"email": "novoemail@email.com"}
     response = client.patch(
         "/usuarios/atualizar-email/", content_type="application/json", data=data
@@ -77,7 +77,7 @@ def test_atualizar_senha_logado_senha_atual_incorreta(users_admin_escola):
 
 
 def test_atualizar_senha_logado_senha_e_confirmar_senha_divergem(users_admin_escola):
-    client, email, password, rf, user = users_admin_escola
+    client, _, password, _, _ = users_admin_escola
     data = {
         "senha_atual": password,
         "senha": "adminadmin123",
@@ -91,7 +91,7 @@ def test_atualizar_senha_logado_senha_e_confirmar_senha_divergem(users_admin_esc
 
 
 def test_get_meus_dados_admin_escola(users_admin_escola):
-    client, email, password, rf, user = users_admin_escola
+    client, email, _, rf, _ = users_admin_escola
     response = client.get("/usuarios/meus-dados/")
     assert response.status_code == status.HTTP_200_OK
     assert isinstance(response.json(), dict)

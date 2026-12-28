@@ -144,7 +144,7 @@ def test_kit_lanche_unificado_serializer_validators_lista_nao_igual(
     kits_unificados_param_serializer,
 ):
     serializer_obj = SolicitacaoKitLancheUnificadaCreationSerializer()
-    qtd_alunos_escola, quantidade_alunos_pedido, data = kits_unificados_param_serializer
+    _, quantidade_alunos_pedido, data = kits_unificados_param_serializer
 
     escola = baker.make("Escola")
     escola_quantidades = []
