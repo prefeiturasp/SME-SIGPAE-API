@@ -249,6 +249,13 @@ def nomes_colunas(worksheet, status_, linhas, colunas, single_cell_format):
         )
 
 
+def _valor_da_celula(df, linha, coluna):
+    # No pandas 3, valores ausentes em colunas de texto vem como NaN,
+    # que o xlsxwriter nao consegue escrever; None gera celula em branco.
+    valor = df.values[linha][coluna]
+    return None if isinstance(valor, float) and np.isnan(valor) else valor
+
+
 def aplica_fundo_amarelo_tipo1(
     df, worksheet, workbook, solicitacao, model_obj, LINHAS, COLUNAS, index
 ):
@@ -264,9 +271,11 @@ def aplica_fundo_amarelo_tipo1(
             worksheet.write(
                 LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + 1 + index,
                 COLUNAS[constants.COL_IDX_DATA_EVENTO],
-                df.values[LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + index][
-                    COLUNAS[constants.COL_IDX_DATA_EVENTO]
-                ],
+                _valor_da_celula(
+                    df,
+                    LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + index,
+                    COLUNAS[constants.COL_IDX_DATA_EVENTO],
+                ),
                 workbook.add_format({"align": "left", "bg_color": "yellow"}),
             )
 
@@ -295,9 +304,11 @@ def aplica_fundo_amarelo_tipo2(
                 worksheet.write(
                     LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + 1 + index,
                     COLUNAS[constants.COL_IDX_OBSERVACOES],
-                    df.values[LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + index][
-                        COLUNAS[constants.COL_IDX_OBSERVACOES]
-                    ],
+                    _valor_da_celula(
+                        df,
+                        LINHAS[constants.ROW_IDX_HEADER_CAMPOS] + index,
+                        COLUNAS[constants.COL_IDX_OBSERVACOES],
+                    ),
                     workbook.add_format({"align": "left", "bg_color": "yellow"}),
                 )
             idx += 1
@@ -399,7 +410,7 @@ def build_xlsx(
         status_ = status_map.get(status_, status_[:-2] + "as")
         titulo = f"Relatório de Solicitações de Alimentação {status_}"
 
-        df.to_excel(xlwriter, f"Relatório - {status_}", index=False)
+        df.to_excel(xlwriter, sheet_name=f"Relatório - {status_}", index=False)
         workbook = xlwriter.book
         worksheet = xlwriter.sheets[f"Relatório - {status_}"]
         worksheet.set_row(LINHAS[0], ALTURA_COLUNA_50)

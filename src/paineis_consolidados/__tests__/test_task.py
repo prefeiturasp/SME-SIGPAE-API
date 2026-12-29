@@ -23,6 +23,7 @@ from src.paineis_consolidados.api import constants
 from src.paineis_consolidados.api.serializers import SolicitacoesExportXLSXSerializer
 from src.paineis_consolidados.models import SolicitacoesCODAE
 from src.paineis_consolidados.tasks import (
+    _valor_da_celula,
     aplica_fundo_amarelo_canceladas,
     aplica_fundo_amarelo_tipo1,
     aplica_fundo_amarelo_tipo2,
@@ -414,7 +415,7 @@ def test_aplica_fundo_amarelo_canceladas(
     ) = dados_para_montar_excel
 
     df = pd.DataFrame(serializer.data)
-    df.to_excel(xlwriter, nome_aba, index=False)
+    df.to_excel(xlwriter, sheet_name=nome_aba, index=False)
 
     aplica_fundo_amarelo_canceladas(df, worksheet, workbook, queryset, linhas, colunas)
 
@@ -449,7 +450,7 @@ def test_aplica_fundo_amarelo_tipo1(
     ) = dados_para_montar_excel
 
     df = pd.DataFrame(serializer.data)
-    df.to_excel(xlwriter, nome_aba, index=False)
+    df.to_excel(xlwriter, sheet_name=nome_aba, index=False)
     indexes_cancelados = []
 
     for index, solicitacao in enumerate(queryset):
@@ -492,7 +493,7 @@ def test_aplica_fundo_amarelo_tipo2(
     ) = dados_para_montar_excel
 
     df = pd.DataFrame(serializer.data)
-    df.to_excel(xlwriter, nome_aba, index=False)
+    df.to_excel(xlwriter, sheet_name=nome_aba, index=False)
 
     solicitacao = queryset[0]
     model_obj = solicitacao.get_raw_model.objects.get(uuid=solicitacao.uuid)
@@ -702,3 +703,10 @@ def test_build_pdf_inclusao_continua_destaca_data_final_quando_todas_quantidades
     )
     assert "<span>21/05/2026</span>" in html_string
     assert "#c0392b" not in html_string
+
+
+def test_valor_da_celula_retorna_none_para_valor_ausente():
+    df = pd.DataFrame([{"observacoes": "cancelado"}, {"observacoes": None}])
+
+    assert _valor_da_celula(df, 0, 0) == "cancelado"
+    assert _valor_da_celula(df, 1, 0) is None

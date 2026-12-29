@@ -338,7 +338,7 @@ def build_xlsx_generico(
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
 
-        df.to_excel(xlwriter, titulo_sheet)
+        df.to_excel(xlwriter, sheet_name=titulo_sheet)
         workbook = xlwriter.book
         worksheet = xlwriter.sheets[titulo_sheet]
         worksheet.set_row(LINHA_0, ALTURA_COLUNA_50)
