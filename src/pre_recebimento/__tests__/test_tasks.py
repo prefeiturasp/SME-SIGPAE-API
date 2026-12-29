@@ -114,7 +114,7 @@ def test_aplicar_estilos_leve_leite_nao_sobrescreve_coluna_produto_no_xlsx():
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df.to_excel(
             writer,
-            "Relatório de Cronogramas",
+            sheet_name="Relatório de Cronogramas",
             index=False,
             header=False,
             startrow=1,
