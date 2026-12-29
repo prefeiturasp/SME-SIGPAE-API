@@ -154,7 +154,7 @@ def gerar_relatorio_cronogramas_xlsx_async(user, ids_cronogramas, filtros=None):
 
         df.to_excel(
             xlsxwriter,
-            TITULO_RELATORIO,
+            sheet_name=TITULO_RELATORIO,
             index=False,
             header=False,
             startrow=1,
