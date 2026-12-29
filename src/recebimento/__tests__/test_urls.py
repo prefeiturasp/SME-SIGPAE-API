@@ -465,7 +465,6 @@ def test_gerar_pdf_ficha_recebimento(
     cronograma = ficha_completa.etapa.cronograma
     empresa = cronograma.empresa
     ficha_tecnica = cronograma.ficha_tecnica
-    etapa = ficha_completa.etapa
 
     assert response.status_code == status.HTTP_200_OK
     assert response["Content-Type"] == ContentTypesParaRequests.PDF.value

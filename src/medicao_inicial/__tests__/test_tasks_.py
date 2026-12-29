@@ -496,7 +496,7 @@ def test_exporta_relatorio_controle_frequencia_para_pdf(
     make_periodo_escolar,
 ):
     periodo_escolar = make_periodo_escolar("MANHA")
-    periodo_escolar_integral = make_periodo_escolar("INTEGRAL")
+    make_periodo_escolar("INTEGRAL")
 
     nome_arquivo = "controle-frequencia.pdf"
 
@@ -644,7 +644,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualUsuarioAdmin(TestCase):
         )
         solicitacao_mes_anterior.tipos_contagem_alimentacao.set(tipos_contagem)
 
-        responsaveis = baker.make(
+        baker.make(
             Responsavel,
             solicitacao_medicao_inicial=solicitacao_mes_anterior,
             _quantity=2,
@@ -652,7 +652,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualUsuarioAdmin(TestCase):
             rf=lambda: f"RF{Responsavel.objects.count() + 1000}",
         )
 
-        alunos = baker.make(
+        baker.make(
             AlunoPeriodoParcial,
             solicitacao_medicao_inicial=solicitacao_mes_anterior,
             escola=self.escola,
@@ -798,7 +798,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualUsuarioAdmin(TestCase):
         data_atual = datetime.date(2024, 3, 15)
         data_mes_anterior = data_atual + relativedelta(months=-1)
 
-        solicitacao_mes_anterior = baker.make(
+        baker.make(
             SolicitacaoMedicaoInicial,
             escola=self.escola,
             ano=data_mes_anterior.year,
@@ -827,7 +827,7 @@ class CriaSolicitacaoMedicaoInicialMesAtualUsuarioAdmin(TestCase):
         data_atual = datetime.date(2024, 3, 15)
         data_mes_anterior = data_atual + relativedelta(months=-1)
 
-        solicitacao_mes_anterior = baker.make(
+        baker.make(
             SolicitacaoMedicaoInicial,
             escola=self.escola,
             ano=data_mes_anterior.year,

@@ -54,7 +54,7 @@ def test_inclusao_alimentacao_continua_solicitacoes_similares(
 
 
 def test_inclusao_alimentacao_continua_fluxo(inclusao_alimentacao_continua_params):
-    inclusao_alimentacao_continua, esperado = inclusao_alimentacao_continua_params
+    inclusao_alimentacao_continua, _ = inclusao_alimentacao_continua_params
     fake_user = baker.make(StringsCaminhoModelos.MODEL_USUARIO.value)
     inclusao_alimentacao_continua.inicia_fluxo(user=fake_user)
     assert inclusao_alimentacao_continua.ta_na_dre
@@ -65,7 +65,7 @@ def test_inclusao_alimentacao_continua_fluxo(inclusao_alimentacao_continua_param
 
 
 def test_inclusao_alimentacao_continua_fluxo_erro(inclusao_alimentacao_continua_params):
-    inclusao_alimentacao_continua, esperado = inclusao_alimentacao_continua_params
+    inclusao_alimentacao_continua, _ = inclusao_alimentacao_continua_params
     assert (
         InclusaoAlimentacaoContinua.get_solicitacoes_rascunho(
             inclusao_alimentacao_continua.criado_por

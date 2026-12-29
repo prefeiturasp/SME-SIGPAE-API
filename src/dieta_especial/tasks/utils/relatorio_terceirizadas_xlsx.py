@@ -77,7 +77,7 @@ def build_xlsx_relatorio_terceirizadas(
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
 
-        df.to_excel(xlwriter, "Solicitações de dieta especial")
+        df.to_excel(xlwriter, sheet_name="Solicitações de dieta especial")
         workbook = xlwriter.book
         worksheet = xlwriter.sheets["Solicitações de dieta especial"]
         worksheet.set_row(0, 30)

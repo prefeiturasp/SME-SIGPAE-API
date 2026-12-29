@@ -292,7 +292,7 @@ def test_url_endpoint_inclusao_normal_terc_ciencia(
     client_autenticado_vinculo_terceirizada_inclusao,
     grupo_inclusao_alimentacao_normal_codae_autorizado,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         grupo_inclusao_alimentacao_normal_codae_autorizado.status
@@ -331,7 +331,7 @@ def test_url_endpoint_inclusao_normal_terc_ciencia_erro(
     client_autenticado_vinculo_terceirizada_inclusao,
     grupo_inclusao_alimentacao_normal_dre_validar,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         grupo_inclusao_alimentacao_normal_dre_validar.status
@@ -352,7 +352,7 @@ def test_url_endpoint_inclusao_normal_terc_responde_questionamento(
     client_autenticado_vinculo_terceirizada_inclusao,
     grupo_inclusao_alimentacao_normal_codae_questionado,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         grupo_inclusao_alimentacao_normal_codae_questionado.status
@@ -672,7 +672,7 @@ def test_url_endpoint_inclusao_continua_terc_ciencia(
     client_autenticado_vinculo_terceirizada_inclusao,
     inclusao_alimentacao_continua_codae_autorizado,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         inclusao_alimentacao_continua_codae_autorizado.status
@@ -714,7 +714,7 @@ def test_url_endpoint_inclusao_continua_terc_responde_questionamento(
     client_autenticado_vinculo_terceirizada_inclusao,
     inclusao_alimentacao_continua_codae_questionado,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     assert (
         inclusao_alimentacao_continua_codae_questionado.status
@@ -1301,7 +1301,7 @@ def test_url_endpoint_inclusao_continua_marca_conferencia(
     client_autenticado_vinculo_terceirizada_inclusao,
     inclusao_alimentacao_continua_codae_autorizado,
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
 
     response = client.patch(
         f"/inclusoes-alimentacao-continua/{inclusao_alimentacao_continua_codae_autorizado.uuid}/"
@@ -1533,7 +1533,7 @@ def test_url_inclusao_cemei_dre(
 def test_url_inclusao_cemei_terceirizada(
     client_autenticado_vinculo_terceirizada_inclusao, inclusao_alimentacao_cemei
 ):
-    client, user = client_autenticado_vinculo_terceirizada_inclusao
+    client, _ = client_autenticado_vinculo_terceirizada_inclusao
     response = client.get(
         "/inclusao-alimentacao-cemei/", content_type="application/json"
     )

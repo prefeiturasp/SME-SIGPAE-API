@@ -109,7 +109,7 @@ class GeraProtocolosCommandTests(TestCase):
         mock_html_cls.assert_called_once()
         mock_html_instance.write_pdf.assert_called_once()
 
-        args, kwargs = mock_envia_email.call_args
+        _, kwargs = mock_envia_email.call_args
         anexo_bytes = kwargs["anexo"]
         with zipfile.ZipFile(io.BytesIO(anexo_bytes), "r") as zipf:
             files = zipf.namelist()

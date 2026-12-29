@@ -46,7 +46,7 @@ def test_url_endpoint_lotes_simples_filtro_edital(
 
     edital = baker.make(Edital, numero="Edital Teste")
     outro_lote = baker.make("Lote", nome="Outro Lote")
-    contrato = baker.make(
+    baker.make(
         Contrato,
         edital=edital,
         numero="CT-001",

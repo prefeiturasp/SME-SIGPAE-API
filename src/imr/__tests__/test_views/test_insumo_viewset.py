@@ -10,7 +10,7 @@ def test_get_insumos_por_edital(
     insumo_factory,
     edital_insumo_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create(numero="78/SME/2016")
     insumo_1 = insumo_factory.create(nome="Balde plástico")

@@ -26,7 +26,6 @@ from src.pre_recebimento.tasks import (
     gerar_relatorio_cronogramas_xlsx_async,
     importa_feriados_para_interrupcoes_programadas,
 )
-
 from src.terceirizada.models import Contrato, Modalidade
 
 
@@ -114,7 +113,7 @@ def test_aplicar_estilos_leve_leite_nao_sobrescreve_coluna_produto_no_xlsx():
     with pd.ExcelWriter(output, engine="xlsxwriter") as writer:
         df.to_excel(
             writer,
-            "Relatório de Cronogramas",
+            sheet_name="Relatório de Cronogramas",
             index=False,
             header=False,
             startrow=1,
@@ -408,14 +407,13 @@ class TestAvisaEmpresaEtapaProgramadaProxima:
         cronograma_assinado_perfil_dilog,
     ):
         data_alvo = date(2025, 1, 13)
-        data_incorreta = date(2025, 1, 14)
-        etapa1 = baker.make(
+        baker.make(
             EtapasDoCronograma,
             cronograma=cronograma_assinado_perfil_dilog,
             data_programada=data_alvo,
             etapa=1,
         )
-        etapa2 = baker.make(
+        baker.make(
             EtapasDoCronograma,
             cronograma=cronograma_assinado_perfil_dilog,
             data_programada=data_alvo,

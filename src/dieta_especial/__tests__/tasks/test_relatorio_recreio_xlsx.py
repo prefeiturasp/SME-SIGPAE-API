@@ -32,7 +32,7 @@ class TestGeraXlsxRelatorioRecreioNasFeriasAsync(BaseSetupRecreioNasFerias):
         self, client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     ):
         self.setup()
-        client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+        _, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
         gera_xlsx_relatorio_recreio_nas_ferias_async(
             user, "relatorio_recreio_nas_ferias.pdf", {"lote": self.lote.uuid}
         )
@@ -91,7 +91,7 @@ class TestGeraXlsxRelatorioRecreioNasFeriasAsync(BaseSetupRecreioNasFerias):
         self, client_autenticado_vinculo_codae_gestao_alimentacao_dieta
     ):
         self.setup()
-        client, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
+        _, user = client_autenticado_vinculo_codae_gestao_alimentacao_dieta
         gera_xlsx_relatorio_recreio_nas_ferias_async(
             user,
             "relatorio_recreio_nas_ferias.pdf",

@@ -161,7 +161,7 @@ def build_xlsx_reclamacao(
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
-        df.to_excel(xlwriter, nome_aba, index=False)
+        df.to_excel(xlwriter, sheet_name=nome_aba, index=False)
         workbook = xlwriter.book
         worksheet = xlwriter.sheets[nome_aba]
         numero_colunas = len(df.columns) - 1

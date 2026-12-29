@@ -183,7 +183,7 @@ class TestLogsRecreioNasFerias:
     def test_logs_escola_emef_recreio_ferias(self):
         escola = self.setup_escola_emef()
 
-        for i in range(3):
+        for _ in range(3):
             aluno = AlunoFactory.create(
                 escola=escola,
                 periodo_escolar=self.periodo_integral,

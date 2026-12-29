@@ -360,7 +360,7 @@ def client_autenticado_coordenador_codae(client, django_user_model):
         iniciais=constants.TIPOS_UNIDADE_ESCOLAR.CIEJA.value,
         uuid="ac4858ff-1c11-41f3-b539-7a02696d6d1b",
     )
-    edital = baker.make(
+    baker.make(
         "Edital",
         numero="Edital de Pregão nº 75/SME/2022",
         uuid="85d4bdf1-79d3-4f93-87d7-9999ae4cd9c2",

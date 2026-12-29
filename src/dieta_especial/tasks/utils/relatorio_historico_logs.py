@@ -190,7 +190,7 @@ def build_xlsx_relatorio_historico_dietas(
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
         df = pd.concat([df_auxiliar, df], ignore_index=True)
-        df.to_excel(xlwriter, "Histórico de Dietas Autorizadas", index=False)
+        df.to_excel(xlwriter, sheet_name="Histórico de Dietas Autorizadas", index=False)
         workbook = xlwriter.book
         worksheet = xlwriter.sheets["Histórico de Dietas Autorizadas"]
         worksheet.set_row(0, 30)

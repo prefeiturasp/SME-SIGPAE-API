@@ -1158,7 +1158,7 @@ def usuario_nutri_supervisao(django_user_model):
 def mock_view_de_homologacao_produto_painel_gerencial(
     client_autenticado_vinculo_terceirizada,
 ):
-    client, usuario = client_autenticado_vinculo_terceirizada
+    _, usuario = client_autenticado_vinculo_terceirizada
     mock_request = Mock()
     mock_request.data = {}
     mock_request.user = usuario
@@ -1180,9 +1180,7 @@ def homologacao_e_copia(terceirizada):
     homologacao_principal = baker.make(
         "produto.HomologacaoProduto", produto=produto_principal, eh_copia=False
     )
-    homologacao_copia = baker.make(
-        "produto.HomologacaoProduto", produto=produto_copia, eh_copia=True
-    )
+    baker.make("produto.HomologacaoProduto", produto=produto_copia, eh_copia=True)
 
     return homologacao_principal
 

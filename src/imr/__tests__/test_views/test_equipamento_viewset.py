@@ -10,7 +10,7 @@ def test_get_equipamentos_por_edital(
     equipamento_factory,
     edital_equipamento_factory,
 ):
-    client, usuario = client_autenticado_vinculo_coordenador_supervisao_nutricao
+    client, _ = client_autenticado_vinculo_coordenador_supervisao_nutricao
 
     edital = edital_factory.create(numero="78/SME/2016")
     equipamento_1 = equipamento_factory.create(nome="Balança eletrônica de precisão")

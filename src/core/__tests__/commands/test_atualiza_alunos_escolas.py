@@ -339,7 +339,7 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
         registro na escola. Este cenário usa _trata_aluno_status_ativo."""
         escola = EscolaFactory.create(codigo_eol="000099")
 
-        aluno_existente = AlunoFactory.create(
+        AlunoFactory.create(
             codigo_eol="4444444",
             nome="NOME ANTIGO MARIA",
             serie="2B",
@@ -625,7 +625,7 @@ class AtualizaAlunosEscolasCommandTest(TestCase):
 
         command._coleta_dados_na_tabela_temporaria()
 
-        args, kwargs = mock_coleta_dados.call_args
+        args, _ = mock_coleta_dados.call_args
         escolas_passadas = args[0]
 
         assert escola_publica.codigo_eol in escolas_passadas

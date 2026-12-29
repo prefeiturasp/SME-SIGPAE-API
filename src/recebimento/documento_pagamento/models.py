@@ -16,6 +16,8 @@ from src.pre_recebimento.cronograma_entrega.models import (
 )
 from src.pre_recebimento.cronograma_semanal.models import CronogramaSemanal
 
+DOCUMENTO_DE_PAGAMENTO = "Documento de Pagamento"
+
 
 class DocumentoDePagamento(ModeloBase, TemIdentificadorExternoAmigavel):
     """Conjunto de documentos de pagamento enviados pelo fornecedor.
@@ -55,7 +57,7 @@ class DocumentoDePagamento(ModeloBase, TemIdentificadorExternoAmigavel):
         return f"{numero} - {self.id_externo}"
 
     class Meta:
-        verbose_name = "Documento de Pagamento"
+        verbose_name = DOCUMENTO_DE_PAGAMENTO
         verbose_name_plural = "Documentos de Pagamento"
 
 
@@ -70,7 +72,7 @@ class NotaFiscalDocumentoDePagamento(TemChaveExterna):
         DocumentoDePagamento,
         on_delete=models.CASCADE,
         related_name="notas_fiscais",
-        verbose_name="Documento de Pagamento",
+        verbose_name=DOCUMENTO_DE_PAGAMENTO,
     )
     numero = models.CharField("Nº da Nota Fiscal", max_length=100)
     arquivo = models.FileField(
@@ -134,7 +136,7 @@ class TipoDeDocumentoDePagamento(TemChaveExterna):
         DocumentoDePagamento,
         on_delete=models.CASCADE,
         related_name="tipos_de_documentos",
-        verbose_name="Documento de Pagamento",
+        verbose_name=DOCUMENTO_DE_PAGAMENTO,
     )
     tipo_documento = models.CharField(
         choices=TIPO_DOC_CHOICES,
