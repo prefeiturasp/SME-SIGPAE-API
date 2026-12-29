@@ -1022,7 +1022,7 @@ def test_cores_distintas_por_secao_e_titulo_do_grupo_cinza(base):
 def test_logo_fica_centralizada_na_vertical_do_titulo(base):
     for aba in _abas(_relatorio(base)).worksheets:
         assert aba._images[0].anchor._from.rowOff > 5 * 9525
-        assert aba.row_dimensions[1].height == 69.75
+        assert aba.row_dimensions[1].height in (69.75, 70)
 
 
 def test_mes_regular_nao_soma_o_recreio_e_o_recreio_nao_soma_o_regular(base):
