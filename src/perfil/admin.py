@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.contenttypes.models import ContentType
@@ -199,8 +200,51 @@ class NomeUEFilter(InputFilter):
             return Vinculo.objects.none()
 
 
+class VinculoAdminForm(forms.ModelForm):
+    class Meta:
+        model = Vinculo
+        fields = "__all__"
+
+    def _validar_vinculo_ativo(self, data_inicial, data_final):
+        if not data_inicial:
+            self.add_error(
+                "data_inicial",
+                StringsValidationErrors.VINCULO_ATIVO_SEM_DATA_INICIAL.value,
+            )
+        if data_final:
+            self.add_error(
+                "data_final",
+                StringsValidationErrors.VINCULO_ATIVO_COM_DATA_FINAL.value,
+            )
+
+    def _validar_vinculo_inativo(self, data_inicial, data_final):
+        if not data_inicial and not data_final:
+            return
+        if not data_inicial:
+            self.add_error(
+                "data_inicial",
+                StringsValidationErrors.VINCULO_INATIVO_SEM_DATA_INICIAL.value,
+            )
+        if not data_final:
+            self.add_error(
+                "data_final",
+                StringsValidationErrors.VINCULO_INATIVO_SEM_DATA_FINAL.value,
+            )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        data_inicial = cleaned_data.get("data_inicial")
+        data_final = cleaned_data.get("data_final")
+        if cleaned_data.get("ativo"):
+            self._validar_vinculo_ativo(data_inicial, data_final)
+        else:
+            self._validar_vinculo_inativo(data_inicial, data_final)
+        return cleaned_data
+
+
 @admin.register(Vinculo)
 class VinculoAdmin(admin.ModelAdmin):
+    form = VinculoAdminForm
     list_display = ("__str__", "perfil", "content_type", "instituicao")
     search_fields = (
         "usuario__nome",

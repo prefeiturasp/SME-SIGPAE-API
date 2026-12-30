@@ -1094,6 +1094,10 @@ class StringsValidationErrors(Enum):
         "Restam dias a serem lançados nos Lanches Emergenciais."
     )
     INFORME_AO_MENOS_UMA_DIRETORIA_REGIONAL = "Informe ao menos uma diretoria regional."
+    VINCULO_ATIVO_SEM_DATA_INICIAL = "Vínculo ativo deve ter data inicial."
+    VINCULO_ATIVO_COM_DATA_FINAL = "Vínculo ativo não pode ter data final."
+    VINCULO_INATIVO_SEM_DATA_INICIAL = "Vínculo inativo deve ter data inicial."
+    VINCULO_INATIVO_SEM_DATA_FINAL = "Vínculo inativo deve ter data final."
 
     @classmethod
     def choices(cls):
