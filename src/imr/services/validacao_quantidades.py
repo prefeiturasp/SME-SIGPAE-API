@@ -7,7 +7,7 @@ def normalizar_titulo(titulo: str) -> str:
     titulo = unicodedata.normalize("NFKD", titulo)
     return "".join(
         caractere for caractere in titulo if not unicodedata.combining(caractere)
-    ).strip().lower()
+    ).strip().rstrip(":").strip().lower()
 
 
 def identificar_campos_quantidades(
